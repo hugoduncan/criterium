@@ -51,3 +51,26 @@
   the status of the task stays", so a staged run that passes its check exits
   with 0 after this failure. State this row as an exception to the policy, with
   the reason, or make this failure give a nonzero status.
+
+## Plan ambiguity review
+
+- [ ] State which import directories go into git, and make the documented
+  command generate exactly those. `plan.md`, "Import directories", says "10
+  third-party directories", which is the local content of
+  `.clj-kondo/imports`. The imports command of "Plan choices", in an empty
+  directory, makes only 7 (`implementation.md`, plan ambiguity review). Design
+  concept 4 says that git contains what the command generates from the
+  `:dev:test` classpath. Step 2.2 does not say if the old directory is deleted
+  before the generation. Select one: the 7 directories, with a deletion
+  first; or a command with more aliases, because the source set includes
+  `build/`, whose dependencies are not on the `:dev:test` classpath. If the
+  classpath changes, correct `design.md`, concept 4, first. Then correct the
+  count in `plan.md` and step 2.2, and make sure that the 15 known warnings
+  of step 2.3 are still the expected result.
+- [ ] State when the first CI run of the changed workflows occurs.
+  `plan.md`, "CI installation", says "The first CI run of slice 8 shows
+  this", and gives a Java correction that depends on it. In `steps.md`, slice
+  8 is complete after a review of the diff, and only step 9.10 has a CI run
+  and the rule for no authority to push. State if slice 8 includes a push and
+  a run, or if the first run is step 9.10. State also where a workflow
+  correction after a failed run is recorded.
