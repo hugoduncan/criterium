@@ -31,8 +31,8 @@ This includes:
 
 ### What the harness stops, and its cost
 
-This section describes current 0.5.x development behaviour, including the
-[Unreleased array fix](CHANGELOG.md#unreleased), not stable 0.4.6 guarantees.
+This section describes current 0.5.x development behaviour, including
+the array fix in 0.5.253-ALPHA, not stable 0.4.6 guarantees.
 
 The harness stops constant folding and dead-code elimination of the
 measured expression:

@@ -76,8 +76,6 @@
           :ns-default build.tasks
           :exec-fn help
           :jvm-opts ["-Dclojure.main.report=stderr"]}
-  :outdated {:deps {com.github.liquidz/antq {:mvn/version "RELEASE"}}
-             :main-opts ["-m" "antq.core"]}
   :jit-info {:jvm-opts ["-XX:+UnlockDiagnosticVMOptions"
                         "-XX:+PrintInlining"]}
   :compilation {:jvm-opts ["-XX:+UnlockDiagnosticVMOptions"

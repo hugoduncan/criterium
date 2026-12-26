@@ -92,3 +92,10 @@
   - With `cljfmt` absent from `PATH`, the task exits with 1 and names the tool and the stated version. A path that does not exist gives exit status 1 from `cljfmt`.
   - `.claude/CLAUDE.md` still names `bb fmt`, which no longer exists, until slice 7.
   - Results: 1112 tests with no failure, `check-warnings` finds none, and `bb code-lint` and `bb code-format check` exit with 0.
+- Slice 4 of 2026-12-26: done. For later slices:
+  - Evidence for step 9.8, on one tree at `561667b` before the removal of the `:outdated` alias: the old alias and `bb outdated` gave the same report, apart from progress lines. It has 11 `deps.edn` files and 3 workflow files. `bb outdated` exits with 1 when it finds outdated dependencies, as the alias did. Neither report names `bb.edn`.
+  - To run the old alias again after its removal, use the `deps.edn` of `561667b`.
+  - antq has no `--help`: `bb outdated --help` gives the antq message "Unknown option". This shows that the option reaches antq.
+  - `bb link-lint` exits with 2 for a broken link and for an argument that starts with `-`. With `lychee` absent from `PATH`, it exits with 1 and names the tool and the stated version.
+  - The task code is in `bb.edn` only, so this slice adds no test. The tests of `build.checks` cover the document set and the tool gate.
+  - Results: 1112 tests with no failure, `check-warnings` finds none, and the three checks exit with 0.

@@ -23,6 +23,17 @@
            (checks/check-tool! "cljfmt")
            (cljfmt/run {:default-paths (checks/source-set)}))}
 
+  link-lint
+  {:doc "Check links in all tracked Markdown files (bb link-lint [path ...])"
+   :requires ([hugoduncan.bb-task-lib.lychee :as lychee])
+   :task (do
+           (checks/check-tool! "lychee")
+           (lychee/run {:default-paths (checks/document-set)}))}
+
+  outdated {:doc "Report outdated dependencies (bb outdated [antq-option ...])"
+            :requires ([hugoduncan.bb-task-lib.outdated :as outdated])
+            :task (outdated/run)}
+
   line-length
   {:doc "Check or fix line length (bb line-length check | bb line-length fix)"
    :task

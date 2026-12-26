@@ -80,14 +80,14 @@ Needs: slice 1. Result: `bb code-format check` passes on the source set.
 Needs: slice 3 (the library entry). Result: `bb link-lint` passes;
 `bb outdated` exists.
 
-- [ ] 4.1 Add the `link-lint` task: the tool gate, then the library `lychee`
+- [x] 4.1 Add the `link-lint` task: the tool gate, then the library `lychee`
   task with the document set as default paths.
   Done when: `bb link-lint` reports only the `README.md` link, and
   `bb link-lint <one path>` reports only that path.
-- [ ] 4.2 Correct `README.md`: "the array fix in 0.5.253-ALPHA", plain text
+- [x] 4.2 Correct `README.md`: "the array fix in 0.5.253-ALPHA", plain text
   (concept 9; R7).
   Done when: `bb link-lint` exits with 0.
-- [ ] 4.3 Add the `outdated` task from the library with its default antq
+- [x] 4.3 Add the `outdated` task from the library with its default antq
   version. Remove the `:outdated` alias of `deps.edn`.
   Done when: `bb outdated` gives a report, and `bb outdated --help` or
   `--upgrade` reaches antq.
