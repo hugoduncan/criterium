@@ -199,6 +199,16 @@
                (gate-failure "echo some-tool v1.2"
                              (constantly "other 1.2\n"))))))))
 
+;; The calls to the real clj-kondo have no automated test, because the suite must
+;; not need a check tool.
+(deftest code-lint-test
+  ;; The task always lints the complete source set, so an argument is an error
+  ;; and not a silent request for a smaller set.
+  (testing "code-lint"
+    (testing "fails for an argument, and gives the usage"
+      (is (str/starts-with? (str (failure #(checks/code-lint ["src"])))
+                            "Usage: bb code-lint")))))
+
 (deftest version-copies-test
   ;; Two files copy versions from the version statement.  An edit of only one
   ;; of the files must fail here.

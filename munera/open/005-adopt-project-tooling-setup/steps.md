@@ -37,22 +37,22 @@ Needs: nothing. Result: tested functions that the later tasks use.
 
 Needs: slice 1. Result: `bb code-lint` passes on the source set.
 
-- [ ] 2.1 Change `.clj-kondo/config.edn` as concept 4 states: `:auto-load-configs
+- [x] 2.1 Change `.clj-kondo/config.edn` as concept 4 states: `:auto-load-configs
   false`, the 7 import directories of plan, "Plan choices", in `:config-paths`
   before the two export directories, no `:output :exclude-files`.
-- [ ] 2.2 Change `.gitignore`: ignore `.clj-kondo/imports/org.hugoduncan/` in
+- [x] 2.2 Change `.gitignore`: ignore `.clj-kondo/imports/org.hugoduncan/` in
   place of `.clj-kondo/imports/`, and add `.psi/metrics.edn`. Run the imports
   command of plan, "Plan choices", which deletes `.clj-kondo/imports` first.
   Add the 7 third-party directories to git.
   Done when: `git ls-files .clj-kondo/imports` shows exactly the 7 directories
   of plan, "Plan choices", no `org.hugoduncan` import and no cache;
   `git status` shows no own exports.
-- [ ] 2.3 Add the lint call to `build.checks` and the `code-lint` task to
+- [x] 2.3 Add the lint call to `build.checks` and the `code-lint` task to
   `bb.edn` (concept 3; plan, "Lint call"). Remove the `lint` task.
   Done when: `bb code-lint` reports the 15 known warnings and no other; with an
   argument it fails with the usage; the output is the same as with automatic
   loading of the committed imports (plan, "Import directories").
-- [ ] 2.4 Correct the 5 findings in tests and `dev` in the code. Add the 10
+- [x] 2.4 Correct the 5 findings in tests and `dev` in the code. Add the 10
   inline ignores for `:protocol-method-arity-mismatch` (concept 9).
   Constraint: no arity, type hint or arithmetic changes; each ignore is on the
   smallest form that clj-kondo accepts, for that linter only.

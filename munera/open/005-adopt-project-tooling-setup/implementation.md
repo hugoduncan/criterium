@@ -77,3 +77,11 @@
   - The copy test reads `bb.edn` with `clojure.edn`, so `bb.edn` must stay plain EDN: no `#(...)` and no `#"..."` in a task.
   - Each new Markdown file increases the document set; it has 62 files now. The source set has 407.
   - Results: 1111 tests with no failure (1103 before), and `check-warnings` finds none. clj-kondo and `cljfmt` find nothing in the new files.
+- Slice 2 of 2026-12-26: done. For later slices:
+  - `(checks/code-lint args)` returns the exit status of clj-kondo, and the task in `bb.edn` gives it to `System/exit`. The usage failure comes before the tool gate, so its test needs no clj-kondo.
+  - Lint gave the 15 known warnings before the corrections. The output was the same with automatic loading of the 7 committed imports. It now has 0 warnings and 4 `info` messages, which are not findings.
+  - Each inline ignore is on the method name. clj-kondo reports only one overload of each method, not always the first or the last; an ignore on a different overload gives "Redundant ignore".
+  - The 2 redundant coercions in `measured_test.clj` were on private ratio vars. These vars are now `^:const`, so the multiplication stays primitive without the coercion.
+  - `.claude/CLAUDE.md` still names `bb lint`, which no longer exists, until slice 7. It also has an imports command with a different classpath (`-M:test`). `tests.yml` and `release.yml` keep their own lint steps until slice 8.
+  - `cljfmt` finds nothing in the files of this slice. The 4 known format findings stay for slice 3.
+  - Results: 1112 tests with no failure, and `check-warnings` finds none.

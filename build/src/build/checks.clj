@@ -135,3 +135,20 @@
        (fail! (str necessary ", but version "
                    (:number installed) (:suffix installed)
                    " is installed."))))))
+
+;;; Lint
+
+(defn code-lint
+  "Lint the source set, and return the exit status of clj-kondo.
+  The result depends on the tracked files only: the call uses no cache and no
+  home configuration.  Fail if there are args."
+  [args]
+  (when (seq args)
+    (fail! (str "Usage: bb code-lint\n"
+                "  The task lints all source files and accepts no arguments.")))
+  (check-tool! "clj-kondo")
+  (:exit (process/shell {:continue true
+                         :cmd (into ["clj-kondo"
+                                     "--cache" "false" "--repro"
+                                     "--lint"]
+                                    (source-set))})))
