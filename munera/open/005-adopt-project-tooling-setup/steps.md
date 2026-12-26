@@ -1,0 +1,184 @@
+# 005 — Steps
+
+The plan is in [plan.md](plan.md). "Concept" refers to [design.md](design.md).
+Do the slices in order. Commit after each slice. At the end of each slice, the
+default test suite and each check task that exists must pass.
+
+## Slice 1 — Version statement, file sets and tool gate
+
+Needs: nothing. Result: tested functions that the later tasks use.
+
+- [ ] 1.1 Add `tool-versions.txt` with the four lines of concept 2. Set
+  `:min-bb-version` in `bb.edn` to the stated Babashka version. Add the four
+  lines to `.claude/CLAUDE.md`.
+  Done when: the three files have equal versions.
+- [ ] 1.2 Add `babashka/process` to `build/deps.edn` (plan, "Plan choices").
+  Done when: `clojure -M:kaocha:dev:test` loads `babashka.process` with Java 11
+  or the local JVM, and the existing tests pass.
+- [ ] 1.3 Add `build.checks` with the file sets of concept 1 and their failures
+  ("Failure semantics", "File set" rows). Add the tests in `checks_test.clj`.
+  Constraint: only `babashka.fs`, `babashka.process` and Clojure namespaces
+  (concept 10). Tests set a git identity in each temporary repository.
+  Done when: the file-set cases of plan, "Verification", pass.
+- [ ] 1.4 Add the version statement reader, the reading of tool output, the
+  comparison and the tool gate of concept 2. Add their tests, with text as
+  input.
+  Done when: the comparison and tool-output cases of plan, "Verification",
+  pass, and each "Tool gate" row of "Failure semantics" has a test or a
+  recorded manual check.
+- [ ] 1.5 Add the test that compares the copies in `bb.edn` and
+  `.claude/CLAUDE.md` with `tool-versions.txt`.
+  Done when: the test passes, and fails after a temporary change to one copy.
+- [ ] 1.6 Add `build/src` to `:paths` of `bb.edn`.
+  Done when: `bb -e "(require 'build.checks)"` succeeds, and `bb tasks` lists
+  the existing tasks.
+
+## Slice 2 — Lint
+
+Needs: slice 1. Result: `bb code-lint` passes on the source set.
+
+- [ ] 2.1 Change `.clj-kondo/config.edn` as concept 4 states: `:auto-load-configs
+  false`, each committed import directory in `:config-paths` before the two
+  export directories, no `:output :exclude-files`.
+- [ ] 2.2 Change `.gitignore`: ignore `.clj-kondo/imports/org.hugoduncan/` in
+  place of `.clj-kondo/imports/`, and add `.psi/metrics.edn`. Generate the
+  imports with the command of plan, "Plan choices", and add the third-party
+  imports to git.
+  Done when: `git ls-files .clj-kondo` shows third-party imports, no
+  `org.hugoduncan` import and no cache; `git status` shows no own exports.
+- [ ] 2.3 Add the lint call to `build.checks` and the `code-lint` task to
+  `bb.edn` (concept 3; plan, "Lint call"). Remove the `lint` task.
+  Done when: `bb code-lint` reports the 15 known warnings and no other; with an
+  argument it fails with the usage; the output is the same as with automatic
+  loading of the committed imports (plan, "Import directories").
+- [ ] 2.4 Correct the 5 findings in tests and `dev` in the code. Add the 10
+  inline ignores for `:protocol-method-arity-mismatch` (concept 9).
+  Constraint: no arity, type hint or arithmetic changes; each ignore is on the
+  smallest form that clj-kondo accepts, for that linter only.
+  Done when: `bb code-lint` exits with 0; the default test suite and
+  `clojure -M:dev:test:check-warnings` pass.
+
+## Slice 3 — Format
+
+Needs: slice 1. Result: `bb code-format check` passes on the source set.
+
+- [ ] 3.1 Add `bb-task-lib` to `:deps` of `bb.edn` (plan, "`bb-task-lib`
+  coordinate"). Add the `code-format` task: the tool gate, then the library
+  `cljfmt` task with the source set as default paths. Remove the `fmt` task
+  and the `:cljfmt` alias of `deps.edn`.
+  Done when: `bb code-format` and `bb code-format check` report the 4 known
+  files and change no file.
+- [ ] 3.2 Run `bb code-format fix`. Review the diff.
+  Constraint: changes of white space only; `.clj-kondo/imports` does not
+  change.
+  Done when: `bb code-format check` and `bb code-lint` exit with 0, and the
+  default test suite passes.
+
+## Slice 4 — Links and outdated
+
+Needs: slice 3 (the library entry). Result: `bb link-lint` passes;
+`bb outdated` exists.
+
+- [ ] 4.1 Add the `link-lint` task: the tool gate, then the library `lychee`
+  task with the document set as default paths.
+  Done when: `bb link-lint` reports only the `README.md` link, and
+  `bb link-lint <one path>` reports only that path.
+- [ ] 4.2 Correct `README.md`: "the array fix in 0.5.253-ALPHA", plain text
+  (concept 9; R7).
+  Done when: `bb link-lint` exits with 0.
+- [ ] 4.3 Add the `outdated` task from the library with its default antq
+  version. Remove the `:outdated` alias of `deps.edn`.
+  Done when: `bb outdated` gives a report, and `bb outdated --help` or
+  `--upgrade` reaches antq.
+
+## Slice 5 — Staged run
+
+Needs: nothing from slices 2–4. Result: a tested program for the gates.
+
+- [ ] 5.1 Add `scripts/run-staged.sh`, executable, with the five steps of
+  concept 5 in that order.
+  Constraints: POSIX shell; the index is read before the directory changes;
+  the variables of `git rev-parse --local-env-vars` are removed before the
+  command starts; the failures are those of "Failure semantics", "Staged run"
+  rows, with the deletion exception.
+- [ ] 5.2 Add `run_staged_test.clj` (concept 10). The command under test is a
+  git or shell command.
+  Done when: tests pass for staged content, untracked files, intent-to-add
+  entries, the removed variables, the exit status, no command, and an
+  unchanged index and work tree. The default suite passes.
+
+## Slice 6 — Hooks
+
+Needs: slices 2–5. Result: the commit gates replace the old hooks.
+
+- [ ] 6.1 Add `.pre-commit-config.yaml` with the three hooks (concept 6; plan,
+  "Hook entries").
+- [ ] 6.2 Add the `install-hooks` task to `bb.edn`.
+- [ ] 6.3 Remove `.githooks/` and `scripts/install-hooks.sh`.
+  Done when: in a temporary clone with the hooks installed, a commit with no
+  finding succeeds and a commit with a lint defect stops. `bb line-length` has
+  the same definition as before.
+
+## Slice 7 — Instructions
+
+Needs: slices 1–6. Result: `.claude/CLAUDE.md` agrees with the repository.
+
+- [ ] 7.1 Replace the "Code Quality" commands of `.claude/CLAUDE.md` with the
+  content that R18 states: the four tasks, the imports command, the hook
+  installation, the change from a set `core.hooksPath` (concept 6), the
+  version lines, the other necessary tools (git, `pre-commit`, Java, the
+  Clojure CLI), and the note on `bb outdated --upgrade`.
+  Done when: each command in the section runs, and the three checks and the
+  version copy test pass.
+- [ ] 7.2 Search the tracked files, apart from `munera`, `mementum` and
+  `CHANGELOG.md`, for `bb lint`, `bb fmt`, `:cljfmt`, `:outdated`, `.githooks`
+  and `install-hooks.sh`. Remove each reference.
+  Done when: the search finds nothing.
+
+## Slice 8 — CI
+
+Needs: slices 1–4. Result: the workflows use the tasks and the stated
+versions. See plan, "CI installation".
+
+- [ ] 8.1 Add the checks job to `tests.yml`.
+- [ ] 8.2 Change the matrix jobs: version step, Babashka with the stated
+  version, no clj-kondo installation, generation or lint step.
+  Constraint: no other step changes (R16).
+- [ ] 8.3 Change "Test and Lint" of `release.yml`: the stated Babashka and
+  clj-kondo, and `bb code-lint` in place of the generation and lint steps.
+  Done when: a review of the workflow diff finds no version literal for the
+  four tools, no removed check and no path list.
+
+## Slice 9 — Acceptance
+
+Needs: slices 1–8. Record the commands and the results of each step in
+`implementation.md`. Remove each temporary defect.
+
+- [ ] 9.1 Criteria 1 and 2: a lint and a format defect in each area, a broken
+  link and a broken anchor in each document area, and a defect in a new
+  component directory. Each task fails and names the file.
+- [ ] 9.2 Criterion 3: for each check tool, absent from `PATH`, older and
+  newer.
+- [ ] 9.3 Criterion 4: one path for `link-lint`; `check` changes nothing; `fix`
+  corrects a defect and leaves `.clj-kondo/imports`.
+- [ ] 9.4 Criteria 5 and 7: in a new clone with no clj-kondo cache, the three
+  checks pass. Generate the imports again; `git status` shows no own exports.
+  `git check-ignore` accepts `.psi/metrics.edn` and `.psi/project.local.edn`.
+- [ ] 9.5 Criterion 6: the default test suite and
+  `clojure -M:dev:test:check-warnings` pass. Review the diff of the corrections
+  in `src` from the start of the task.
+- [ ] 9.6 Criterion 8: each case, in a temporary clone with the hooks
+  installed. Compare the index and the unstaged changes before and after.
+- [ ] 9.7 Criterion 9: in a temporary bare clone with two worktrees, the
+  install command; a commit on a branch with no configuration; the change
+  from a set `core.hooksPath`; the gates with the network off.
+- [ ] 9.8 Criterion 11: on one revision, compare the dependency files that
+  `bb outdated` reports with those of the old alias. Show the antq version in
+  the pinned library.
+- [ ] 9.9 Criterion 12: the search of step 7.2, and each command of the code
+  quality instructions.
+- [ ] 9.10 Criterion 10: a CI run on the final revision, and a CI run with a
+  defect for each of lint, format and links on a branch that is not merged.
+  This needs a push. If there is no authority to push, record the obstacle
+  and stop for the user.
+- [ ] 9.11 Update `mementum/state.md` and the board entry.

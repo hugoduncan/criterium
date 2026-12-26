@@ -35,3 +35,4 @@
 - Notes after the third design review (2026-12-26): it added no design steps, and none are open. The next step is the plan.
   - Principle: `design.md` is stable. If the plan finds a problem in it, correct the design first, and do not put a different decision in `plan.md`.
   - Project files: `mementum/state.md` still gives design review as the next step; update it with the plan. `systura/` is untracked and not part of this task; do not commit it.
+- Plan of 2026-12-26: `plan.md` and `steps.md` created. No evidence obligation was open; the three obligations were due at design and are MET. The plan examined the design note "Tool availability in CI" (plan.md, "CI installation"): the Linux release files of the stated versions exist. Not shown before a CI run: the installation actions on the runners, and Babashka `:deps` with Java 11.
