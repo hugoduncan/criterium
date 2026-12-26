@@ -65,3 +65,6 @@
   - `mementum/state.md` and the board entry give a new plan review as the next step.
 - Third plan ambiguity review of 2026-12-26: no ambiguity review feedback. For implementation: `core.hooksPath` is not set in this repository and the shared hooks directory has no installed hook, so the old `.githooks` do not run for the commits of slices 1–5. The work branch is `wip`. "Test and Lint" of `release.yml` installs no Babashka now; step 8.3 adds it.
 - Third plan inconsistency review of 2026-12-26: no inconsistency review feedback.
+- Notes after the third plan review (2026-12-26): it added no design steps, and none are open. The next step is implementation at slice 1.
+  - Principle: `plan.md` and `steps.md` are stable. If a slice finds a problem, correct `design.md` first, then the plan, and record the reason here.
+  - Project files: `mementum/state.md` and `munera/board.md` still give a plan review as the next step; update them when implementation starts.
