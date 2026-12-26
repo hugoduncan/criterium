@@ -31,15 +31,20 @@ jobs:
           cli: 1.11.1.1208
           cache: false
 
-      - name: Setup clj-kondo
-        uses: DeLaGuardo/setup-clj-kondo@master
-        with:
-          version: '2024.09.27'
-
       - name: Checkout
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
+
+      - name: Read tool versions
+        id: versions
+        run: sed 's/ /=/' tool-versions.txt >> "$GITHUB_OUTPUT"
+
+      - name: Install babashka and clj-kondo
+        uses: DeLaGuardo/setup-clojure@13.7.0
+        with:
+          bb: ${{ steps.versions.outputs.babashka }}
+          clj-kondo: ${{ steps.versions.outputs.clj-kondo }}
 
       - name: Prep deps
         run: |
@@ -50,11 +55,8 @@ jobs:
       - name: Run tests
         run: clojure -M:kaocha:dev:test --reporter dots
 
-      - name: Cache clj-kondo configs
-        run: clj-kondo --lint $(clojure -Spath -A:dev:test) --dependencies --copy-configs --skip-lint
-
       - name: Lint
-        run: clj-kondo --lint bases projects --fail-level warning
+        run: bb code-lint
 
   release:
     name: Release

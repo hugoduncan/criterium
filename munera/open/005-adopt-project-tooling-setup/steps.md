@@ -141,12 +141,12 @@ Needs: slices 1–6. Result: `.claude/CLAUDE.md` agrees with the repository.
 Needs: slices 1–4. Result: the workflows use the tasks and the stated
 versions. See plan, "CI installation".
 
-- [ ] 8.1 Add the checks job to `tests.yml`. The format step and the link
+- [x] 8.1 Add the checks job to `tests.yml`. The format step and the link
   step run also after a failed step (plan, "Checks job").
-- [ ] 8.2 Change the matrix jobs: version step, Babashka with the stated
+- [x] 8.2 Change the matrix jobs: version step, Babashka with the stated
   version, no clj-kondo installation, generation or lint step.
   Constraint: no other step changes (R16).
-- [ ] 8.3 Change "Test and Lint" of `release.yml`: the stated Babashka and
+- [x] 8.3 Change "Test and Lint" of `release.yml`: the stated Babashka and
   clj-kondo, and `bb code-lint` in place of the generation and lint steps.
   Done when: a review of the workflow diff finds no version literal for the
   four tools, no removed check and no path list. This slice has no push and

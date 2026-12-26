@@ -2,4 +2,4 @@
 
 ## Plan
 
-1. [ ] [005-adopt-project-tooling-setup](open/005-adopt-project-tooling-setup/) — reliable lint, format and link checks, with the same result locally, at commit and in CI. Implementation: slices 1 to 7 of 9 are done. Next: slice 8, CI.
+1. [ ] [005-adopt-project-tooling-setup](open/005-adopt-project-tooling-setup/) — reliable lint, format and link checks, with the same result locally, at commit and in CI. Implementation: slices 1 to 8 of 9 are done. Next: slice 9, acceptance.

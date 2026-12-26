@@ -122,3 +122,12 @@
   - The section says that CI uses the same tasks and installs the stated versions. This is true only after slice 8.
   - The search of step 7.2 finds nothing. This slice changes no Clojure source, so it adds no test and `check-warnings` did not run.
   - Results: 1117 tests with no failure, and the three checks exit with 0.
+- Slice 8 of 2026-12-26: done. No push and no CI run. For later slices:
+  - The new job is `checks`, with the name "Lint, format and links". Its check steps are "Lint", "Format" and "Links". Use these names to read the runs of step 9.10. If the branch protection of `develop` names required checks, the maintainer must add this job; this was not examined.
+  - The version step is `sed 's/ /=/' tool-versions.txt >> "$GITHUB_OUTPUT"`. If a line is absent, `setup-clojure` does not install that tool, and the tool gate or the missing `bb` then fails the job.
+  - The review of the workflow diff against the conditions of step 8.3 found no version literal for the four tools, no removed check and no path list. The three clj-kondo steps of the matrix jobs and of "Test and Lint" are the only removed steps. Step 9.10 repeats this review on the final revision.
+  - `actionlint` 1.7.12 reports one finding, for `softprops/action-gh-release@v1` in `release.yml`. The finding was there before this slice and is not in scope.
+  - The source of `setup-clojure` 13.7.0 accepts `bb` and `clj-kondo` with no `cli` input. `setup-babashka` v1.8.1 uses the install script of the Babashka `master` branch, not a fixed revision; the version that it installs is the stated one.
+  - The `lychee` archive for Linux was downloaded, and has the program at the path that the plan gives.
+  - This slice changes no Clojure source, so it adds no test and `check-warnings` did not run.
+  - Results: 1117 tests with no failure, and the three checks exit with 0.
