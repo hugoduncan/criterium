@@ -151,3 +151,4 @@
   - Defects: PR [163](https://github.com/hugoduncan/criterium/pull/163), closed and not merged, run 52021874721 on `a50ea67`. "Lint", "Format" and "Links" each ran and failed, and named `dev/ci_lint_defect.clj`, `dev/ci_format_defect.clj` and `docs/ci-link-defect.md`. The checks job failed. The other jobs were cancelled, which does not affect this evidence.
   - Diff review on `3ecab96`: no version literal for the four tools, no removed check and no path list. No workflow changed after `5869bbd`.
   - The runs show that the actions install the stated versions, and that Babashka gets `:deps` with Java 11. `release.yml` has not run.
+- Implementation review of 2026-12-26: added 2 steps to be addressed (slice 10).
