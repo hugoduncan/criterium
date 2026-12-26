@@ -223,3 +223,17 @@ that cannot process a file in its set fails and names the file.
   semantics", is thus not true for `lychee`. Correct the row, then the code.
   Done when: the default run fails and names such a file, and an automated
   test covers the case.
+
+## Slice 11 — CI evidence for the final revision
+
+Needs: slice 10. Criterion 10 requires a CI run on the final revision.
+
+- [ ] 11.1 The run of step 9.10 was on `3ecab96`. Slice 10 then changed
+  `bb.edn`, `build/src/build/checks.clj` and `checks_test.clj`, and
+  `origin/wip` does not have these changes. Push `wip` to PR 162, and examine
+  the run of `tests.yml`. If there is no authority to push, record the obstacle
+  and stop for the user. Then update `mementum/state.md` and the board entry,
+  which does not name slice 10.
+  Done when: the checks job and the jobs that passed before this task pass on a
+  revision that contains the last change of code or workflows, and
+  `implementation.md` names the run and the revision.

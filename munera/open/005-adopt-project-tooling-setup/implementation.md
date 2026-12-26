@@ -158,3 +158,4 @@
   - Trial in a temporary clone: for each of the two defects, the default run and `scripts/run-staged.sh bb link-lint` exit with 1 and name the file.
   - Results: 1117 tests of the default suite with no failure, `check-warnings` finds none, and the three checks exit with 0. The slow `sampled-fn-test` failed in one of two runs with a median of exactly 10000 ns; it is a timing limit and not related to this task.
   - No CI run has these changes: the run of step 9.10 was on `3ecab96`.
+- Second implementation review of 2026-12-26: added 1 step to be addressed (slice 11).
