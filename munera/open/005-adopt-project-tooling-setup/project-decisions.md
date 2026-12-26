@@ -12,3 +12,15 @@
   task, not a gate. Reason: with 1182 violations, a gate on whole files stops
   or reformats unrelated work. An automatic fix also damaged an error message
   before (`b70d076`).
+
+The agent made the choices below in the design (2026-12-26). The reasons and
+the rejected alternatives are in [design.md](design.md), "Decisions".
+
+- **Checks read tracked files only.** Git gives the path lists. Lint uses no
+  cache and no home configuration, and loads only the imports that
+  `.clj-kondo/config.edn` names.
+- **The commit gate runs the tasks on an export of the index.**
+- **No hook starts Babashka with the hook variables of git.** If Babashka then
+  gets a git dependency, the checkout replaces the index of the project.
+- **One version statement.** One tracked file states the versions of Babashka
+  and the check tools. The tasks and the workflows read it.

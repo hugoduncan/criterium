@@ -2,7 +2,9 @@
 
 ## Current work
 
-Task [005 — Adopt the shared project tooling setup](../munera/open/005-adopt-project-tooling-setup/scope.md) is open. Its scope and requirements are written. The scope review blocker is resolved: the commit gate gives the result of the staged tree. The next step is requirements review. No implementation has started.
+Task [005 — Adopt the shared project tooling setup](../munera/open/005-adopt-project-tooling-setup/scope.md) is open. Its scope, requirements and [design](../munera/open/005-adopt-project-tooling-setup/design.md) are written. The design has spike evidence for the three evidence obligations. The next step is design review, then the plan. No implementation has started. Two task files, `requirements.md` and `task-decisions.md`, had uncommitted changes from before the design session; the design uses that text.
+
+Design hazard to remember: a git hook must not start Babashka with `GIT_DIR` and `GIT_INDEX_FILE` set. If Babashka then gets a git dependency, the checkout replaces the index of the project.
 
 PR [161](https://github.com/hugoduncan/criterium/pull/161) is merged. It was squash-merged into `develop` as `df35c26` on 2026-10-26, with all CI checks passing, and released in `v0.5.253-ALPHA`. `develop` is the default branch; `master` stays at the 0.4.6 release (2020) and does not contain the 0.5 work.
 
