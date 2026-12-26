@@ -77,7 +77,7 @@
 
 ## Second plan ambiguity review
 
-- [ ] State how one CI run shows the result of each check, and how many
+- [x] State how one CI run shows the result of each check, and how many
   defect runs step 9.10 needs. `plan.md`, "Checks job", gives the three tasks
   "one step each", but does not say if a step runs after an earlier step
   fails. By default it does not. Step 9.10 says "a CI run with a defect for
@@ -91,7 +91,7 @@
 
 ## Second plan inconsistency review
 
-- [ ] Make the plan agree with the trigger of `release.yml`. `plan.md`, "CI
+- [x] Make the plan agree with the trigger of `release.yml`. `plan.md`, "CI
   installation", and steps 8.3 and 9.10 say that step 9.10 is the first CI
   run of "the changed workflows", and that this run shows the installations
   on the runners. `release.yml` starts only from `workflow_dispatch`, so the

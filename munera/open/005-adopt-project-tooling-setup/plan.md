@@ -119,6 +119,15 @@ Choices:
   `lychee` archive of the stated version and puts the program on the path;
   then `bb code-lint`, `bb code-format check` and `bb link-lint`, one step
   each.
+  - The format step and the link step have the condition
+    `if: ${{ !cancelled() }}`, so each runs also after a failed step. The
+    lint step is the first of the three and needs no condition. No step has
+    `continue-on-error`, so one failed step makes the job fail.
+  - Thus one run shows the result of each check, as the three commit gates
+    do. The three steps do not depend on each other: each task makes its own
+    file set and runs its own tool gate.
+  - After a failed installation step, the format step and the link step run
+    and fail also. The job fails in each case.
 - **Matrix jobs.** The Babashka step moves after the checkout and the version
   step. It keeps `turtlequeue/setup-babashka@v1.8.1`, with the output as the
   version. The three clj-kondo steps are removed. No other step changes.
@@ -128,11 +137,28 @@ Choices:
 
 Not shown before a CI run: that the actions install these versions on the
 runners, and that Babashka gets `:deps` with Java 11 there. Slice 8 has no
-push and no CI run. The first CI run of the changed workflows is step 9.10,
-and it shows this. If Java 11 is not sufficient, use the lowest LTS version
-that is, in the checks job only.
+push and no CI run. The first CI run of the changed `tests.yml` is step
+9.10, and it shows this for the checks job and the matrix jobs.
+
+`release.yml` starts only from `workflow_dispatch`, so step 9.10 does not run
+it, and the plan has no dry run of the release workflow. The review of the
+workflow diff is the only evidence for `release.yml`; criterion 10 requires
+a run for the checks and a review of the diff. See "Risks and assumptions",
+"`release.yml` has no run".
+
+If Java 11 is not sufficient for Babashka to get `:deps`, the correction
+covers each job that runs a `bb` task. These are the checks job and "Test
+and Lint". The matrix jobs run no `bb` task.
+
+- Checks job: `setup-java` uses the lowest LTS version that is sufficient.
+- "Test and Lint": a second `setup-java` step with that version goes after
+  the test step and directly before `bb code-lint`. The tests thus keep
+  Java 11. The run of the checks job is the evidence for this version,
+  because the two jobs use the same runner image and the same actions.
 
 A correction of a workflow after a failed run is a new commit in step 9.10.
+If the cause of the failure is also in `release.yml`, the same commit
+corrects that file.
 The step records the failure and the correction in `implementation.md`, and
 runs CI again. If the correction changes a choice of this section, this
 section is corrected in the same commit.
@@ -169,9 +195,17 @@ section is corrected in the same commit.
   loading. A later change of the `:dev:test` dependencies can change the
   result of the imports command; step 9.4 shows that git still has that
   result.
-- **Criterion 10 needs GitHub.** The CI runs need a push and a pull request.
-  If the implementer does not have the authority to push, step 9.10 records
-  this as an obstacle and the user makes the runs.
+- **Criterion 10 needs GitHub.** `tests.yml` starts for a pull request, or
+  for a push to `master` or `develop`. Step 9.10 thus needs two pull
+  requests: one for the final revision, and one for the defect branch, which
+  is not merged. If the implementer does not have the authority to push,
+  step 9.10 records this as an obstacle and the user makes the runs.
+- **`release.yml` has no run.** No step of this task runs the changed "Test
+  and Lint" job. Its first run is the next start of the release workflow. A
+  defect there stops a release before the tag and the deploy, because the
+  release job needs "Test and Lint". The checks job uses the same runner
+  image, the same `setup-clojure` action and the same `bb code-lint`
+  command, so its run decreases this risk.
 - **Criterion 7.** `info/exclude` of the bare repository ignores `/.psi/`. Use
   a new clone for `git check-ignore`.
 - **Criterion 9, network off.** The method is free. On macOS,

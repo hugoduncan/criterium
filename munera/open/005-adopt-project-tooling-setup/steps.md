@@ -141,7 +141,8 @@ Needs: slices 1–6. Result: `.claude/CLAUDE.md` agrees with the repository.
 Needs: slices 1–4. Result: the workflows use the tasks and the stated
 versions. See plan, "CI installation".
 
-- [ ] 8.1 Add the checks job to `tests.yml`.
+- [ ] 8.1 Add the checks job to `tests.yml`. The format step and the link
+  step run also after a failed step (plan, "Checks job").
 - [ ] 8.2 Change the matrix jobs: version step, Babashka with the stated
   version, no clj-kondo installation, generation or lint step.
   Constraint: no other step changes (R16).
@@ -149,7 +150,8 @@ versions. See plan, "CI installation".
   clj-kondo, and `bb code-lint` in place of the generation and lint steps.
   Done when: a review of the workflow diff finds no version literal for the
   four tools, no removed check and no path list. This slice has no push and
-  no CI run; the first CI run of the changed workflows is step 9.10.
+  no CI run. The first CI run of the changed `tests.yml` is step 9.10. No
+  step runs `release.yml`; this review is its only evidence.
 
 ## Slice 9 — Acceptance
 
@@ -180,12 +182,22 @@ Needs: slices 1–8. Record the commands and the results of each step in
   the pinned library.
 - [ ] 9.9 Criterion 12: the search of step 7.2, and each command of the code
   quality instructions.
-- [ ] 9.10 Criterion 10: a CI run on the final revision, and a CI run with a
-  defect for each of lint, format and links on a branch that is not merged.
-  This is the first CI run of the changed workflows (plan, "CI
-  installation"). This needs a push. If there is no authority to push, record
-  the obstacle and stop for the user.
+- [ ] 9.10 Criterion 10, in three parts.
+  - A CI run of `tests.yml` on the final revision, from a pull request. The
+    checks job and the jobs that passed before this task pass.
+  - One CI run of `tests.yml` with three defects together: one for lint, one
+    for format and one broken link, on a branch that is not merged, from a
+    second pull request. The three check steps each run and fail, each names
+    its defect, and the checks job fails.
+  - A review of the diff of `tests.yml` and `release.yml` from the start of
+    the task, with the conditions of step 8.3.
+
+  The run on the final revision is the first CI run of the changed
+  `tests.yml` (plan, "CI installation"). No part runs `release.yml`. The two
+  runs need a push. If there is no authority to push, record the obstacle
+  and stop for the user.
   If a run fails because of a workflow: record the failure, correct the
   workflow in a new commit, record the correction, and run CI again. The
-  final revision is the revision after the last correction.
+  final revision is the revision after the last correction. Do the review of
+  the diff on that revision.
 - [ ] 9.11 Update `mementum/state.md` and the board entry.

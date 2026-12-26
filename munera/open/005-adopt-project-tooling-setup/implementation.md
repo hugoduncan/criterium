@@ -58,3 +58,8 @@
   - Dry run of `release.yml`: each step with `git commit`, `git push`, a tag, a deploy or a GitHub release has the condition `dry_run == 'false'`. Thus a dry run writes nothing to the repository or to Clojars. It runs "Build Agents", "Test and Lint" and the JAR builds with the smoke tests. A dispatch on a branch uses the workflow file of that branch, and needs the same authority as a push.
   - The three check steps of the checks job have no dependency on each other: each task makes its own file set and runs its own tool gate.
   - Project files: `.github/workflows/tests.yml` (triggers, `concurrency`), `.github/workflows/release.yml` (trigger, job "Test and Lint", the `dry_run` conditions), `.github/workflows/agent-cpp.yml` (called by both).
+- Second plan follow-up of 2026-12-26: the 2 plan design steps of the second plan review are done; `design.md` and `requirements.md` did not change, and there was no scope question. For later steps:
+  - `!cancelled()` is the condition, and not `always()`, so a cancelled run stops. `tests.yml` cancels an older run of the same ref, which makes this necessary.
+  - In `release.yml`, "Test and Lint" has the order: Java, Clojure CLI, clj-kondo, checkout, "Prep deps", "Run tests", then the generation and lint steps. `bb code-lint` is thus after the tests, and a second `setup-java` step before it does not change the JVM of the tests.
+  - The defect run and the run on the final revision use different branches, so the concurrency group does not cancel one for the other.
+  - `mementum/state.md` and the board entry give a new plan review as the next step.
