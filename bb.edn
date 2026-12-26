@@ -34,6 +34,15 @@
             :requires ([hugoduncan.bb-task-lib.outdated :as outdated])
             :task (outdated/run)}
 
+  ;; --allow-missing-config: the hooks directory is shared by all worktrees, and
+  ;; a commit on a branch with no configuration must continue.
+  install-hooks
+  {:doc "Install the commit gates"
+   :task (System/exit
+          (:exit (babashka.process/shell
+                  {:continue true}
+                  "pre-commit" "install" "--allow-missing-config")))}
+
   line-length
   {:doc "Check or fix line length (bb line-length check | bb line-length fix)"
    :task

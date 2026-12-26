@@ -1,0 +1,26 @@
+# The commit gates.  Install them with: bb install-hooks
+#
+# Each hook runs one check task on the staged tree.  A move or a deletion can
+# cause a finding in a file that is not in the commit, so each hook runs for
+# each commit and gets no file names.
+repos:
+  - repo: local
+    hooks:
+      - id: code-lint
+        name: code-lint
+        entry: scripts/run-staged.sh bb code-lint
+        language: system
+        always_run: true
+        pass_filenames: false
+      - id: code-format
+        name: code-format
+        entry: scripts/run-staged.sh bb code-format
+        language: system
+        always_run: true
+        pass_filenames: false
+      - id: link-lint
+        name: link-lint
+        entry: scripts/run-staged.sh bb link-lint
+        language: system
+        always_run: true
+        pass_filenames: false

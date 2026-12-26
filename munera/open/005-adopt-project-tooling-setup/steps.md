@@ -112,10 +112,10 @@ Needs: nothing from slices 2–4. Result: a tested program for the gates.
 
 Needs: slices 2–5. Result: the commit gates replace the old hooks.
 
-- [ ] 6.1 Add `.pre-commit-config.yaml` with the three hooks (concept 6; plan,
+- [x] 6.1 Add `.pre-commit-config.yaml` with the three hooks (concept 6; plan,
   "Hook entries").
-- [ ] 6.2 Add the `install-hooks` task to `bb.edn`.
-- [ ] 6.3 Remove `.githooks/` and `scripts/install-hooks.sh`.
+- [x] 6.2 Add the `install-hooks` task to `bb.edn`.
+- [x] 6.3 Remove `.githooks/` and `scripts/install-hooks.sh`.
   Done when: in a temporary clone with the hooks installed, a commit with no
   finding succeeds and a commit with a lint defect stops. `bb line-length` has
   the same definition as before.

@@ -106,3 +106,11 @@
   - Manual trial in a bare clone with a worktree, with a handwritten hook, `dash`, and an empty `GITLIBS`: Babashka cloned `bb-task-lib` in the hook, and the project index did not change. `bb code-lint` stopped a commit with a staged defect that was absent from the work tree, and accepted a commit with a defect only in an untracked file. This is partial evidence for steps 9.6 and 9.7, which must use the hooks of `pre-commit`.
   - The deletion-failure test uses a directory with no write permission, so it fails if the suite runs as root.
   - Results: 1117 tests with no failure, `check-warnings` finds none, and the three checks exit with 0. One export of this repository takes less than 1 s.
+- Slice 6 of 2026-12-26: done. For later slices:
+  - Trial in a temporary clone, with `pre-commit` 4.7.0 and the hooks from `bb install-hooks`: a commit with no finding succeeded in 12 s. A staged lint defect that was corrected in the work tree stopped the commit, and the other two gates still ran. The status, the staged diff and the unstaged diff were the same before and after. This is partial evidence for step 9.6.
+  - `pre-commit` stashes unstaged changes and then restores them, so it writes the work tree. The staged run itself does not.
+  - With `core.hooksPath` set, `bb install-hooks` exits with 1 and names `git config --unset-all core.hooksPath`. With `pre-commit` absent, it exits with 1 and names the program, with a Babashka stack trace.
+  - The hooks are not installed in the real repository. An installation changes all its worktrees, so the maintainer does it (plan, "Ambiguities, not blocking").
+  - `.claude/CLAUDE.md` is now the only file that step 7.2 must correct. Its lines 84 to 96 name `bb lint`, `bb fmt` and `clojure -M:outdated`.
+  - The definition of `bb line-length` did not change. This slice changes no Clojure source, so it adds no test and `check-warnings` did not run.
+  - Results: 1117 tests with no failure, and the three checks exit with 0.
