@@ -88,3 +88,21 @@
   each check step also runs after a failed check step, and one defect run is
   sufficient; or the default, and one defect run for each check. Correct
   `plan.md`, "Checks job", and step 9.10 to agree.
+
+## Second plan inconsistency review
+
+- [ ] Make the plan agree with the trigger of `release.yml`. `plan.md`, "CI
+  installation", and steps 8.3 and 9.10 say that step 9.10 is the first CI
+  run of "the changed workflows", and that this run shows the installations
+  on the runners. `release.yml` starts only from `workflow_dispatch`, so the
+  pull request and the push of step 9.10 run `tests.yml` only. No step runs
+  the changed "Test and Lint" job. State one: a review of the diff is the
+  only evidence for `release.yml` (criterion 10 requires a run for the
+  checks and a review of the workflow diff); or step 9.10 also starts a dry
+  run of the release workflow. Correct the sentences that say "the changed
+  workflows".
+  - In the same section, the Java correction applies "in the checks job
+    only". The "Test and Lint" job also runs `bb code-lint` with Java 11,
+    and Babashka resolves `:deps` before each task (`design.md`, "Evidence").
+    Make the correction cover each job that runs a `bb` task, or give the
+    reason that it does not.
