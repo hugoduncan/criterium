@@ -32,13 +32,15 @@ exclusions are in [scope.md](scope.md). The choices are in
   other file. `check` is the default.
 - **R3, links.** `bb link-lint` checks the document set, offline. It exits with
   a nonzero status if there is a finding.
-- **R4, explicit paths.** Each of these three tasks accepts paths, which
-  replace the default paths.
+- **R4, explicit paths.** `bb link-lint` accepts paths, which replace the
+  default paths. The other two tasks do not have to accept paths. If they do,
+  R1 and R2 describe a run without paths.
 - **R5, no empty pass.** The default run of each check examines its complete
   set. No configuration hides all the findings of a file in the set. A new
   base, component or project is included without a configuration change. A
   check whose tool is missing, cannot start or is older than the version of
-  R15 fails. Its output names the tool and the necessary version.
+  R15 fails. Its output names the tool and the necessary version. A task that
+  cannot process a file in its set fails and names the file.
 - **R6, outdated.** `bb outdated` reports outdated dependencies with a pinned
   antq version. It covers at least the files that the `:outdated` alias
   covers. `bb outdated --upgrade` is available. Its exit status is that of
@@ -65,12 +67,13 @@ exclusions are in [scope.md](scope.md). The choices are in
 - **R10, gates.** With the hooks installed, `pre-commit` runs lint, format and
   link checks through the tasks of R1, R2 and R3. A commit for which git runs
   the `pre-commit` hook stops if the staged tree has a lint, format or link
-  finding. A commit that only moves or deletes
-  a file is included.
+  finding. A commit that only moves or deletes a file is included.
 - **R11, staged content.** The gates give the result of the staged tree.
   Unstaged changes, untracked source files and untracked documents do not
   change that result. The gates do not change files or the index.
   After a commit attempt, the unstaged changes of the author are as before.
+  If the `pre-commit` configuration has unstaged changes, the framework can
+  refuse the commit with a message.
 - **R12, installation.** One documented command installs the hooks.
   - In a worktree or on a branch with no `pre-commit` configuration, a commit
     continues without the gates.
@@ -101,7 +104,7 @@ exclusions are in [scope.md](scope.md). The choices are in
   and R6, the command that generates the imports of R8, the hook installation,
   the check tools and Babashka with the versions of R15, and the other tools
   that these commands need. It says that `bb outdated --upgrade` can also edit
-  GitHub workflows and the minimum versions of published projects, so each
+  GitHub workflows and the `deps.edn` files of `:local/root` projects, so each
   change needs a review.
 
 ## Limits
@@ -110,8 +113,11 @@ exclusions are in [scope.md](scope.md). The choices are in
   untracked file, and can accept a link to one. This is accepted because
   `lychee` reads the file system, not the git index. The limit does not apply
   to the commit gate (R11).
-- **Newer local tools.** The tasks accept a version that is newer than that of
-  R15. It can give a different result from CI. CI is authoritative.
+- **Differences between computers.** The computer of the author can differ from
+  CI in ways that the repository does not control, and can then give a
+  different result. Examples are a tool that is newer than the version of R15,
+  and a file system that accepts a link with the wrong letter case. CI is
+  authoritative.
 - **Bypass.** An author can skip the gates with `git commit --no-verify`, and
   the commit of the release workflow does not use them. Git does not run the
   `pre-commit` hook for some commits, such as automatic merge commits. CI
@@ -121,9 +127,7 @@ exclusions are in [scope.md](scope.md). The choices are in
 
 ## Quality and trade-offs
 
-- A reliable result has priority over a fast gate. On 2026-12-26, lint of the
-  main source directories took 2 s, and the format check of the source set took
-  7 s, on the machine of the maintainer.
+- A reliable result has priority over a fast gate.
 - These are development tools. A failure stops a commit or a CI job and does
   not affect library users. No recovery or retry is necessary.
 
@@ -141,8 +145,8 @@ Defects in these criteria are temporary and are not merged.
 3. **Tool version (R5, R15).** With each check tool absent from `PATH`, or
    older than the version of R15, its task fails and names the tool and the
    necessary version. With a newer version, the task runs the check.
-4. **Paths and fix (R2, R4).** Each task with one path reports only that path.
-   `code-format check` leaves the worktree unchanged. `code-format fix`
+4. **Paths and fix (R2, R4).** `bb link-lint` with one path reports only that
+   path. `code-format check` leaves the worktree unchanged. `code-format fix`
    corrects a format defect and leaves `.clj-kondo/imports` unchanged.
 5. **Clean checkout (R7, R8).** In a new clone with no clj-kondo cache, the
    three checks pass.
@@ -164,9 +168,10 @@ Defects in these criteria are temporary and are not merged.
    succeeds. The documented change from a set `core.hooksPath` works. With the
    network off after installation, the gates run.
 10. **CI (R14–R16).** In a CI run on the final revision, the lint, format and
-    link checks pass, and this task causes no new failure. For each
-    check, a CI run with a defect shows that the check fails. A review of the
-    workflow diff finds no removed check and no separate path list.
+    link checks pass, and this task causes no new failure. For each check, a CI
+    run with a defect shows that the check fails. A review of the workflow diff
+    finds the exact versions of R15, no removed check and no separate path
+    list.
 11. **Outdated (R6).** `bb outdated` reports each dependency file that the old
     alias reported on the same revision, and shows a fixed antq version in the
     configuration or the pinned library.

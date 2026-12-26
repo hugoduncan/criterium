@@ -36,6 +36,14 @@ before specification.
     gate and CI could then disagree, which is the problem that this task
     corrects.
 
+## Paths for lint and format (user, 2026-12-26)
+
+- **`code-lint` and `code-format` do not have to accept paths, but can.** The
+  scope and the shared setup give paths only to `link-lint`. The requirements
+  review also proposed that the two tasks fail if they get a path. This was
+  rejected: `bb-task-lib` at `cc0a059` has `clj-kondo` and `cljfmt` tasks that
+  accept paths, and the design can select them or tasks of this repository.
+
 ## Found, not in scope (2026-12-26)
 
 - **Changelog entry lost.** `CHANGELOG.md` has no section for `0.5.253-ALPHA`.

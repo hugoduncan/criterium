@@ -32,8 +32,7 @@ It is a local repository with no remote:
 ## Consumer and benefit
 
 - The maintainer and coding agents, who run the checks before a commit. A pass
-  means that the source was checked, and that the same check passes in CI with
-  the same tool version.
+  means that the source was checked with the same definition as in CI.
 - CI and the release workflow, which use the same definition of each check.
 - Contributors, who find the same task names as in the related projects.
 
@@ -45,9 +44,11 @@ It is a local repository with no remote:
 - A commit with a lint, format or link finding is stopped, if git runs the
   `pre-commit` hook for it. The gate does not change what the author staged
   without the author's knowledge.
-- CI gives the same lint, format and link result as the local commands for the
-  same source and tool versions. The local commands reject a tool that is older
-  than the version in CI.
+- The tasks, their configuration, the files that they examine and the minimum
+  tool versions are the same locally, in the commit gate and in CI. For the
+  same source, the result is thus the same, except for differences in the
+  author's computer that the repository does not control. Examples are a newer
+  tool and a file system that ignores letter case. CI is authoritative.
 - One command reports outdated dependencies with a pinned tool version.
 - A new checkout has the third-party clj-kondo configuration that lint needs.
 - The contributor instructions name the commands that exist.
@@ -124,7 +125,8 @@ names (`AGENTS.md`: no backward compatibility).
 ## Success criteria
 
 - An intentional lint, format or link defect in any applicable area makes the
-  local command, the commit gate and CI fail.
+  local command, the commit gate and CI fail. A defect that only a difference
+  in the author's computer hides makes CI fail.
 - With no defect, all three pass on the same revision.
 - No reference to the replaced tasks, aliases, hooks or script remains in
   current instructions, configuration or workflows.
