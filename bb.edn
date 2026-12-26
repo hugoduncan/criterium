@@ -1,4 +1,5 @@
-{:min-bb-version "0.8.0"
+{:min-bb-version "1.13.232"
+ :paths ["build/src"]
  :tasks
  {:requires [[babashka.fs :as fs]]
 

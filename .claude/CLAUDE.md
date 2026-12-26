@@ -66,6 +66,16 @@ clojure -T:build notebooks :aliases :with-agent-linux
 ```
 
 ### Code Quality
+
+`tool-versions.txt` states the minimum version of Babashka and of each check tool:
+
+```text
+babashka 1.13.232
+clj-kondo 2026.04.15
+cljfmt 0.16.4
+lychee 0.24.2
+```
+
 ```bash
 # Build clj-kondo cache from classpath (run once after checkout or deps.edn changes)
 clj-kondo --lint "$(clojure -Spath -M:test)" --dependencies --parallel --copy-configs

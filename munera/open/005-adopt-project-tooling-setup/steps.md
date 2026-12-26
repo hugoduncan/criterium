@@ -8,28 +8,28 @@ default test suite and each check task that exists must pass.
 
 Needs: nothing. Result: tested functions that the later tasks use.
 
-- [ ] 1.1 Add `tool-versions.txt` with the four lines of concept 2. Set
+- [x] 1.1 Add `tool-versions.txt` with the four lines of concept 2. Set
   `:min-bb-version` in `bb.edn` to the stated Babashka version. Add the four
   lines to `.claude/CLAUDE.md`.
   Done when: the three files have equal versions.
-- [ ] 1.2 Add `babashka/process` to `build/deps.edn` (plan, "Plan choices").
+- [x] 1.2 Add `babashka/process` to `build/deps.edn` (plan, "Plan choices").
   Done when: `clojure -M:kaocha:dev:test` loads `babashka.process` with Java 11
   or the local JVM, and the existing tests pass.
-- [ ] 1.3 Add `build.checks` with the file sets of concept 1 and their failures
+- [x] 1.3 Add `build.checks` with the file sets of concept 1 and their failures
   ("Failure semantics", "File set" rows). Add the tests in `checks_test.clj`.
   Constraint: only `babashka.fs`, `babashka.process` and Clojure namespaces
   (concept 10). Tests set a git identity in each temporary repository.
   Done when: the file-set cases of plan, "Verification", pass.
-- [ ] 1.4 Add the version statement reader, the reading of tool output, the
+- [x] 1.4 Add the version statement reader, the reading of tool output, the
   comparison and the tool gate of concept 2. Add their tests, with text as
   input.
   Done when: the comparison and tool-output cases of plan, "Verification",
   pass, and each "Tool gate" row of "Failure semantics" has a test or a
   recorded manual check.
-- [ ] 1.5 Add the test that compares the copies in `bb.edn` and
+- [x] 1.5 Add the test that compares the copies in `bb.edn` and
   `.claude/CLAUDE.md` with `tool-versions.txt`.
   Done when: the test passes, and fails after a temporary change to one copy.
-- [ ] 1.6 Add `build/src` to `:paths` of `bb.edn`.
+- [x] 1.6 Add `build/src` to `:paths` of `bb.edn`.
   Done when: `bb -e "(require 'build.checks)"` succeeds, and `bb tasks` lists
   the existing tasks.
 

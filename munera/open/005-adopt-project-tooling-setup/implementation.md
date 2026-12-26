@@ -68,3 +68,12 @@
 - Notes after the third plan review (2026-12-26): it added no design steps, and none are open. The next step is implementation at slice 1.
   - Principle: `plan.md` and `steps.md` are stable. If a slice finds a problem, correct `design.md` first, then the plan, and record the reason here.
   - Project files: `mementum/state.md` and `munera/board.md` still give a plan review as the next step; update them when implementation starts.
+- Slice 1 of 2026-12-26: done. For later slices:
+  - Interface of `build.checks`: `(source-set)`, `(document-set)` and `(check-tool! "cljfmt")`. Each has an arity with a directory as the first argument. The sets are vectors of path strings relative to that directory.
+  - A failure is an `ex-info` with `:babashka/exit 1`. Babashka then writes only the message to the error stream and exits with 1, so a task needs no `try`. The private `fail!` does this; use it for the usage failure of `code-lint`.
+  - The tool gate also fails if `<tool> --version` has a nonzero exit status, or if a tool has more than one line in the version statement.
+  - `babashka/process` 0.6.27 needs Java 9 or newer (`ProcessHandle`; a trial with Java 8 failed). The tests ran with Java 25. No Java 11 is on this computer, so the CI run of step 9.10 is the first run with Java 11.
+  - The tests of the file sets make no commit, so they set no git identity. The tests of slice 5 must set one.
+  - The copy test reads `bb.edn` with `clojure.edn`, so `bb.edn` must stay plain EDN: no `#(...)` and no `#"..."` in a task.
+  - Each new Markdown file increases the document set; it has 62 files now. The source set has 407.
+  - Results: 1111 tests with no failure (1103 before), and `check-warnings` finds none. clj-kondo and `cljfmt` find nothing in the new files.
