@@ -2,7 +2,7 @@
 
 ## Current work
 
-PR [161](https://github.com/hugoduncan/criterium/pull/161): the lint fix passed all matrix jobs. Run `40346440735` then failed only the Ubuntu non-agent compiler-warning check. Reproduced locally and fixed boxed arithmetic in the new `mixed-array-result` helper with primitive scalar parameter hints. Full warning check now passes (284 namespaces); CI-pinned clj-kondo passes; focused suites pass (51 tests, 1878 assertions); full default suite passes (1103 tests, 13143 assertions). Remote confirmation is pending for this second fix.
+PR [161](https://github.com/hugoduncan/criterium/pull/161) is merged. It was squash-merged into `develop` as `df35c26` on 2026-10-26, with all CI checks passing, and released in `v0.5.253-ALPHA`. `develop` is the default branch; `master` stays at the 0.4.6 release (2020) and does not contain the 0.5 work.
 
 CI preflight must include `clojure -M:dev:test:check-warnings`, not only tests and lint. It runs only in the Ubuntu non-agent job. Local clj-kondo 2026.04.15 also reports two warnings in unchanged timing helpers that CI-pinned 2024.09.27 does not report.
 
