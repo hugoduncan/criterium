@@ -32,9 +32,9 @@ before specification.
     gets the staged tree.
   - The manual `bb link-lint` still reads the worktree, and `bb-task-lib` does
     not change.
-  - Rejected: a gate that can pass a broken link, with a narrower scope. The
-    gate and CI could then disagree, which is the problem that this task
-    corrects.
+  - Rejected: a gate that can pass a link to an untracked file, with a narrower
+    scope. The gate and CI could then disagree, which is the problem that this
+    task corrects.
 
 ## Paths for lint and format (user, 2026-12-26)
 

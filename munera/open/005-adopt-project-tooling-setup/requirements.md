@@ -15,6 +15,10 @@ exclusions are in [scope.md](scope.md). The choices are in
   root.
 - **Document set**: all tracked Markdown files, including
   `.claude/CLAUDE.md`.
+- In a manual run, a tracked file that is absent from the worktree is not in
+  the source set or the document set.
+- **Staged tree**: the tree that git will commit, also for `git commit -a` and
+  `git commit -- <paths>`.
 - **Finding**: a clj-kondo error or warning, a file that `cljfmt` would change,
   or a broken relative link or heading anchor. A clj-kondo `info` message is
   not a finding.
@@ -58,7 +62,8 @@ exclusions are in [scope.md](scope.md). The choices are in
 - **R8, clj-kondo imports.** Git contains the third-party clj-kondo
   configuration of the development and test dependencies. It does not contain
   a copy of Criterium's own exports or the clj-kondo cache. Generating the
-  configuration again does not make git show the own exports as new files.
+  configuration again does not make git show the own exports as new files. A
+  generated copy of the own exports does not change the result of a check.
 - **R9, ignore rule.** `.gitignore` ignores `.psi/metrics.edn` and
   `.psi/project.local.edn`.
 
@@ -69,8 +74,8 @@ exclusions are in [scope.md](scope.md). The choices are in
   the `pre-commit` hook stops if the staged tree has a lint, format or link
   finding. A commit that only moves or deletes a file is included.
 - **R11, staged content.** The gates give the result of the staged tree.
-  Unstaged changes, untracked source files and untracked documents do not
-  change that result. The gates do not change files or the index.
+  Unstaged changes and untracked or ignored files do not change that result.
+  The gates do not change files or the index.
   After a commit attempt, the unstaged changes of the author are as before.
   If the `pre-commit` configuration has unstaged changes, the framework can
   refuse the commit with a message.
@@ -83,10 +88,13 @@ exclusions are in [scope.md](scope.md). The choices are in
 
 ### CI
 
-- **R14, same checks.** The test workflow runs the tasks of R1, R2 and R3 for
-  each pull request and each push to `develop` and `master`. The release
-  workflow uses `bb code-lint` in place of its own lint command. A finding
-  fails the job. No workflow has its own list of lint, format or link paths.
+- **R14, same checks.** The test workflow runs the tasks of R1, R2 and R3, at
+  least on Linux, for each pull request and each push to `develop` and
+  `master`. The release workflow uses `bb code-lint` in place of its own lint
+  command. A finding fails the job. No workflow has its own list of lint,
+  format or link paths. In CI, files that are not in the checked-out revision,
+  such as generated clj-kondo imports or build output, do not change the
+  result of a check.
 - **R15, versions.** The repository states one version of each check tool. It
   is the minimum version for the tasks, and each workflow that runs a check
   task installs exactly that version of its tool. Each such workflow also
