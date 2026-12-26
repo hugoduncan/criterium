@@ -28,3 +28,20 @@
   2 calls it "one tracked plain-text file". The tasks, two workflows, the
   failure messages and the instructions share this interface, and the name for
   Babashka can be `babashka` or `bb`.
+
+## Inconsistency review
+
+- [ ] Correct the number of version copies. Concept 2 says that
+  `:min-bb-version` "is the only second copy of a version". R18 also requires
+  the versions of the check tools and Babashka in `.claude/CLAUDE.md`, and
+  concept 9 accepts R18 as stated. Name this copy in concept 2, and state how
+  the copies stay equal to the version statement.
+- [ ] Make "Principle" and the project decision "Checks read tracked files
+  only" agree with the limits. They say that the result depends only on the
+  tracked files, the tool and its version. `requirements.md`, "Untracked
+  files", says that a manual `bb link-lint` can accept a link to an untracked
+  file, and the design keeps that limit. An untracked configuration file can
+  also change a manual run: with an untracked `lychee.toml` that excludes all
+  links, `lychee` accepts a broken link. State which runs the principle covers
+  (the staged run and CI), and correct `project-decisions.md` also, because it
+  is a candidate for promotion.
