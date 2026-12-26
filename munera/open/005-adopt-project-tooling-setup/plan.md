@@ -184,9 +184,9 @@ section is corrected in the same commit.
 
 ## Risks and assumptions
 
-- **Hook variables.** No trial used the `--local-env-vars` list in the staged
-  run program itself (`implementation.md`). Slice 5 tests it. For a trial with
-  an absent library, set `GITLIBS` to an empty directory.
+- **Hook variables.** Slice 5 showed that the staged run removes them, also
+  with an absent library (`implementation.md`, slice 5). For a new trial, set
+  `GITLIBS` to an empty directory.
 - **New findings.** Each new file is in the source set or the document set, so
   it must pass the three checks. The tasks in `bb.edn` must also pass lint.
 - **Import directories.** `:config-paths` names each committed import

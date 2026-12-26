@@ -99,3 +99,10 @@
   - `bb link-lint` exits with 2 for a broken link and for an argument that starts with `-`. With `lychee` absent from `PATH`, it exits with 1 and names the tool and the stated version.
   - The task code is in `bb.edn` only, so this slice adds no test. The tests of `build.checks` cover the document set and the tool gate.
   - Results: 1112 tests with no failure, `check-warnings` finds none, and the three checks exit with 0.
+- Slice 5 of 2026-12-26: done. For later slices:
+  - Use: `scripts/run-staged.sh command [argument ...]`, from the top directory of the work tree. The command starts at the top directory of the export. The exit status is that of the command, 127 if the command does not exist, and 1 for a failure of the program.
+  - The program does not copy or change an index. It compares the index with the empty tree (`git diff-index --ita-invisible-in-index`), and gives the resulting paths to `git checkout-index`. Thus an intent-to-add entry is absent, also when its file is deleted, and nothing is written to the object store. It also exports a file with the skip-worktree bit.
+  - The export is in `$TMPDIR/run-staged.XXXXXX/tree`. HUP, INT and TERM also delete the directory.
+  - Manual trial in a bare clone with a worktree, with a handwritten hook, `dash`, and an empty `GITLIBS`: Babashka cloned `bb-task-lib` in the hook, and the project index did not change. `bb code-lint` stopped a commit with a staged defect that was absent from the work tree, and accepted a commit with a defect only in an untracked file. This is partial evidence for steps 9.6 and 9.7, which must use the hooks of `pre-commit`.
+  - The deletion-failure test uses a directory with no write permission, so it fails if the suite runs as root.
+  - Results: 1117 tests with no failure, `check-warnings` finds none, and the three checks exit with 0. One export of this repository takes less than 1 s.

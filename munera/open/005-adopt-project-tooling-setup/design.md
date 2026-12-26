@@ -116,7 +116,7 @@ gets a command and runs it on the staged tree:
 
 1. It makes a temporary directory and writes the index there. It uses the
    index that git gives to the hook, so `git commit -a` and
-   `git commit -- <paths>` are correct. It removes each intent-to-add entry
+   `git commit -- <paths>` are correct. It omits each intent-to-add entry
    that git will not commit.
 2. It removes from its environment each variable that
    `git rev-parse --local-env-vars` lists. These are the "hook variables" in

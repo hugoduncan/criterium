@@ -96,13 +96,13 @@ Needs: slice 3 (the library entry). Result: `bb link-lint` passes;
 
 Needs: nothing from slices 2–4. Result: a tested program for the gates.
 
-- [ ] 5.1 Add `scripts/run-staged.sh`, executable, with the five steps of
+- [x] 5.1 Add `scripts/run-staged.sh`, executable, with the five steps of
   concept 5 in that order.
   Constraints: POSIX shell; the index is read before the directory changes;
   the variables of `git rev-parse --local-env-vars` are removed before the
   command starts; the failures are those of "Failure semantics", "Staged run"
   rows, with the deletion exception.
-- [ ] 5.2 Add `run_staged_test.clj` (concept 10). The command under test is a
+- [x] 5.2 Add `run_staged_test.clj` (concept 10). The command under test is a
   git or shell command.
   Done when: tests pass for staged content, untracked files, intent-to-add
   entries, the removed variables, the exit status, no command, and an
