@@ -130,7 +130,8 @@ gets a command and runs it on the staged tree:
 4. It runs the command in that directory. Concept 1 thus gives the staged
    sets, with no knowledge of the gate. `bb.edn`, the task code and all
    configuration are the staged versions.
-5. It deletes the directory and exits with the status of the command.
+5. It deletes the directory and exits with the status of the command, also if
+   the deletion fails (see "Failure semantics").
 
 It reads the index and the object store of the project and writes only the
 temporary directory. Owner of R11 and of the staged tree in R10.
@@ -231,9 +232,15 @@ small compared with the system limit for a repository of this size.
 
 ## Failure semantics
 
-One policy applies: each failure writes a message to the error stream and
-gives a nonzero exit status. Nothing retries or recovers. No failure gives a
-pass.
+One policy applies, with one exception: each failure writes a message to the
+error stream and gives a nonzero exit status. No such failure gives a pass.
+Nothing retries or recovers.
+
+The exception is a failure to delete the temporary directory of the staged run.
+It writes a message, but does not change the exit status, so a check that passed
+still passes. Reason: the deletion comes after the result is known. A directory
+that stays does not change the result of the staged tree, which the gate must
+give (R11), and is not a finding.
 
 | Condition | Detected by | Result |
 |---|---|---|
@@ -245,12 +252,12 @@ pass.
 | File that a tool cannot parse | The tool | Fail; the tool names the file |
 | Argument to `code-lint`; no command for the staged run | Task or staged run | Fail; give the usage |
 | Index cannot be written, the hook variables cannot be listed, or the new repository cannot be made | Staged run | Fail; the command does not run; the directory is deleted |
-| Temporary directory cannot be deleted | Staged run | Message only; the status of the task stays |
+| Temporary directory cannot be deleted | Staged run | The exception: message only; the exit status is the same as after a successful deletion |
 | `bb-task-lib` not available and no network | Babashka | Each `bb` task fails before it starts |
 | `pre-commit` missing or `core.hooksPath` set | `pre-commit` | The install command fails with its message |
 
-After a failed staged run, the index, the work tree and the object store are
-as before. Only the temporary directory can stay, in the system's temporary
+After a staged run, also a failed one, the index, the work tree and the object
+store are as before. Only the temporary directory can stay, in the system's temporary
 location.
 
 ## Evidence

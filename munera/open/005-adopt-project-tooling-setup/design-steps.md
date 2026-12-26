@@ -45,7 +45,7 @@
   links, `lychee` accepts a broken link. State which runs the principle covers
   (the staged run and CI), and correct `project-decisions.md` also, because it
   is a candidate for promotion.
-- [ ] Make the policy in "Failure semantics" agree with its table. The policy
+- [x] Make the policy in "Failure semantics" agree with its table. The policy
   says that each failure gives a nonzero exit status and that no failure gives
   a pass. The row "Temporary directory cannot be deleted" says "Message only;
   the status of the task stays", so a staged run that passes its check exits
