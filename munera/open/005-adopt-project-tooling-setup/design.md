@@ -5,10 +5,17 @@ that file. The spikes of 2026-12-26 are in "Evidence".
 
 ## Principle
 
-The result of a check is a function of three inputs only: the files that git
-tracks, the check tool, and the tool version. Each concept below removes one
+In the staged run and in CI, the repository gives a check three inputs only:
+the tracked files, the check tool, and the tool version. In the staged run, the
+tracked files are the files of the staged tree. Each concept below removes one
 other input (an untracked file, a cache, a home configuration, a second path
-list, a second version number).
+list, a different version number).
+
+A manual run in the work tree uses the same file sets, but the principle does
+not cover it fully. The tools read the file system, so an untracked file can
+change the result: `link-lint` can accept a link to an untracked file, and an
+untracked `lychee.toml` can exclude links. The limits "Untracked files" and
+"Differences between computers" of the requirements stay.
 
 ## Concepts
 
@@ -30,20 +37,41 @@ drops `.clj-kondo/imports/`. The document set keeps `*.md`.
 
 ### 2. Version statement and tool gate
 
-One tracked plain-text file states the version of Babashka and of each check
-tool, one `name version` pair on each line. The first content is the versions
-on the computer of the maintainer on 2026-12-26, with which the spikes ran:
-Babashka 1.13.232, clj-kondo 2026.04.15, cljfmt 0.16.4,
-lychee 0.24.2.
+The version statement is the tracked plain-text file `tool-versions.txt` at the
+repository root. It states the version of Babashka and of each check tool. Its
+first content is the versions on the computer of the maintainer on 2026-12-26,
+with which the spikes ran:
 
-- The tool gate runs before each check. It asks the tool for its version and
-  compares the numeric segments, from the left, with the stated version. An
-  equal or newer version passes.
+```text
+babashka 1.13.232
+clj-kondo 2026.04.15
+cljfmt 0.16.4
+lychee 0.24.2
+```
+
+Each line is one name, one space and one version. The four names are exact.
+The command of `babashka` is `bb`; each other name is also the command. A
+version is two or more decimal numbers with dots between them, with no prefix
+and no suffix. The file has no comments.
+
+- The tool gate runs before each check. It gets the first version in the output
+  of `<command> --version`, without a `v` prefix, and compares it with the
+  stated version. An equal or newer version passes.
+- The comparison is by segment, from the left, as decimal integers. A missing
+  segment is 0. Thus `0.17` is newer than `0.16.4`, `0.16` is equal to
+  `0.16.0`, and `04` is equal to `4`.
+- A suffix is text that follows the last number with no space, such as `-rc1`
+  or `-SNAPSHOT`. If the numbers are equal, a version with a suffix is older
+  than the stated version and fails. If the numbers are not equal, the suffix
+  has no effect. Thus, for `0.16.4`, `0.16.4-rc1` fails and `0.17.0-rc1` passes.
 - The workflows read the same file and install exactly the stated versions.
   A workflow contains no version literal for these tools.
-- `:min-bb-version` in `bb.edn` has the stated Babashka version, because no
-  check shows that an older version can run the tasks. This is the only
-  second copy of a version.
+- Two other files contain copies of versions. `:min-bb-version` in `bb.edn` has
+  the stated Babashka version, because no check shows that an older version can
+  run the tasks. `.claude/CLAUDE.md` contains the four lines of the version
+  statement, for R18. No task or workflow reads a version from
+  `.claude/CLAUDE.md`. A test compares both copies with the version statement
+  (concept 10). If the copies differ, the test suite fails.
 - Owner of R15 and the version part of R5.
 
 ### 3. Check tasks
@@ -59,9 +87,10 @@ lychee 0.24.2.
   fails if it gets one.
 - The exit status is that of the tool. clj-kondo exits with 0 when it has only
   `info` messages.
-- The repository's task code is one Babashka namespace on the `:paths` of
-  `bb.edn`. It contains concepts 1 and 2 and the lint call. It is in the
-  source set.
+- The repository's task code is one namespace, `build.checks`, in
+  `build/src/build/checks.clj`. It contains concepts 1 and 2 and the lint call.
+  It is in the source set. `build/src` is on the `:paths` of `bb.edn`.
+  Concept 10 gives the reason for this location.
 - `bb-task-lib` is a `:deps` entry of `bb.edn`, pinned to the full SHA of
   `cc0a059`.
 
@@ -82,14 +111,21 @@ lychee 0.24.2.
 
 ### 5. Staged run
 
-The staged run is one tracked shell program. It gets a command and runs it on
-the staged tree:
+The staged run is one tracked POSIX shell program, `scripts/run-staged.sh`. It
+gets a command and runs it on the staged tree:
 
 1. It makes a temporary directory and writes the index there. It uses the
    index that git gives to the hook, so `git commit -a` and
    `git commit -- <paths>` are correct. It removes each intent-to-add entry
    that git will not commit.
-2. It removes the variables that git sets for a hook from its environment.
+2. It removes from its environment each variable that
+   `git rev-parse --local-env-vars` lists. These are the "hook variables" in
+   this document. They connect a process to one repository, for example
+   `GIT_DIR`, `GIT_INDEX_FILE`, `GIT_PREFIX` and `GIT_CONFIG_PARAMETERS`. Other
+   `GIT_*` variables, such as `GIT_EXEC_PATH` and `GIT_AUTHOR_NAME`, stay,
+   because they do not select a repository. Step 1 comes first and runs in the
+   directory in which git starts the hook, because it needs these variables and
+   `GIT_INDEX_FILE` can be a relative path.
 3. It makes the directory a new git repository in which each file is tracked.
 4. It runs the command in that directory. Concept 1 thus gives the staged
    sets, with no knowledge of the gate. `bb.edn`, the task code and all
@@ -99,7 +135,7 @@ the staged tree:
 It reads the index and the object store of the project and writes only the
 temporary directory. Owner of R11 and of the staged tree in R10.
 
-Babashka must not start with the hook variables of git. If it then gets a git
+Babashka must not start with the hook variables. If it then gets a git
 dependency, the checkout of that dependency replaces the index of the project
 (see "Evidence"). For this reason the program is a shell program and not a
 Babashka task, and step 2 comes before the first `bb` command.
@@ -155,15 +191,39 @@ repeat it. antq examines the repository directory, as the old alias did.
 - Removal and instructions: as R17 and R18 state. `.gitignore` gets
   `.psi/metrics.edn`.
 
+### 10. Code location and tests
+
+The project keeps its automation code in `build/src/build` and the tests in
+`build/test/build`. The task code follows this structure. `scripts/` keeps the
+shell program; `scripts/install-hooks.sh` is removed (R17).
+
+- `build.checks` must load in Babashka and on the JVM. It requires only
+  `babashka.fs`, `babashka.process` and Clojure namespaces that both supply. It
+  does not require `bb-task-lib` or another `build` namespace. Babashka
+  contains the two libraries, so `bb.edn` does not need the dependencies of
+  `build/deps.edn`. `build/deps.edn` gets `babashka/process` for the JVM.
+- `bb.edn` connects `build.checks` to the tasks of `bb-task-lib`.
+
+| Test file in `build/test/build` | Covers |
+|---|---|
+| `checks_test.clj` | The file sets, in temporary git repositories: extensions, exclusions, hidden, absent and untracked files, and the failures. The version statement, the reading of tool output and the comparison, with text as input. The two copies of versions. |
+| `run_staged_test.clj` | `scripts/run-staged.sh`, in a temporary git repository: staged content, untracked files, intent-to-add entries, the removed variables, the exit status, and an unchanged index and work tree. The command is a git or shell command. |
+
+The default Kaocha suite runs these tests, because `tests.edn` contains
+`build/test`. Thus they run locally, in the matrix jobs and in the "Test and
+Lint" job. They need git and a POSIX shell, but not Babashka or a check tool.
+The acceptance criteria cover the calls to the real tools, the hooks and the
+workflows. No automated test covers these.
+
 ## Data values
 
 | Value | Trust | Type and domain | Size |
 |---|---|---|---|
 | Tracked path list | From git; not trusted as arguments | Relative paths | About 400 sources, 60 documents; realised in full |
-| Version statement | Tracked | Lines of `name version`; 4 names | 4 lines |
-| Tool version output | Not trusted | Text with one dotted number | 1 line |
+| Version statement | Tracked | Lines of `name version`, as in concept 2; 4 names | 4 lines |
+| Tool version output | Not trusted | Text; the first version in it is used | 1 line |
 | Command-line arguments | Not trusted | `check`, `fix`, paths; the command of the staged run | Small |
-| Hook environment | From git | Index path; the other hook variables are removed | 1 value |
+| Hook variables | From git | Step 1 of the staged run uses them; step 2 removes all of them | About 15 names |
 | Tool output | Passed through, not parsed | Text and exit status | Streamed |
 
 Paths go to a tool as separate arguments, with no shell. The argument list is
@@ -178,13 +238,13 @@ pass.
 | Condition | Detected by | Result |
 |---|---|---|
 | Tool missing, cannot start, older, or version not readable | Tool gate | Fail; name the tool and the stated version |
-| Tool absent from the version statement, or the file absent | Tool gate | Fail; name the file and the tool |
+| Tool absent from the version statement, its line not valid, or the file absent | Tool gate | Fail; name the file and the tool |
 | Not a git work tree, or git fails | File set | Fail; give the git message |
 | Empty set | File set | Fail; name the set |
 | Path that starts with `-` | File set | Fail; name the file |
 | File that a tool cannot parse | The tool | Fail; the tool names the file |
 | Argument to `code-lint`; no command for the staged run | Task or staged run | Fail; give the usage |
-| Index cannot be written, or the new repository cannot be made | Staged run | Fail; the command does not run; the directory is deleted |
+| Index cannot be written, the hook variables cannot be listed, or the new repository cannot be made | Staged run | Fail; the command does not run; the directory is deleted |
 | Temporary directory cannot be deleted | Staged run | Message only; the status of the task stays |
 | `bb-task-lib` not available and no network | Babashka | Each `bb` task fails before it starts |
 | `pre-commit` missing or `core.hooksPath` set | `pre-commit` | The install command fails with its message |
@@ -231,7 +291,16 @@ Spikes on 2026-12-26 with the stated versions. Each used a temporary copy.
   these set and `bb-task-lib` absent from `~/.gitlibs`, one `bb` command
   replaced the index of a test repository with the files of the library. With
   the variables removed, as in step 2 of the staged run, the same command got
-  the library and the test repository did not change.
+  the library and the test repository did not change. A second trial removed
+  the variables that `git rev-parse --local-env-vars` lists, for
+  `git -c user.name=... commit` in a normal checkout and in a worktree, with an
+  empty library directory. Babashka got the library from a local git URL, and
+  the index did not change.
+- **Untracked configuration.** `lychee` exits with 2 for a file with a broken
+  link, and with 0 after an untracked `lychee.toml` excludes all links.
+- **Code location.** With `build/src` on `:paths`, Babashka loads a namespace
+  that requires `babashka.fs` and `babashka.process`, also when a different
+  file in that directory requires `clojure.tools.build.api`.
 - **Tools.** `cljfmt check` with explicit files examines `.edn` files, takes
   6 s for the source set, and exits with 2 and the file name for a file that
   it cannot parse. clj-kondo reports a syntax error in a root EDN file.
@@ -243,8 +312,8 @@ Inherited: the three project decisions and the task decisions of the task.
 
 New, for the project (in [project-decisions.md](project-decisions.md)):
 
-- **Checks read tracked files only.** Alternative: fill the cache before each
-  lint. Rejected: it needs the project classpath, so the gate needs the
+- **The gates and CI check tracked files only.** Alternative: fill the cache
+  before each lint. Rejected: it needs the project classpath, so the gate needs the
   network, and a local cache can still be out of date.
 - **Git gives the path lists.** Alternative: directory globs in `bb.edn`.
   Rejected: this is the cause of the empty pass, and a new area needs a
@@ -252,13 +321,18 @@ New, for the project (in [project-decisions.md](project-decisions.md)):
 - **The commit gate runs the tasks on an export of the index.** Alternative:
   rely on the stash of the framework. Rejected: untracked and ignored files
   stay, so a link to an untracked file passes.
-- **No hook starts Babashka with the hook variables of git.** See concept 5.
+- **No hook starts Babashka with the hook variables.** See concept 5.
 - **One version statement.** Alternative: literals in each workflow.
-  Rejected: three copies of each version, which is how CI and the local tools
-  became different.
+  Rejected: independent copies of each version, which is how CI and the local
+  tools became different. A test compares the two copies that stay.
 
 New, for this task:
 
+- **The task code is in `build/src`.** Alternative: a separate directory for
+  Babashka code. Rejected: a second location for automation code, and its tests
+  need a new entry in `tests.edn` or a second test runner.
+- **`tool-versions.txt`, not `.tool-versions`.** Version managers read
+  `.tool-versions` and can then change the tools on the author's computer.
 - **Own lint call, library format task.** The library `clj-kondo` task has no
   cache option. The library `cljfmt` task gives the necessary behaviour.
 - **Explicit `:config-paths`.** Alternative: run each lint on an export.
@@ -291,7 +365,7 @@ New, for this task:
 | Criterion | Supported by |
 |---|---|
 | 1, 2 | Concepts 1 and 3 |
-| 3 | Concept 2 |
+| 3 | Concepts 2 and 10 |
 | 4 | Concepts 1 and 3; the library tasks |
 | 5 | Concept 4 |
 | 6 | Concept 9 |

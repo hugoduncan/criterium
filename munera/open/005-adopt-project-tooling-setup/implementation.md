@@ -16,3 +16,8 @@
   - Hook variables: `git rev-parse --local-env-vars` lists `GIT_DIR`, `GIT_INDEX_FILE`, `GIT_PREFIX` and `GIT_CONFIG_PARAMETERS`, but not `GIT_EXEC_PATH`, `GIT_EDITOR` or `GIT_AUTHOR_*`. No trial used this list in the staged run.
   - Library behaviour: `~/projects/hugoduncan/bb-task-lib`, `src/hugoduncan/bb_task_lib/{cljfmt,lychee,default_paths}.clj` at `cc0a059`. With no default path that exists, a task exits 0, so the empty-set failure of concept 1 must come first.
   - Project files: `bb.edn`, `tests.edn`, `build/deps.edn`, `build/src/build/`, `build/test/build/`, `.clj-kondo/config.edn`, `.claude/CLAUDE.md`, `.github/workflows/{tests,release}.yml`.
+- Design follow-up of 2026-12-26: all 6 design steps are done; there was no scope question. For later steps:
+  - The `:kaocha` alias puts `build/deps.edn` on the test classpath, so its new `babashka/process` entry is sufficient for `build.checks` in tests.
+  - The computer of the maintainer has more than one `clj-kondo`, `cljfmt` and `bb` on `PATH` (Homebrew, `~/.local/bin`, mise). Compare the version of the one that a task starts, not that of a different copy.
+  - Tests that make git repositories must set a git identity, because the CI runners can have none.
+  - To test Babashka with an absent library, set `GITLIBS` to an empty directory. This does not change `~/.gitlibs`.

@@ -16,11 +16,15 @@
 The agent made the choices below in the design (2026-12-26). The reasons and
 the rejected alternatives are in [design.md](design.md), "Decisions".
 
-- **Checks read tracked files only.** Git gives the path lists. Lint uses no
-  cache and no home configuration, and loads only the imports that
-  `.clj-kondo/config.edn` names.
+- **The gates and CI check tracked files only.** Git gives the path lists. Lint
+  uses no cache and no home configuration, and loads only the imports that
+  `.clj-kondo/config.edn` names. A manual run uses the same path lists, but
+  reads the work tree, so an untracked file can change its result. For example,
+  it can accept a link to an untracked file.
 - **The commit gate runs the tasks on an export of the index.**
-- **No hook starts Babashka with the hook variables of git.** If Babashka then
-  gets a git dependency, the checkout replaces the index of the project.
-- **One version statement.** One tracked file states the versions of Babashka
-  and the check tools. The tasks and the workflows read it.
+- **No hook starts Babashka with the hook variables of git.** These are the
+  variables that `git rev-parse --local-env-vars` lists. If Babashka then gets a
+  git dependency, the checkout replaces the index of the project.
+- **One version statement.** `tool-versions.txt` states the versions of Babashka
+  and the check tools. The tasks and the workflows read it. A test compares the
+  copies in `bb.edn` and `.claude/CLAUDE.md` with it.
