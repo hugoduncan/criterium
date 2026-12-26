@@ -71,9 +71,24 @@ behaviour that the design states.
 - **`verbose` is not set.** See "Ambiguities".
 - **`install-hooks` task.** A `bb.edn` task that starts
   `pre-commit install --allow-missing-config` and exits with its status.
-- **Imports command.** The documented command is
+- **Imports command.** The documented command is two commands, in this
+  order:
+  `rm -rf .clj-kondo/imports` and
   `clj-kondo --lint "$(clojure -Spath -A:dev:test)" --dependencies --copy-configs --skip-lint`.
-  It is the command of the workflows now.
+  The second is the command of the workflows now. The deletion comes first
+  because clj-kondo does not delete a directory that the classpath no longer
+  gives.
+- **Import directories in git.** Git gets exactly the third-party result of
+  the imports command, which is 7 directories: `babashka/fs`,
+  `cnuernber/dtype-next`, `hiccup/hiccup`, `http-kit/http-kit`,
+  `io.github.tonsky/clojure-plus`, `metosin/malli` and `potemkin/potemkin`.
+  The classpath stays `:dev:test`, as concept 4 states. The command also
+  makes `org.hugoduncan/`, which `.gitignore` ignores.
+  - The local directory has 3 more (`babashka/ffi`, `rewrite-clj/rewrite-clj`,
+    `taoensso/encore`) and a different `babashka/fs`. These do not enter git.
+  - A trial with the 7 directories gave the 15 known warnings, and the same
+    output as with the 10 local directories (`implementation.md`, "Plan
+    follow-up").
 
 ## CI installation
 
@@ -112,9 +127,15 @@ Choices:
   the generation and lint steps. The "Setup clj-kondo" step is removed.
 
 Not shown before a CI run: that the actions install these versions on the
-runners, and that Babashka gets `:deps` with Java 11 there. The first CI run
-of slice 8 shows this. If Java 11 is not sufficient, use the lowest LTS
-version that is, in the checks job only.
+runners, and that Babashka gets `:deps` with Java 11 there. Slice 8 has no
+push and no CI run. The first CI run of the changed workflows is step 9.10,
+and it shows this. If Java 11 is not sufficient, use the lowest LTS version
+that is, in the checks job only.
+
+A correction of a workflow after a failed run is a new commit in step 9.10.
+The step records the failure and the correction in `implementation.md`, and
+runs CI again. If the correction changes a choice of this section, this
+section is corrected in the same commit.
 
 ## Verification
 
@@ -142,11 +163,14 @@ version that is, in the checks job only.
   an absent library, set `GITLIBS` to an empty directory.
 - **New findings.** Each new file is in the source set or the document set, so
   it must pass the three checks. The tasks in `bb.edn` must also pass lint.
-- **Import directories.** `:config-paths` names each committed directory that
-  has a `config.edn`. Now these are 10 third-party directories. Slice 2
-  compares the lint output with the output of automatic loading.
+- **Import directories.** `:config-paths` names each committed import
+  directory. These are the 7 directories of "Plan choices", and each has a
+  `config.edn`. Slice 2 compares the lint output with the output of automatic
+  loading. A later change of the `:dev:test` dependencies can change the
+  result of the imports command; step 9.4 shows that git still has that
+  result.
 - **Criterion 10 needs GitHub.** The CI runs need a push and a pull request.
-  If the implementer does not have the authority to push, slice 9 records
+  If the implementer does not have the authority to push, step 9.10 records
   this as an obstacle and the user makes the runs.
 - **Criterion 7.** `info/exclude` of the bare repository ignores `/.psi/`. Use
   a new clone for `git check-ignore`.

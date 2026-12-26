@@ -54,7 +54,7 @@
 
 ## Plan ambiguity review
 
-- [ ] State which import directories go into git, and make the documented
+- [x] State which import directories go into git, and make the documented
   command generate exactly those. `plan.md`, "Import directories", says "10
   third-party directories", which is the local content of
   `.clj-kondo/imports`. The imports command of "Plan choices", in an empty
@@ -67,7 +67,7 @@
   classpath changes, correct `design.md`, concept 4, first. Then correct the
   count in `plan.md` and step 2.2, and make sure that the 15 known warnings
   of step 2.3 are still the expected result.
-- [ ] State when the first CI run of the changed workflows occurs.
+- [x] State when the first CI run of the changed workflows occurs.
   `plan.md`, "CI installation", says "The first CI run of slice 8 shows
   this", and gives a Java correction that depends on it. In `steps.md`, slice
   8 is complete after a review of the diff, and only step 9.10 has a CI run

@@ -38,14 +38,15 @@ Needs: nothing. Result: tested functions that the later tasks use.
 Needs: slice 1. Result: `bb code-lint` passes on the source set.
 
 - [ ] 2.1 Change `.clj-kondo/config.edn` as concept 4 states: `:auto-load-configs
-  false`, each committed import directory in `:config-paths` before the two
-  export directories, no `:output :exclude-files`.
+  false`, the 7 import directories of plan, "Plan choices", in `:config-paths`
+  before the two export directories, no `:output :exclude-files`.
 - [ ] 2.2 Change `.gitignore`: ignore `.clj-kondo/imports/org.hugoduncan/` in
-  place of `.clj-kondo/imports/`, and add `.psi/metrics.edn`. Generate the
-  imports with the command of plan, "Plan choices", and add the third-party
-  imports to git.
-  Done when: `git ls-files .clj-kondo` shows third-party imports, no
-  `org.hugoduncan` import and no cache; `git status` shows no own exports.
+  place of `.clj-kondo/imports/`, and add `.psi/metrics.edn`. Run the imports
+  command of plan, "Plan choices", which deletes `.clj-kondo/imports` first.
+  Add the 7 third-party directories to git.
+  Done when: `git ls-files .clj-kondo/imports` shows exactly the 7 directories
+  of plan, "Plan choices", no `org.hugoduncan` import and no cache;
+  `git status` shows no own exports.
 - [ ] 2.3 Add the lint call to `build.checks` and the `code-lint` task to
   `bb.edn` (concept 3; plan, "Lint call"). Remove the `lint` task.
   Done when: `bb code-lint` reports the 15 known warnings and no other; with an
@@ -147,7 +148,8 @@ versions. See plan, "CI installation".
 - [ ] 8.3 Change "Test and Lint" of `release.yml`: the stated Babashka and
   clj-kondo, and `bb code-lint` in place of the generation and lint steps.
   Done when: a review of the workflow diff finds no version literal for the
-  four tools, no removed check and no path list.
+  four tools, no removed check and no path list. This slice has no push and
+  no CI run; the first CI run of the changed workflows is step 9.10.
 
 ## Slice 9 — Acceptance
 
@@ -162,7 +164,8 @@ Needs: slices 1–8. Record the commands and the results of each step in
 - [ ] 9.3 Criterion 4: one path for `link-lint`; `check` changes nothing; `fix`
   corrects a defect and leaves `.clj-kondo/imports`.
 - [ ] 9.4 Criteria 5 and 7: in a new clone with no clj-kondo cache, the three
-  checks pass. Generate the imports again; `git status` shows no own exports.
+  checks pass. Run the imports command again; `git status` shows no change
+  and no own exports.
   `git check-ignore` accepts `.psi/metrics.edn` and `.psi/project.local.edn`.
 - [ ] 9.5 Criterion 6: the default test suite and
   `clojure -M:dev:test:check-warnings` pass. Review the diff of the corrections
@@ -179,6 +182,10 @@ Needs: slices 1–8. Record the commands and the results of each step in
   quality instructions.
 - [ ] 9.10 Criterion 10: a CI run on the final revision, and a CI run with a
   defect for each of lint, format and links on a branch that is not merged.
-  This needs a push. If there is no authority to push, record the obstacle
-  and stop for the user.
+  This is the first CI run of the changed workflows (plan, "CI
+  installation"). This needs a push. If there is no authority to push, record
+  the obstacle and stop for the user.
+  If a run fails because of a workflow: record the failure, correct the
+  workflow in a new commit, record the correction, and run CI again. The
+  final revision is the revision after the last correction.
 - [ ] 9.11 Update `mementum/state.md` and the board entry.

@@ -2,7 +2,7 @@
 
 ## Current work
 
-Task [005 — Adopt the shared project tooling setup](../munera/open/005-adopt-project-tooling-setup/scope.md) is open. Its scope, requirements and [design](../munera/open/005-adopt-project-tooling-setup/design.md) are written. The design has spike evidence for the three evidence obligations. The [plan](../munera/open/005-adopt-project-tooling-setup/plan.md) and [steps](../munera/open/005-adopt-project-tooling-setup/steps.md) have 9 slices. The next step is plan review, then implementation at slice 1. No implementation has started.
+Task [005 — Adopt the shared project tooling setup](../munera/open/005-adopt-project-tooling-setup/scope.md) is open. Its scope, requirements and [design](../munera/open/005-adopt-project-tooling-setup/design.md) are written. The design has spike evidence for the three evidence obligations. The [plan](../munera/open/005-adopt-project-tooling-setup/plan.md) and [steps](../munera/open/005-adopt-project-tooling-setup/steps.md) have 9 slices. The plan ambiguity review added 2 follow-up items, and both are done: git gets the 7 import directories that the imports command generates after a deletion, and the first CI run of the changed workflows is step 9.10. The next step is a new plan review, then implementation at slice 1. No implementation has started.
 
 Design hazard to remember: a git hook must not start Babashka with `GIT_DIR` and `GIT_INDEX_FILE` set. If Babashka then gets a git dependency, the checkout replaces the index of the project.
 
