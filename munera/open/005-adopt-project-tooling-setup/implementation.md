@@ -29,3 +29,4 @@
   - Keep these parts of `design.md` in agreement: concept 5, step 5; the policy sentence, the table row and the last paragraph of "Failure semantics". `requirements.md` and `project-decisions.md` do not mention this failure, so they need no change.
   - Project files: none exist yet for this step. The behaviour will be in `scripts/run-staged.sh`, with its test in `build/test/build/run_staged_test.clj`.
 - Design follow-up on the failure policy (2026-12-26): the design step is done; there was no scope question. For the plan: `pre-commit` shows the output of a hook that passes only with `verbose: true`. Thus the author does not see the deletion message after a check that passes, unless the hook sets this option.
+- Third architecture review of 2026-12-26, after the failure policy follow-up: no architectural review feedback.
