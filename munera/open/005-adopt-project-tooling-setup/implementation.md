@@ -21,3 +21,4 @@
   - The computer of the maintainer has more than one `clj-kondo`, `cljfmt` and `bb` on `PATH` (Homebrew, `~/.local/bin`, mise). Compare the version of the one that a task starts, not that of a different copy.
   - Tests that make git repositories must set a git identity, because the CI runners can have none.
   - To test Babashka with an absent library, set `GITLIBS` to an empty directory. This does not change `~/.gitlibs`.
+- Second architecture review of 2026-12-26, after the design follow-up: no architectural review feedback.
