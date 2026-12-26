@@ -32,3 +32,6 @@
 - Third architecture review of 2026-12-26, after the failure policy follow-up: no architectural review feedback.
 - Third ambiguity review of 2026-12-26: no ambiguity review feedback.
 - Third inconsistency review of 2026-12-26: no inconsistency review feedback. For criterion 7: `info/exclude` of the bare repository ignores all of `/.psi/`, so a plain `git check-ignore` passes without the new `.gitignore` rule. Use a new clone.
+- Notes after the third design review (2026-12-26): it added no design steps, and none are open. The next step is the plan.
+  - Principle: `design.md` is stable. If the plan finds a problem in it, correct the design first, and do not put a different decision in `plan.md`.
+  - Project files: `mementum/state.md` still gives design review as the next step; update it with the plan. `systura/` is untracked and not part of this task; do not commit it.
