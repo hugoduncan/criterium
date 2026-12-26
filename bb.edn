@@ -28,7 +28,10 @@
    :requires ([hugoduncan.bb-task-lib.lychee :as lychee])
    :task (do
            (checks/check-tool! "lychee")
-           (lychee/run {:default-paths (checks/document-set)}))}
+           ;; Paths replace the document set, so its defects do not matter.
+           (lychee/run (if (seq *command-line-args*)
+                         {}
+                         {:default-paths (checks/document-set)})))}
 
   outdated {:doc "Report outdated dependencies (bb outdated [antq-option ...])"
             :requires ([hugoduncan.bb-task-lib.outdated :as outdated])

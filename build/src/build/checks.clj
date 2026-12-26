@@ -66,11 +66,35 @@
   ([] (source-set "."))
   ([dir] (file-set dir "source" source-path?)))
 
+(defn- literal-input?
+  "Return true if lychee reads path as a literal path.
+  It reads other inputs as a glob pattern or as a URL."
+  [path]
+  (not (re-find #"[*?\[]|^[a-zA-Z][a-zA-Z0-9+.-]*:" path)))
+
+(defn- valid-utf-8?
+  "Return true if the content of file is valid UTF-8."
+  [file]
+  ;; Decoding replaces each invalid sequence, so the bytes then differ.
+  (let [content (fs/read-all-bytes file)]
+    (java.util.Arrays/equals
+     ^bytes content
+     (.getBytes (String. ^bytes content "UTF-8") "UTF-8"))))
+
 (defn document-set
   "Return the paths of the tracked Markdown files that exist.
-  Paths are relative to dir."
+  Paths are relative to dir.  Fail if lychee would not examine a file: it only
+  gives a warning, and the check would pass."
   ([] (document-set "."))
-  ([dir] (file-set dir "document" document-path?)))
+  ([dir]
+   (let [paths (file-set dir "document" document-path?)]
+     (when-let [path (first (remove literal-input? paths))]
+       (fail! (str "The document set has a path that lychee reads as a glob"
+                   " pattern or a URL: " path)))
+     (when-let [path (first (remove #(valid-utf-8? (fs/path dir %)) paths))]
+       (fail! (str "The document set has a file that is not valid UTF-8: "
+                   path)))
+     paths)))
 
 ;;; Tool gate
 

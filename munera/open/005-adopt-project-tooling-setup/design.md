@@ -33,7 +33,14 @@ drops `.clj-kondo/imports/`. The document set keeps `*.md`.
   directory walk occurs, so the ignore rules and hidden-file rules of a tool
   do not apply.
 - Defined domain: a git work tree; a non-empty set; no path that starts with
-  `-`. Outside this domain the function fails (see "Failure semantics").
+  `-`. The document set has two more conditions, because `lychee` gives only a
+  warning and exit status 0 for a file that it does not examine:
+  - Each path is one that `lychee` reads as a literal path. It has no `*`, `?`
+    or `[`, which make a glob pattern, and does not start with a URL scheme,
+    such as `https:`.
+  - The content of each file is valid UTF-8.
+
+  Outside this domain the function fails (see "Failure semantics").
 
 ### 2. Version statement and tool gate
 
@@ -83,8 +90,9 @@ and no suffix. The file has no comments.
 | `link-lint [path ...]` | lychee | document set | the `lychee` task of `bb-task-lib` |
 
 - The set is the default paths of the library task. `link-lint` paths and
-  `code-format` paths replace the set (R4). `code-lint` accepts no argument and
-  fails if it gets one.
+  `code-format` paths replace the set (R4). With paths, `link-lint` does not
+  make the document set, so a defect in a different document has no effect.
+  `code-lint` accepts no argument and fails if it gets one.
 - The exit status is that of the tool. clj-kondo exits with 0 when it has only
   `info` messages.
 - The repository's task code is one namespace, `build.checks`, in
@@ -207,7 +215,7 @@ shell program; `scripts/install-hooks.sh` is removed (R17).
 
 | Test file in `build/test/build` | Covers |
 |---|---|
-| `checks_test.clj` | The file sets, in temporary git repositories: extensions, exclusions, hidden, absent and untracked files, and the failures. The version statement, the reading of tool output and the comparison, with text as input. The two copies of versions. |
+| `checks_test.clj` | The file sets, in temporary git repositories: extensions, exclusions, hidden, absent and untracked files, and the failures, which include the document names and content that `lychee` does not examine. The version statement, the reading of tool output and the comparison, with text as input. The two copies of versions. |
 | `run_staged_test.clj` | `scripts/run-staged.sh`, in a temporary git repository: staged content, untracked files, intent-to-add entries, the removed variables, the exit status, and an unchanged index and work tree. The command is a git or shell command. |
 
 The default Kaocha suite runs these tests, because `tests.edn` contains
@@ -249,7 +257,9 @@ give (R11), and is not a finding.
 | Not a git work tree, or git fails | File set | Fail; give the git message |
 | Empty set | File set | Fail; name the set |
 | Path that starts with `-` | File set | Fail; name the file |
-| File that a tool cannot parse | The tool | Fail; the tool names the file |
+| Document path that `lychee` reads as a glob pattern or a URL | File set | Fail; name the file |
+| Document that is not valid UTF-8 | File set | Fail; name the file |
+| Source file that clj-kondo or `cljfmt` cannot parse | The tool | Fail; the tool names the file |
 | Argument to `code-lint`; no command for the staged run | Task or staged run | Fail; give the usage |
 | Index cannot be written, the hook variables cannot be listed, or the new repository cannot be made | Staged run | Fail; the command does not run; the directory is deleted |
 | Temporary directory cannot be deleted | Staged run | The exception: message only; the exit status is the same as after a successful deletion |

@@ -208,7 +208,7 @@ Needs: slices 1–8. Record the commands and the results of each step in
 Needs: slices 1–9. R5: a default run examines its complete set, and a task
 that cannot process a file in its set fails and names the file.
 
-- [ ] 10.1 `bb link-lint` passes and does not examine a tracked document that
+- [x] 10.1 `bb link-lint` passes and does not examine a tracked document that
   has a bracket pair in its name. `lychee` reads the name as a glob pattern.
   Trial: a broken link in a tracked `docs/[id].md` gives "[WARN] No files found
   for this input source" and exit status 0. The gate and CI use the same task,
@@ -216,7 +216,7 @@ that cannot process a file in its set fails and names the file.
   `design.md` first, then the code.
   Done when: the default run fails and names such a file, or finds its broken
   link, and an automated test covers the case.
-- [ ] 10.2 `bb link-lint` passes and does not examine a tracked document that
+- [x] 10.2 `bb link-lint` passes and does not examine a tracked document that
   is not valid UTF-8. Trial: a tracked document with the bytes `FF FE` before a
   broken link gives "[WARN] Skipping file with invalid UTF-8 content" and exit
   status 0. The "File that a tool cannot parse" row of `design.md`, "Failure

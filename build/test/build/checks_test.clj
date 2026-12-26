@@ -82,6 +82,12 @@
         (fn [dir]
           (write-file! dir "untracked.md" "")
           (is (= [".claude/CLAUDE.md" "README.md" "docs/a.md"]
+                 (checks/document-set dir))))))
+    (testing "accepts non-ASCII text and other punctuation in a name"
+      (with-repository ["a]b.md" "docs/a:b {c}.md"]
+        (fn [dir]
+          (write-file! dir "a]b.md" "é → \uFFFD 😀\n")
+          (is (= ["a]b.md" "docs/a:b {c}.md"]
                  (checks/document-set dir))))))))
 
 (deftest file-set-failure-test
@@ -99,6 +105,22 @@
         (fn [dir]
           (is (str/includes? (str (failure #(checks/source-set dir)))
                              "-x.clj")))))
+    (testing "when lychee would not read a document name as a literal path"
+      (doseq [path ["docs/[id].md" "docs/a*.md" "docs/a?.md"
+                    "https:/example.com/a.md"]]
+        (with-repository ["README.md" path]
+          (fn [dir]
+            (is (= (str "The document set has a path that lychee reads as a"
+                        " glob pattern or a URL: " path)
+                   (failure #(checks/document-set dir))))))))
+    (testing "when a document is not valid UTF-8, and names the file"
+      (with-repository ["README.md" "docs/a.md"]
+        (fn [dir]
+          (fs/write-bytes (fs/path dir "docs/a.md")
+                          (byte-array (map unchecked-byte [0xFF 0xFE 0x0A])))
+          (is (= (str "The document set has a file that is not valid UTF-8:"
+                      " docs/a.md")
+                 (failure #(checks/document-set dir)))))))
     (testing "outside a git work tree, and gives the git message"
       (fs/with-temp-dir [dir {}]
         (is (str/includes? (str (failure #(checks/source-set dir)))

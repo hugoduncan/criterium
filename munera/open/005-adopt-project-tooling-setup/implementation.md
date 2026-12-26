@@ -152,3 +152,9 @@
   - Diff review on `3ecab96`: no version literal for the four tools, no removed check and no path list. No workflow changed after `5869bbd`.
   - The runs show that the actions install the stated versions, and that Babashka gets `:deps` with Java 11. `release.yml` has not run.
 - Implementation review of 2026-12-26: added 2 steps to be addressed (slice 10).
+- Slice 10 of 2026-12-26: addressed 2 review steps. For later reviews:
+  - `build.checks/document-set` fails and names the file, for a name with `*`, `?` or `[`, a name that starts with a URL scheme, or content that is not valid UTF-8. `*`, `?` and URL names are the same defect as the bracket name: `lychee` does not read them literally.
+  - `bb link-lint <path>` no longer makes the document set, so a defect in a different document does not stop it. A path argument that is a glob pattern still goes to `lychee` unchanged, and can match nothing with exit status 0. R5 covers the default run only.
+  - Trial in a temporary clone: for each of the two defects, the default run and `scripts/run-staged.sh bb link-lint` exit with 1 and name the file.
+  - Results: 1117 tests of the default suite with no failure, `check-warnings` finds none, and the three checks exit with 0. The slow `sampled-fn-test` failed in one of two runs with a median of exactly 10000 ns; it is a timing limit and not related to this task.
+  - No CI run has these changes: the run of step 9.10 was on `3ecab96`.
