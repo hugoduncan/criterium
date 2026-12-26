@@ -114,3 +114,11 @@
   - `.claude/CLAUDE.md` is now the only file that step 7.2 must correct. Its lines 84 to 96 name `bb lint`, `bb fmt` and `clojure -M:outdated`.
   - The definition of `bb line-length` did not change. This slice changes no Clojure source, so it adds no test and `check-warnings` did not run.
   - Results: 1117 tests with no failure, and the three checks exit with 0.
+- Slice 7 of 2026-12-26: done. For later slices:
+  - Each command of the "Code Quality" section ran in a temporary clone, apart from the note on `--force`, which was added after its trial. The imports command left `git status` with no change. This is evidence for steps 9.4 and 9.9.
+  - The change from a set `core.hooksPath` worked in that clone: the installation failed, and succeeded after the documented command. This is partial evidence for step 9.7.
+  - In a new clone, `clojure -Spath -A:dev:test` fails until `bb dev` prepares `poly/agent` and `poly/blackhole`. The instructions say this. The three checks do not need it.
+  - `bb outdated --upgrade` asks for each dependency and fails with "EOF while reading" if it has no input. `--force` does not ask. In the trial it changed 11 `deps.edn` files, `tests.yml` and `release.yml`.
+  - The section says that CI uses the same tasks and installs the stated versions. This is true only after slice 8.
+  - The search of step 7.2 finds nothing. This slice changes no Clojure source, so it adds no test and `check-warnings` did not run.
+  - Results: 1117 tests with no failure, and the three checks exit with 0.

@@ -124,14 +124,14 @@ Needs: slices 2–5. Result: the commit gates replace the old hooks.
 
 Needs: slices 1–6. Result: `.claude/CLAUDE.md` agrees with the repository.
 
-- [ ] 7.1 Replace the "Code Quality" commands of `.claude/CLAUDE.md` with the
+- [x] 7.1 Replace the "Code Quality" commands of `.claude/CLAUDE.md` with the
   content that R18 states: the four tasks, the imports command, the hook
   installation, the change from a set `core.hooksPath` (concept 6), the
   version lines, the other necessary tools (git, `pre-commit`, Java, the
   Clojure CLI), and the note on `bb outdated --upgrade`.
   Done when: each command in the section runs, and the three checks and the
   version copy test pass.
-- [ ] 7.2 Search the tracked files, apart from `munera`, `mementum` and
+- [x] 7.2 Search the tracked files, apart from `munera`, `mementum` and
   `CHANGELOG.md`, for `bb lint`, `bb fmt`, `:cljfmt`, `:outdated`, `.githooks`
   and `install-hooks.sh`. Remove each reference.
   Done when: the search finds nothing.
