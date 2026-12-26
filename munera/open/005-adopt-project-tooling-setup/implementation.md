@@ -131,3 +131,22 @@
   - The `lychee` archive for Linux was downloaded, and has the program at the path that the plan gives.
   - This slice changes no Clojure source, so it adds no test and `check-warnings` did not run.
   - Results: 1117 tests with no failure, and the three checks exit with 0.
+- Slice 9 of 2026-12-26, steps 9.1 to 9.9: done on `5869bbd`, in temporary clones, which are deleted. No source file changed. Results:
+  - 9.1: `bb code-lint` and `bb code-format check` failed and named the file for a defect in each of `bases`, `components`, `projects`, `build`, `development`, `dev` and `tests.edn` (a syntax error for lint). `bb link-lint` did so for a broken link and a broken anchor in `README.md`, `docs`, `munera` and `.claude/CLAUDE.md`. The three tasks found defects in a new, tracked `components/zz-new`.
+  - 9.2: with each check tool absent, or one patch version (for clj-kondo, one day) older, the task exited with 1 and named the tool and the stated version. With a newer version it ran the check. A wrapper script gave the different version numbers.
+  - 9.3: `bb link-lint ReleaseNotes.md` did not report a defect in `README.md`. The diff was the same before and after `check`. `fix` corrected the one defect only; `.clj-kondo/imports` did not change, although `cljfmt` would change 15 files there.
+  - 9.4: the three checks passed in a new clone with no cache. After the imports command, `git status` was empty, with `org.hugoduncan` present on disk. `git check-ignore -v` named `.gitignore` for the two `.psi` files.
+  - 9.5: 1117 tests with no failure; `check-warnings` found none. The `src` diff has 10 inline ignores in `components` and the white space of `project_data.clj`, with no change of arity, type hint or arithmetic.
+  - 9.6: each case of criterion 8 stopped with only the expected gate failed, and the index, the unstaged diff and the status did not change. This includes a deletion and a move of `docs/contributor/building-agent.md`, `commit -a` and `commit -- <path>`. A commit with no finding succeeded with an untracked broken document and an unstaged lint defect.
+  - 9.7: in a bare clone with two worktrees, the installation failed with `core.hooksPath` set, and succeeded after the documented command. A commit on a branch from `6b7801a`, with no configuration, succeeded. With the network denied (`sandbox-exec -p '(version 1)(allow default)(deny network*)'`; the named profile `no-network` kills the process on this macOS), a clean commit succeeded and a commit with three defects stopped at the three gates.
+  - 9.8: the old alias and `bb outdated` named the same 14 files. The pinned library has antq `2.11.1276`.
+  - 9.9: the search of step 7.2 found nothing. The commands of the instructions ran here, apart from `bb outdated --upgrade`, which ran in slice 7.
+  - 9.10, part 3: the diff review found no version literal for the four tools, no removed check and no path list. Repeat it if a workflow changes. Parts 1 and 2 have not run.
+- Obstacle of 2026-12-26, step 9.10: this pass has no authority to push. `wip` is not on `origin`; it is ahead of `origin/develop` and not behind it. For the runs:
+  - Final revision: push `wip` and open a pull request to `develop`.
+  - Defect run: from `wip`, make a branch with an unused binding, a wrong indentation and a broken relative link. Commit with `--no-verify` if the hooks are installed. Push it and open a second pull request, which is closed and not merged.
+
+<!-- IMPLEMENTATION_BLOCKER: START -->
+- blocker: Step 9.10 (criterion 10) needs two CI runs of `tests.yml` on GitHub. These need a push and two pull requests, and the agent has no authority for them.
+- required-human-action: Authorise the agent to push `wip` and a temporary defect branch and to open the two pull requests, or make the two runs as the obstacle entry describes and give their results.
+<!-- IMPLEMENTATION_BLOCKER: END -->

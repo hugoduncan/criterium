@@ -158,29 +158,29 @@ versions. See plan, "CI installation".
 Needs: slices 1–8. Record the commands and the results of each step in
 `implementation.md`. Remove each temporary defect.
 
-- [ ] 9.1 Criteria 1 and 2: a lint and a format defect in each area, a broken
+- [x] 9.1 Criteria 1 and 2: a lint and a format defect in each area, a broken
   link and a broken anchor in each document area, and a defect in a new
   component directory. Each task fails and names the file.
-- [ ] 9.2 Criterion 3: for each check tool, absent from `PATH`, older and
+- [x] 9.2 Criterion 3: for each check tool, absent from `PATH`, older and
   newer.
-- [ ] 9.3 Criterion 4: one path for `link-lint`; `check` changes nothing; `fix`
+- [x] 9.3 Criterion 4: one path for `link-lint`; `check` changes nothing; `fix`
   corrects a defect and leaves `.clj-kondo/imports`.
-- [ ] 9.4 Criteria 5 and 7: in a new clone with no clj-kondo cache, the three
+- [x] 9.4 Criteria 5 and 7: in a new clone with no clj-kondo cache, the three
   checks pass. Run the imports command again; `git status` shows no change
   and no own exports.
   `git check-ignore` accepts `.psi/metrics.edn` and `.psi/project.local.edn`.
-- [ ] 9.5 Criterion 6: the default test suite and
+- [x] 9.5 Criterion 6: the default test suite and
   `clojure -M:dev:test:check-warnings` pass. Review the diff of the corrections
   in `src` from the start of the task.
-- [ ] 9.6 Criterion 8: each case, in a temporary clone with the hooks
+- [x] 9.6 Criterion 8: each case, in a temporary clone with the hooks
   installed. Compare the index and the unstaged changes before and after.
-- [ ] 9.7 Criterion 9: in a temporary bare clone with two worktrees, the
+- [x] 9.7 Criterion 9: in a temporary bare clone with two worktrees, the
   install command; a commit on a branch with no configuration; the change
   from a set `core.hooksPath`; the gates with the network off.
-- [ ] 9.8 Criterion 11: on one revision, compare the dependency files that
+- [x] 9.8 Criterion 11: on one revision, compare the dependency files that
   `bb outdated` reports with those of the old alias. Show the antq version in
   the pinned library.
-- [ ] 9.9 Criterion 12: the search of step 7.2, and each command of the code
+- [x] 9.9 Criterion 12: the search of step 7.2, and each command of the code
   quality instructions.
 - [ ] 9.10 Criterion 10, in three parts.
   - A CI run of `tests.yml` on the final revision, from a pull request. The
@@ -200,4 +200,5 @@ Needs: slices 1–8. Record the commands and the results of each step in
   workflow in a new commit, record the correction, and run CI again. The
   final revision is the revision after the last correction. Do the review of
   the diff on that revision.
-- [ ] 9.11 Update `mementum/state.md` and the board entry.
+- [ ] 9.11 Update `mementum/state.md` and the board entry with the result of
+  step 9.10.
