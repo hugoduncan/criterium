@@ -145,8 +145,9 @@
 - Obstacle of 2026-12-26, step 9.10: this pass has no authority to push. `wip` is not on `origin`; it is ahead of `origin/develop` and not behind it. For the runs:
   - Final revision: push `wip` and open a pull request to `develop`.
   - Defect run: from `wip`, make a branch with an unused binding, a wrong indentation and a broken relative link. Commit with `--no-verify` if the hooks are installed. Push it and open a second pull request, which is closed and not merged.
-
-<!-- IMPLEMENTATION_BLOCKER: START -->
-- blocker: Step 9.10 (criterion 10) needs two CI runs of `tests.yml` on GitHub. These need a push and two pull requests, and the agent has no authority for them.
-- required-human-action: Authorise the agent to push `wip` and a temporary defect branch and to open the two pull requests, or make the two runs as the obstacle entry describes and give their results.
-<!-- IMPLEMENTATION_BLOCKER: END -->
+- Steps 9.10 and 9.11 of 2026-12-26: done. The obstacle is resolved, so its blocker block is removed; git keeps it. `wip` was pushed and the two pull requests were made outside this pass. Results:
+  - Final revision: PR [162](https://github.com/hugoduncan/criterium/pull/162), run 52021830823 on `3ecab96`. All 7 jobs pass at attempt 2. Later commits of this pass change only Markdown records.
+  - Attempt 1 failed in one job, "Tests (ubuntu-latest, agent=true)": `criterium.agent-test/with-call-tracing-test`, "wrapper tree not found in call traces" (`agent.clj:422`). This is not a workflow failure or a new one: run 40362207348 on `develop` (2026-10-26) failed at the same line, in a different test, and `tests.yml` describes this intermittent failure. This pass ran only the failed job again, with no change. The task does not correct this test.
+  - Defects: PR [163](https://github.com/hugoduncan/criterium/pull/163), closed and not merged, run 52021874721 on `a50ea67`. "Lint", "Format" and "Links" each ran and failed, and named `dev/ci_lint_defect.clj`, `dev/ci_format_defect.clj` and `docs/ci-link-defect.md`. The checks job failed. The other jobs were cancelled, which does not affect this evidence.
+  - Diff review on `3ecab96`: no version literal for the four tools, no removed check and no path list. No workflow changed after `5869bbd`.
+  - The runs show that the actions install the stated versions, and that Babashka gets `:deps` with Java 11. `release.yml` has not run.

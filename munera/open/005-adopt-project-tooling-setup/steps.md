@@ -182,7 +182,7 @@ Needs: slices 1–8. Record the commands and the results of each step in
   the pinned library.
 - [x] 9.9 Criterion 12: the search of step 7.2, and each command of the code
   quality instructions.
-- [ ] 9.10 Criterion 10, in three parts.
+- [x] 9.10 Criterion 10, in three parts.
   - A CI run of `tests.yml` on the final revision, from a pull request. The
     checks job and the jobs that passed before this task pass.
   - One CI run of `tests.yml` with three defects together: one for lint, one
@@ -200,5 +200,5 @@ Needs: slices 1–8. Record the commands and the results of each step in
   workflow in a new commit, record the correction, and run CI again. The
   final revision is the revision after the last correction. Do the review of
   the diff on that revision.
-- [ ] 9.11 Update `mementum/state.md` and the board entry with the result of
+- [x] 9.11 Update `mementum/state.md` and the board entry with the result of
   step 9.10.
