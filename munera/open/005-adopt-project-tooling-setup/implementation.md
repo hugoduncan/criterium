@@ -23,3 +23,4 @@
   - To test Babashka with an absent library, set `GITLIBS` to an empty directory. This does not change `~/.gitlibs`.
 - Second architecture review of 2026-12-26, after the design follow-up: no architectural review feedback.
 - Second ambiguity review of 2026-12-26: no ambiguity review feedback. For the plan: `cc0a059caaf6925f447b7f453770a0a9645e2760` is `master` of the public repository `https://github.com/hugoduncan/bb-task-lib`. Use the HTTPS URL in `bb.edn`; the local checkout uses an SSH remote, which a CI runner without a key cannot read.
+- Second inconsistency review of 2026-12-26: added 1 new design step. The file counts (405 sources, 60 documents), the antq version in `bb-task-lib` and the project decisions agree with the design.
