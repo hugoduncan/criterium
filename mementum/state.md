@@ -2,6 +2,8 @@
 
 ## Current work
 
+Task [005 — Adopt the shared project tooling setup](../munera/open/005-adopt-project-tooling-setup/scope.md) is open. Its scope and requirements are written. The scope review blocker is resolved: the commit gate gives the result of the staged tree. The next step is requirements review. No implementation has started.
+
 PR [161](https://github.com/hugoduncan/criterium/pull/161) is merged. It was squash-merged into `develop` as `df35c26` on 2026-10-26, with all CI checks passing, and released in `v0.5.253-ALPHA`. `develop` is the default branch; `master` stays at the 0.4.6 release (2020) and does not contain the 0.5 work.
 
 CI preflight must include `clojure -M:dev:test:check-warnings`, not only tests and lint. It runs only in the Ubuntu non-agent job. Local clj-kondo 2026.04.15 also reports two warnings in unchanged timing helpers that CI-pinned 2024.09.27 does not report.
@@ -12,7 +14,7 @@ Arrays now use exact JVM-name string hints and opaque reference cells. Tests cov
 
 Knowledge extraction completed in `2d2e834` and `02e5593`. The input-barrier knowledge now describes array reference transport; the type-capture memory records the mixed-input expression-factoring lesson. No knowledge update remains pending for task 004.
 
-No tests were rerun for closure. See the task's implementation notes for the acceptance evidence and review results. See [Munera plan](../munera/plan.md) for scheduled work.
+No tests were rerun for closure. See the task's implementation notes for the acceptance evidence and review results. See the [Munera board](../munera/board.md) for scheduled work.
 
 ## Relevant knowledge
 
