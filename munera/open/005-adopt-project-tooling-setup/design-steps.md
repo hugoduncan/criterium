@@ -74,3 +74,17 @@
   and the rule for no authority to push. State if slice 8 includes a push and
   a run, or if the first run is step 9.10. State also where a workflow
   correction after a failed run is recorded.
+
+## Second plan ambiguity review
+
+- [ ] State how one CI run shows the result of each check, and how many
+  defect runs step 9.10 needs. `plan.md`, "Checks job", gives the three tasks
+  "one step each", but does not say if a step runs after an earlier step
+  fails. By default it does not. Step 9.10 says "a CI run with a defect for
+  each of lint, format and links", which can mean one run with three defects
+  or three runs. With the default and one run, the lint step fails and the
+  format and link steps do not run, so criterion 10 ("for each check, a CI
+  run with a defect shows that the check fails") is not shown. Select one:
+  each check step also runs after a failed check step, and one defect run is
+  sufficient; or the default, and one defect run for each check. Correct
+  `plan.md`, "Checks job", and step 9.10 to agree.
