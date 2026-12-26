@@ -1,5 +1,8 @@
 {:min-bb-version "1.13.232"
  :paths ["build/src"]
+ :deps {io.github.hugoduncan/bb-task-lib
+        {:git/url "https://github.com/hugoduncan/bb-task-lib"
+         :git/sha "cc0a059caaf6925f447b7f453770a0a9645e2760"}}
  :tasks
  {:requires [[babashka.fs :as fs]
              [build.checks :as checks]]
@@ -13,15 +16,12 @@
   code-lint {:doc "Lint all tracked Clojure and EDN files"
              :task (System/exit (checks/code-lint *command-line-args*))}
 
-  fmt {:doc "Check or fix code formatting (bb fmt check | bb fmt fix)"
-       :task (let [subcommand (first *command-line-args*)]
-               (case subcommand
-                 "check" (babashka.process/shell "clojure" "-M:cljfmt" "check")
-                 "fix" (babashka.process/shell "clojure" "-M:cljfmt" "fix")
-                 (do (println "Usage: bb fmt <check|fix>")
-                     (println "  check - Check formatting without changes")
-                     (println "  fix   - Fix formatting in place")
-                     (System/exit 1))))}
+  code-format
+  {:doc "Check or fix code formatting (bb code-format [check|fix] [path ...])"
+   :requires ([hugoduncan.bb-task-lib.cljfmt :as cljfmt])
+   :task (do
+           (checks/check-tool! "cljfmt")
+           (cljfmt/run {:default-paths (checks/source-set)}))}
 
   line-length
   {:doc "Check or fix line length (bb line-length check | bb line-length fix)"

@@ -41,12 +41,12 @@
 ;; the container comparison, but keep them representative small maps).
 (defn make-elements [n]
   (object-array
-    (mapv (fn [i]
-            {:object-type "java.lang.Object"
-             :object_size (long i)
-             :thread 1
-             :freed false})
-          (range n))))
+   (mapv (fn [i]
+           {:object-type "java.lang.Object"
+            :object_size (long i)
+            :thread 1
+            :freed false})
+         (range n))))
 
 (defn into-vector ^clojure.lang.PersistentVector [^objects els]
   (let [n (alength els)]

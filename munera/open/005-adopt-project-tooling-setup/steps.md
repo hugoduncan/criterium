@@ -63,13 +63,13 @@ Needs: slice 1. Result: `bb code-lint` passes on the source set.
 
 Needs: slice 1. Result: `bb code-format check` passes on the source set.
 
-- [ ] 3.1 Add `bb-task-lib` to `:deps` of `bb.edn` (plan, "`bb-task-lib`
+- [x] 3.1 Add `bb-task-lib` to `:deps` of `bb.edn` (plan, "`bb-task-lib`
   coordinate"). Add the `code-format` task: the tool gate, then the library
   `cljfmt` task with the source set as default paths. Remove the `fmt` task
   and the `:cljfmt` alias of `deps.edn`.
   Done when: `bb code-format` and `bb code-format check` report the 4 known
   files and change no file.
-- [ ] 3.2 Run `bb code-format fix`. Review the diff.
+- [x] 3.2 Run `bb code-format fix`. Review the diff.
   Constraint: changes of white space only; `.clj-kondo/imports` does not
   change.
   Done when: `bb code-format check` and `bb code-lint` exit with 0, and the

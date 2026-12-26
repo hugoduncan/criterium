@@ -85,3 +85,10 @@
   - `.claude/CLAUDE.md` still names `bb lint`, which no longer exists, until slice 7. It also has an imports command with a different classpath (`-M:test`). `tests.yml` and `release.yml` keep their own lint steps until slice 8.
   - `cljfmt` finds nothing in the files of this slice. The 4 known format findings stay for slice 3.
   - Results: 1112 tests with no failure, and `check-warnings` finds none.
+- Slice 3 of 2026-12-26: done. For later slices:
+  - A task that uses the library has its own `:requires ([hugoduncan.bb-task-lib.<name> :as <name>])`, and calls `checks/check-tool!` before `run`. Use the same form for `link-lint`. `run` calls `System/exit`, so it must be the last call.
+  - `code-format` makes the source set also when it gets paths, because the set is the `:default-paths` argument. With paths, it thus still fails outside a git work tree.
+  - The 4 format corrections change white space only: `git diff -w` shows no change in these files. The fix did not change `.clj-kondo/imports`.
+  - With `cljfmt` absent from `PATH`, the task exits with 1 and names the tool and the stated version. A path that does not exist gives exit status 1 from `cljfmt`.
+  - `.claude/CLAUDE.md` still names `bb fmt`, which no longer exists, until slice 7.
+  - Results: 1112 tests with no failure, `check-warnings` finds none, and `bb code-lint` and `bb code-format check` exit with 0.

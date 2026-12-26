@@ -74,14 +74,14 @@
     :inferred-local? false}
    {:descriptor "[[J"
     :constructor '(into-array [(long-array [1 2])
-                              (long-array [3 4])
-                              (long-array [5 6])])
+                               (long-array [3 4])
+                               (long-array [5 6])])
     :non-local-var 'non-local-long-matrix
     :inferred-local? false}
    {:descriptor "[[Ljava.lang.String;"
     :constructor '(into-array [(into-array String ["a" "b"])
-                              (into-array String ["c" "d"])
-                              (into-array String ["e" "f"])])
+                               (into-array String ["c" "d"])
+                               (into-array String ["e" "f"])])
     :non-local-var 'non-local-string-matrix
     :inferred-local? false}])
 
@@ -117,8 +117,8 @@
     (doseq [{:keys [descriptor constructor]} array-cases]
       (testing descriptor
         (let [subject (eval (list 'let ['xs constructor]
-                            (list 'criterium.measured/expr
-                                  '(alength xs))))]
+                                  (list 'criterium.measured/expr
+                                        '(alength xs))))]
           (doseq [n [1 17]]
             (is (= 3 (second (measured/invoke
                               subject (measured/args subject) n))))))))))
@@ -282,7 +282,7 @@
             subject (binding [*warn-on-reflection* true
                               *err* warnings]
                       (eval (list 'let [(with-meta 'xs {:tag (.getName (class (eval constructor)))}) constructor
-                                       (with-meta 'ys {:tag (.getName (class (eval constructor)))}) constructor]
+                                        (with-meta 'ys {:tag (.getName (class (eval constructor)))}) constructor]
                                   (list 'criterium.measured/expr
                                         '(java.util.Arrays/equals xs ys)))))]
         (is (= "" (str warnings)))
