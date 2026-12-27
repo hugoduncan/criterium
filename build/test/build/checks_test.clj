@@ -17,19 +17,33 @@
     (spit (fs/file file) content)
     file))
 
+(defn- git!
+  "Run git with args in dir, with the text in as input.  Return its output."
+  [dir in & args]
+  (:out (apply process/shell
+               {:dir (str dir) :in in :out :string :env (git-env/isolated-env)}
+               "git" args)))
+
 (defn- with-repository
   "Call f with a temporary git repository in which paths are tracked."
   [paths f]
   (fs/with-temp-dir [dir {}]
-    (let [opts {:dir (str dir) :out :string :env (git-env/isolated-env)}
-          git! (fn [& args] (apply process/shell opts "git" args))]
-      (git! "init" "--quiet")
-      (doseq [path paths]
-        (write-file! dir path ""))
-      ;; --force makes the result independent of the ignore rules of the user.
-      (when (seq paths)
-        (apply git! "add" "--force" "--" paths))
-      (f dir))))
+    (git! dir "" "init" "--quiet")
+    (doseq [path paths]
+      (write-file! dir path ""))
+    ;; --force makes the result independent of the ignore rules of the user.
+    (when (seq paths)
+      (apply git! dir "" "add" "--force" "--" paths))
+    (f dir)))
+
+(defn- add-conflict!
+  "Give the tracked file path the three index stages of a merge conflict."
+  [dir path]
+  (let [entry (git! dir "" "ls-files" "--stage" "--" path)]
+    (git! dir "" "rm" "--quiet" "--cached" "--" path)
+    (git! dir
+          (str/join (map #(str/replace entry " 0\t" (str " " % "\t")) [1 2 3]))
+          "update-index" "--index-info")))
 
 (defn- failure
   "Return the message of the failure of f, or nil if f does not fail.
@@ -63,6 +77,13 @@
         (fn [dir]
           (is (= 1 (count (checks/source-set dir))))
           (is (fs/exists? (fs/path dir (first (checks/source-set dir))))))))
+    (testing "contains a file with a merge conflict one time"
+      (with-repository ["a.clj" "conflict.clj"]
+        (fn [dir]
+          (add-conflict! dir "conflict.clj")
+          (is (= 3 (count (str/split-lines
+                           (git! dir "" "ls-files" "--unmerged")))))
+          (is (= ["a.clj" "conflict.clj"] (checks/source-set dir))))))
     (testing "does not contain the clj-kondo imports"
       (with-repository [".clj-kondo/config.edn"
                         ".clj-kondo/imports/lib/config.edn"]
