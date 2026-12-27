@@ -280,3 +280,25 @@ Needs: nothing. These steps change tests only.
   also calls `stated-version`; read the line in the test.
   Done when: `checks_test.clj` calls no private var of `build.checks`, and the
   comparison and tool-output cases of plan, "Verification", still have a test.
+
+## Slice 14 — Third test review follow-up
+
+Needs: nothing. These steps change tests only; the code is correct now.
+
+- [ ] 14.1 `failure-test` in `run_staged_test.clj` does not cover two conditions
+  of `design.md`, "Failure semantics": the hook variables cannot be listed, and
+  the new repository cannot be made. Trial: without the `fail` call for each
+  condition in `run-staged.sh`, all tests pass, but the program runs the command
+  and exits with 0. In the first condition, the command also gets the hook
+  variables, which can damage the index of the project (concept 5). Add a case
+  for each. A `git` shell script, first on the `PATH` of the program, can fail
+  for one subcommand (`rev-parse` or `init`) and start the real git for the
+  others.
+  Done when: each case shows exit status 1, the message, no output of the
+  command and no temporary directory that stays; and each case fails without
+  its `fail` call.
+- [ ] 14.2 No test covers a tracked file with a merge conflict. Git lists it one
+  time for each stage, and `tracked-paths` removes the copies. Trial: without
+  `(distinct)` in `build.checks`, all tests pass, and a tool would get the same
+  file three times. Add a case to `source-set-test`.
+  Done when: the case shows the path one time, and fails without `(distinct)`.
