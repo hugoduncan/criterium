@@ -1,5 +1,17 @@
 # Working state
 
+## Flow model
+
+The [Systura flow model](../systura/flows/criterium/model.md) describes how `bench` derives its reports. This copy is authoritative. The copy in the experiments of the Systura repository is its origin, and is now out of date. The model was checked against the code at `32cde18`. The Systura CLI does not support flows yet; `compact.py` and `evaluate.py` in the Systura experiments give the check. Two findings are expected: `time-limit-notice` is used by no flow, and `adjust-intervals` is in no flow.
+
+The check of the model found these problems in the code. They are not corrected, and no task exists for them:
+
+- If the warmup inputs cost more than the measured inputs, the run exceeds `:limit-time-s` with no notice (16.7 s for a limit of 2 s).
+- The code calculates intervals that include autocorrelation, but no viewer shows them.
+- The collect plan `:without-jit-warmup` calls itself and overflows the stack.
+- The report does not state that a requested allocation trace or the mode check was not done.
+- An unknown `:viewer` fails only after all measurements.
+
 ## Current work
 
 Task [005 — Adopt the shared project tooling setup](../munera/closed/005-adopt-project-tooling-setup/design.md) is closed at the user's request. All 14 slices are done, and the final reviews found no remaining actionable issues. Knowledge extraction completed in `bbbd117` and `9b0d3da`. No task is open.
