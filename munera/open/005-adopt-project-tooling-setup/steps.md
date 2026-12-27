@@ -254,7 +254,7 @@ Needs: nothing. This is a correction of a record; no code changes.
 
 Needs: nothing. These steps change tests only.
 
-- [ ] 13.1 The two test files start git with the environment of the test run. If
+- [x] 13.1 The two test files start git with the environment of the test run. If
   `GIT_DIR` is set, the tests write to that repository and not to the temporary
   one. `git rebase --exec` sets it in a linked worktree, which this project uses.
   Trial with `GIT_DIR` of a scratch repository: the tests added a commit

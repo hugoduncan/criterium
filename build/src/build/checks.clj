@@ -19,24 +19,44 @@
   (throw (ex-info message {:babashka/exit 1})))
 
 (defn- run-captured
-  "Run command in dir, and return its :exit, :out and :err.
+  "Run command with the process opts, and return its :exit, :out and :err.
   Fail with message if the command cannot start."
-  [dir command message]
+  [opts command message]
   (try
-    (apply process/sh {:dir (str dir)} command)
+    (apply process/sh opts command)
     (catch java.io.IOException e
       (fail! (str message ": " (ex-message e))))))
 
 ;;; File sets
 
+(defn- git-output
+  "Return the output of git with args.
+  Fail with message and the git message if git fails."
+  [opts args message]
+  (let [{:keys [exit out err]} (run-captured opts
+                                             (into ["git"] args)
+                                             "Cannot run git")]
+    (when-not (zero? exit)
+      (fail! (str message ": " (str/trim err))))
+    out))
+
+(defn- repository-independent-env
+  "Return the environment without the variables that select a repository.
+  Git sets them for a command that it starts, for example in a rebase.  With
+  them, git would not use the repository of the current directory."
+  []
+  (apply dissoc
+         (into {} (System/getenv))
+         (str/split-lines (git-output {}
+                                      ["rev-parse" "--local-env-vars"]
+                                      "Cannot list the git variables"))))
+
 (defn- tracked-paths
   "Return the paths of the tracked files below dir, relative to dir."
   [dir]
-  (let [{:keys [exit out err]} (run-captured dir
-                                             ["git" "ls-files" "-z"]
-                                             "Cannot run git")]
-    (when-not (zero? exit)
-      (fail! (str "Cannot list the tracked files: " (str/trim err))))
+  (let [out (git-output {:dir (str dir) :env (repository-independent-env)}
+                        ["ls-files" "-z"]
+                        "Cannot list the tracked files")]
     ;; Git lists a file with a merge conflict one time for each stage.
     (into [] (comp (remove str/blank?) (distinct)) (str/split out #"\u0000"))))
 
@@ -148,7 +168,7 @@
              (fail! (str version-file " does not state a valid version of "
                          tool ".")))
          necessary (str tool " " stated " or newer is necessary")
-         {:keys [exit out]} (run-captured dir
+         {:keys [exit out]} (run-captured {:dir (str dir)}
                                           [tool "--version"]
                                           (str necessary
                                                ", but it cannot start"))

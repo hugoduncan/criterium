@@ -3,6 +3,7 @@
    [babashka.fs :as fs]
    [babashka.process :as process]
    [build.checks :as checks]
+   [build.git-env :as git-env]
    [clojure.edn :as edn]
    [clojure.string :as str]
    [clojure.test :refer [deftest is testing]]))
@@ -20,8 +21,8 @@
   "Call f with a temporary git repository in which paths are tracked."
   [paths f]
   (fs/with-temp-dir [dir {}]
-    (let [git! (fn [& args]
-                 (apply process/shell {:dir (str dir) :out :string} "git" args))]
+    (let [opts {:dir (str dir) :out :string :env (git-env/isolated-env)}
+          git! (fn [& args] (apply process/shell opts "git" args))]
       (git! "init" "--quiet")
       (doseq [path paths]
         (write-file! dir path ""))

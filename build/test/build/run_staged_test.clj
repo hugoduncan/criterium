@@ -2,6 +2,7 @@
   (:require
    [babashka.fs :as fs]
    [babashka.process :as process]
+   [build.git-env :as git-env]
    [clojure.string :as str]
    [clojure.test :refer [deftest is testing]]))
 
@@ -16,17 +17,19 @@
     (fs/create-dirs (fs/parent file))
     (spit (fs/file file) content)))
 
-(defn- git! [{:keys [repo]} & args]
-  (apply process/shell {:dir repo :out :string} "git" args))
+(defn- git! [{:keys [repo env]} & args]
+  (apply process/shell {:dir repo :env env :out :string} "git" args))
 
 (defn- with-project
   "Call f with a project: a temporary git :repo with one commit, a :hooks
-  directory, and a :tmp directory for the temporary files of the program."
+  directory, a :tmp directory for the temporary files of the program, and the
+  :env of each process."
   [f]
   (fs/with-temp-dir [dir {}]
     (let [path #(str (fs/path dir %))
-          project {:repo (path "repo") :hooks (path "hooks") :tmp (path "tmp")}]
-      (run! fs/create-dirs (vals project))
+          dirs {:repo (path "repo") :hooks (path "hooks") :tmp (path "tmp")}
+          project (assoc dirs :env (git-env/isolated-env))]
+      (run! fs/create-dirs (vals dirs))
       (git! project "init" "--quiet")
       ;; The configuration of the user must not change the result.
       (doseq [[k v] {"user.name" "Test"
@@ -41,20 +44,26 @@
       (f project))))
 
 (defn- run-staged
-  "Run the program with args in the repository, and return its result."
-  [{:keys [repo tmp]} env & args]
-  (apply process/sh {:dir repo :extra-env (assoc env "TMPDIR" tmp)}
+  "Run the program with args in the repository, and return its result.
+  The program also gets the variables in extra-env."
+  [{:keys [repo tmp env]} extra-env & args]
+  (apply process/sh {:dir repo
+                     :env env
+                     :extra-env (assoc extra-env "TMPDIR" tmp)}
          program args))
 
 (defn- commit
   "Commit with args, and a pre-commit hook that runs script on the staged tree.
   Return the :exit status, and the output of the hook as :out."
-  [{:keys [repo hooks tmp]} script & args]
+  [{:keys [repo hooks tmp env]} script & args]
   (let [hook (fs/path hooks "pre-commit")]
     (spit (fs/file hook)
           (str "#!/bin/sh\nexec '" program "' sh -c '" script "'\n"))
     (fs/set-posix-file-permissions hook "rwxr-xr-x")
-    (apply process/sh {:dir repo :err :out :extra-env {"TMPDIR" tmp}}
+    (apply process/sh {:dir repo
+                       :err :out
+                       :env env
+                       :extra-env {"TMPDIR" tmp}}
            "git" "commit" "--quiet" "-m" "next" args)))
 
 (defn- file-contents
