@@ -160,3 +160,4 @@
   - No CI run has these changes: the run of step 9.10 was on `3ecab96`.
 - Second implementation review of 2026-12-26: added 1 step to be addressed (slice 11).
 - Slice 11 of 2026-12-26: addressed 1 review step. `wip` was pushed to PR 162. Run [52028411637](https://github.com/hugoduncan/criterium/actions/runs/52028411637) of `tests.yml` on `81083f2`: all 7 jobs pass at attempt 1. This revision contains the last change of code (`63feee9`); no workflow changed after `5869bbd`. Later commits of this pass change only Markdown records and are not pushed.
+- Third implementation review of 2026-12-26: added 1 step to be addressed (slice 12).

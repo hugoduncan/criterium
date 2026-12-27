@@ -237,3 +237,15 @@ Needs: slice 10. Criterion 10 requires a CI run on the final revision.
   Done when: the checks job and the jobs that passed before this task pass on a
   revision that contains the last change of code or workflows, and
   `implementation.md` names the run and the revision.
+
+## Slice 12 — Third implementation review follow-up
+
+Needs: nothing. This is a correction of a record; no code changes.
+
+- [ ] 12.1 `mementum/state.md`, "CI preflight" paragraph, says that CI pins
+  clj-kondo `2024.09.27` and that the local version reports two warnings that
+  CI does not. Both are false after this task: CI installs the version in
+  `tool-versions.txt`, and step 2.4 corrected the warnings. Replace the
+  sentence with the three check tasks as part of the preflight.
+  Done when: `git grep 2024.09.27 -- mementum` finds nothing, and
+  `bb link-lint` exits with 0.
