@@ -22,12 +22,15 @@
 
 (defn- with-project
   "Call f with a project: a temporary git :repo with one commit, a :hooks
-  directory, a :tmp directory for the temporary files of the program, and the
-  :env of each process."
+  directory, a :bin directory for commands, a :tmp directory for the temporary
+  files of the program, and the :env of each process."
   [f]
   (fs/with-temp-dir [dir {}]
     (let [path #(str (fs/path dir %))
-          dirs {:repo (path "repo") :hooks (path "hooks") :tmp (path "tmp")}
+          dirs {:repo (path "repo")
+                :hooks (path "hooks")
+                :bin (path "bin")
+                :tmp (path "tmp")}
           project (assoc dirs :env (git-env/isolated-env))]
       (run! fs/create-dirs (vals dirs))
       (git! project "init" "--quiet")
@@ -51,6 +54,18 @@
                      :env env
                      :extra-env (assoc extra-env "TMPDIR" tmp)}
          program args))
+
+(defn- failing-git
+  "Put a git command in :bin that fails for subcommand, and starts the real git
+  for each other one.  Return the variables that make a process use it."
+  [{:keys [bin env]} subcommand]
+  (let [git (fs/path bin "git")]
+    (spit (fs/file git)
+          (str "#!/bin/sh\n"
+               "[ \"$1\" = " subcommand " ] && exit 1\n"
+               "exec '" (fs/which "git") "' \"$@\"\n"))
+    (fs/set-posix-file-permissions git "rwxr-xr-x")
+    {"PATH" (str bin fs/path-separator (get env "PATH"))}))
 
 (defn- commit
   "Commit with args, and a pre-commit hook that runs script on the staged tree.
@@ -231,6 +246,20 @@
             (is (= "" out))
             (is (str/includes? err "cannot write the staged files"))
             (is (empty? (fs/list-dir tmp)))))))
+    (testing "does not run the command when git fails"
+      (doseq [[subcommand message]
+              {"rev-parse" "cannot list the git variables"
+               "init" "cannot make the temporary repository"}]
+        (testing (str "for " subcommand)
+          (with-project
+            (fn [{:keys [tmp] :as project}]
+              (let [{:keys [exit out err]}
+                    (run-staged project (failing-git project subcommand)
+                                "echo" "ran")]
+                (is (= 1 exit))
+                (is (= "" out))
+                (is (str/includes? err message))
+                (is (empty? (fs/list-dir tmp)))))))))
     (testing "does not run the command when there is no temporary directory"
       (with-project
         (fn [{:keys [tmp] :as project}]
