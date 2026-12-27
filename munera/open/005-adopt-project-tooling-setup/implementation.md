@@ -164,3 +164,9 @@
 - Slice 12 of 2026-12-26: addressed 1 review step. Only Markdown records changed.
 - Fourth implementation review of 2026-12-26: no implementation review feedback.
 - Test review of 2026-12-26: added 3 steps to be addressed (slice 13).
+- Slice 13 of 2026-12-26: addressed 3 review steps. For later reviews:
+  - `build.checks` now removes the variables of `git rev-parse --local-env-vars` before `git ls-files`, in each run. A file set thus always comes from the repository and the index of its directory, also if the caller sets `GIT_DIR` or `GIT_INDEX_FILE`. The staged run is not affected, because it removes them first.
+  - The tests get their environment from `build.git-env`, in `build/test`.
+  - Trial with `GIT_DIR` and `GIT_INDEX_FILE` of a scratch repository: before the change, the tests changed its commits, index and configuration. Now both test files pass and it does not change.
+  - Results: 1114 tests of the default suite with no failure (3 tests are now cases of `check-tool-test`), `check-warnings` finds none, and the three checks exit with 0.
+  - No CI run has these changes: run 52028411637 was on `81083f2`. Criterion 10 needs a run on the final revision, thus a push of `wip` to PR 162. This pass has no authority to push.

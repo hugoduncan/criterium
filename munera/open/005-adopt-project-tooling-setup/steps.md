@@ -272,7 +272,7 @@ Needs: nothing. These steps change tests only.
   (R11). Trial: without `--ignore-skip-worktree-bits` in `run-staged.sh`, all
   tests pass. Add a case to `staged-tree-test`.
   Done when: the case passes, and fails without that option.
-- [ ] 13.3 `stated-version-test`, `output-version-test` and `sufficient-test`
+- [x] 13.3 `stated-version-test`, `output-version-test` and `sufficient-test`
   call private functions of `build.checks`, and assert the internal map with
   `:number` and `:suffix`. A different internal structure with the same
   behaviour thus breaks them. Move their cases to `check-tool-test`, through

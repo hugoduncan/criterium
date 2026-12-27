@@ -127,59 +127,6 @@
         (is (str/includes? (str (failure #(checks/source-set dir)))
                            "not a git repository"))))))
 
-(deftest stated-version-test
-  ;; The version statement has one `name version` line for each tool.
-  (testing "stated-version"
-    (testing "gives the version of the named tool"
-      (is (= "0.16.4"
-             (#'checks/stated-version "clj-kondo 2026.04.15\ncljfmt 0.16.4\n"
-                                      "cljfmt"))))
-    (testing "gives nil for an absent tool or a line that is not valid"
-      (doseq [statement ["" "cljfmt-x 0.16.4" "cljfmt" "cljfmt  0.16.4"
-                         "cljfmt v0.16.4" "cljfmt 0.16.4-rc1" "cljfmt 16"
-                         "cljfmt 0.16.4 # comment"
-                         "cljfmt 0.16.4\ncljfmt 0.17.0"]]
-        (is (nil? (#'checks/stated-version statement "cljfmt"))
-            (pr-str statement))))))
-
-(deftest output-version-test
-  ;; The tools have different output formats.
-  (testing "output-version"
-    (testing "reads the output of each tool"
-      (doseq [[output number] [["babashka v1.13.232\n" "1.13.232"]
-                               ["clj-kondo v2026.04.15\n" "2026.04.15"]
-                               ["cljfmt 0.16.4\n" "0.16.4"]
-                               ["lychee 0.24.2\n" "0.24.2"]]]
-        (is (= {:number number :suffix ""} (#'checks/output-version output)))))
-    (testing "gives the suffix"
-      (is (= {:number "0.16.4" :suffix "-rc1"}
-             (#'checks/output-version "cljfmt 0.16.4-rc1 (build 7)"))))
-    (testing "gives nil when there is no version"
-      (is (nil? (#'checks/output-version "")))
-      (is (nil? (#'checks/output-version "unknown option 7"))))))
-
-(deftest sufficient-test
-  ;; Versions compare by decimal segment, and a suffix is a pre-release.
-  (testing "sufficient?"
-    (doseq [[installed stated expected]
-            [["0.16.4" "0.16.4" true]
-             ["0.17" "0.16.4" true]
-             ["0.16.10" "0.16.4" true]
-             ["0.16.3" "0.16.4" false]
-             ["0.16" "0.16.4" false]
-             ["0.16" "0.16.0" true]
-             ["0.16.0" "0.16" true]
-             ["2026.4.15" "2026.04.15" true]
-             ["2026.04.15" "2026.4.15" true]
-             ["0.16.4-rc1" "0.16.4" false]
-             ["0.16.4-SNAPSHOT" "0.16.4" false]
-             ["0.17.0-rc1" "0.16.4" true]]]
-      (testing (str "is " expected " for " installed " when " stated
-                    " is stated")
-        (is (= expected
-               (#'checks/sufficient? (#'checks/output-version installed)
-                                     stated)))))))
-
 (defn- gate-failure
   "Return the failure message of the tool gate for a tool in a temporary
   directory.  The tool is a shell script with the given body, or is absent if
@@ -198,29 +145,72 @@
 (deftest check-tool-test
   ;; The gate must fail for each tool that is not known to be sufficient, and
   ;; name the tool and the necessary version.
-  (let [states-1-2 #(str % " 1.2\n")
+  (let [states (fn [version] #(str % " " version "\n"))
+        prints #(str "echo '" % "'")
         necessary "some-tool 1.2 or newer is necessary"
         no-statement
         "tool-versions.txt does not state a valid version of some-tool."]
     (testing "check-tool!"
-      (testing "accepts the stated version and a newer version"
-        (is (nil? (gate-failure "echo some-tool v1.2" states-1-2)))
-        (is (nil? (gate-failure "echo some-tool v1.3" states-1-2))))
-      (testing "fails for an older version"
-        (is (= (str necessary ", but version 1.1 is installed.")
-               (gate-failure "echo some-tool v1.1" states-1-2))))
-      (testing "fails for a missing tool"
-        (is (str/starts-with? (str (gate-failure nil states-1-2))
-                              (str necessary ", but it cannot start"))))
+      (testing "compares versions by decimal segment, with a suffix as older"
+        (doseq [[installed stated sufficient]
+                [["0.16.4" "0.16.4" true]
+                 ["0.17" "0.16.4" true]
+                 ["0.16.10" "0.16.4" true]
+                 ["0.16.3" "0.16.4" false]
+                 ["0.16" "0.16.4" false]
+                 ["0.16" "0.16.0" true]
+                 ["0.16.0" "0.16" true]
+                 ["2026.4.15" "2026.04.15" true]
+                 ["2026.04.15" "2026.4.15" true]
+                 ["0.16.4-rc1" "0.16.4" false]
+                 ["0.16.4-SNAPSHOT" "0.16.4" false]
+                 ["0.17.0-rc1" "0.16.4" true]]]
+          (testing (str "for " installed " when " stated " is stated")
+            (is (= (when-not sufficient
+                     (str "some-tool " stated " or newer is necessary,"
+                          " but version " installed " is installed."))
+                   (gate-failure (prints installed) (states stated)))))))
+      (testing "reads the version in the output of each tool"
+        ;; No tool has the stated version, so the message gives the version.
+        (doseq [[output version]
+                [["babashka v1.13.232" "1.13.232"]
+                 ["clj-kondo v2026.04.15" "2026.04.15"]
+                 ["cljfmt 0.16.4" "0.16.4"]
+                 ["lychee 0.24.2" "0.24.2"]
+                 ["cljfmt 0.16.4-rc1 (build 7)" "0.16.4-rc1"]]]
+          (is (= (str "some-tool 9999.0 or newer is necessary, but version "
+                      version " is installed.")
+                 (gate-failure (prints output) (states "9999.0"))))))
       (testing "fails when the version is not readable"
-        (is (= (str necessary ", but its version cannot be read.")
-               (gate-failure "echo hello" states-1-2)
-               (gate-failure "echo some-tool v1.2; exit 1" states-1-2))))
-      (testing "fails when the statement or the line of the tool is absent"
-        (is (= no-statement
-               (gate-failure "echo some-tool v1.2" nil)
-               (gate-failure "echo some-tool v1.2"
-                             (constantly "other 1.2\n"))))))))
+        (doseq [body [(prints "")
+                      (prints "unknown option 7")
+                      "echo some-tool v1.2; exit 1"]]
+          (is (= (str necessary ", but its version cannot be read.")
+                 (gate-failure body (states "1.2")))
+              body)))
+      (testing "fails for a missing tool"
+        (is (str/starts-with? (str (gate-failure nil (states "1.2")))
+                              (str necessary ", but it cannot start"))))
+      (testing "uses the line of the named tool"
+        (is (= (str necessary ", but version 1.1 is installed.")
+               (gate-failure (prints "1.1")
+                             #(str "other 1.0\n" % " 1.2\nlast 1.0\n")))))
+      (testing "fails when the statement is absent"
+        (is (= no-statement (gate-failure (prints "1.2") nil))))
+      (testing "fails when the statement has no valid line for the tool"
+        (doseq [[description statement]
+                {"empty statement" (constantly "")
+                 "other tool" (constantly "other 1.2\n")
+                 "longer name" #(str % "-x 1.2")
+                 "no version" identity
+                 "two spaces" #(str % "  1.2")
+                 "prefix" (states "v1.2")
+                 "suffix" (states "1.2-rc1")
+                 "one segment" (states "1")
+                 "comment" (states "1.2 # comment")
+                 "two lines" #(str % " 1.2\n" % " 1.1\n")}]
+          (is (= no-statement (gate-failure (prints "1.2") statement))
+              description))))))
 
 ;; The calls to the real clj-kondo have no automated test, because the suite must
 ;; not need a check tool.
@@ -241,7 +231,7 @@
         (is (= ["babashka" "clj-kondo" "cljfmt" "lychee"]
                (mapv #(first (str/split % #" ")) lines))))
       (testing "agrees with :min-bb-version in bb.edn"
-        (is (= (#'checks/stated-version (str/join "\n" lines) "babashka")
+        (is (= (some #(second (re-matches #"babashka (.*)" %)) lines)
                (:min-bb-version (edn/read-string (slurp "bb.edn"))))))
       (testing "agrees with the lines in .claude/CLAUDE.md"
         (is (= lines
