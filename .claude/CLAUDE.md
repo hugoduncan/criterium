@@ -66,25 +66,80 @@ clojure -T:build notebooks :aliases :with-agent-linux
 ```
 
 ### Code Quality
+
+The commit gates and CI use the same `bb` tasks. Each check examines all the
+tracked files of its type, and exits with a nonzero status if it finds a
+defect. CI is authoritative.
+
 ```bash
-# Build clj-kondo cache from classpath (run once after checkout or deps.edn changes)
-clj-kondo --lint "$(clojure -Spath -M:test)" --dependencies --parallel --copy-configs
+# Lint all tracked Clojure and EDN files
+bb code-lint
 
-# Lint all source code
-bb lint
-
-# Lint a specific base
-clj-kondo --lint bases/notebooks/src
-
-# Check code formatting
-bb fmt check
+# Check code formatting (no file changes)
+bb code-format check
 
 # Fix code formatting
-bb fmt fix
+bb code-format fix
 
-# Check for outdated dependencies
-clojure -M:outdated
+# Check relative links and heading anchors in all tracked Markdown files
+bb link-lint
+
+# Check the links of specific files only
+bb link-lint README.md
+
+# Report outdated dependencies (exits with 1 if there are any)
+bb outdated
+
+# Upgrade outdated dependencies (asks for each one; --force does not ask)
+bb outdated --upgrade
 ```
+
+`bb outdated --upgrade` can also edit GitHub workflows and the `deps.edn`
+files of `:local/root` projects. Review each change.
+
+**Necessary tools.** `tool-versions.txt` states the minimum version of
+Babashka and of each check tool. CI installs exactly these versions:
+
+```text
+babashka 1.13.232
+clj-kondo 2026.04.15
+cljfmt 0.16.4
+lychee 0.24.2
+```
+
+These commands also need git, Java, the Clojure CLI and, for the commit
+gates, [`pre-commit`](https://pre-commit.com). The first `bb` task gets
+`bb-task-lib`, and needs network access.
+
+**Commit gates.** Install them one time for each clone. All worktrees of the
+clone share them:
+
+```bash
+bb install-hooks
+```
+
+The gates run the three checks on the staged content, not on the work tree. A
+commit on a branch with no `.pre-commit-config.yaml` continues without them.
+
+If the installation fails because `core.hooksPath` is set, an old install
+script of this repository set it. Remove the setting, then install again:
+
+```bash
+git config --unset-all core.hooksPath
+bb install-hooks
+```
+
+**clj-kondo imports.** Git contains the clj-kondo configuration of the
+third-party dependencies. After a change of the dependencies in `deps.edn`,
+generate it again and commit the result. Run `bb dev` first in a new clone.
+
+```bash
+rm -rf .clj-kondo/imports
+clj-kondo --lint "$(clojure -Spath -A:dev:test)" --dependencies --copy-configs --skip-lint
+```
+
+If this adds or removes an import directory, change `:config-paths` in
+`.clj-kondo/config.edn` also. Lint loads only the directories in that list.
 
 ### C++ Agent Development
 ```bash

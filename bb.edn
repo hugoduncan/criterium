@@ -1,6 +1,11 @@
-{:min-bb-version "0.8.0"
+{:min-bb-version "1.13.232"
+ :paths ["build/src"]
+ :deps {io.github.hugoduncan/bb-task-lib
+        {:git/url "https://github.com/hugoduncan/bb-task-lib"
+         :git/sha "cc0a059caaf6925f447b7f453770a0a9645e2760"}}
  :tasks
- {:requires [[babashka.fs :as fs]]
+ {:requires [[babashka.fs :as fs]
+             [build.checks :as checks]]
 
   dev {:doc "Build C++ agent and prepare dependencies"
        :task (do
@@ -8,28 +13,38 @@
                (babashka.process/shell {:dir "agent-cpp"} "cmake" "--build" "build")
                (babashka.process/shell {:dir "bases/criterium"} "clojure" "-T:deps" "prep"))}
 
-  lint {:doc "Run clj-kondo on all source code"
-        :task (let [dirs (filterv fs/directory?
-                                  (concat (fs/glob "." "bases/*/src")
-                                          (fs/glob "." "bases/*/test")
-                                          (fs/glob "." "bases/*/validation")
-                                          (fs/glob "." "components/*/src")
-                                          (fs/glob "." "components/*/test")
-                                          (map fs/path ["build/src" "build/test"
-                                                        "development/src" "development/test"])))
-                    result (apply babashka.process/shell {:continue true}
-                                  "clj-kondo" "--lint" (map str dirs))]
-                (System/exit (:exit result)))}
+  code-lint {:doc "Lint all tracked Clojure and EDN files"
+             :task (System/exit (checks/code-lint *command-line-args*))}
 
-  fmt {:doc "Check or fix code formatting (bb fmt check | bb fmt fix)"
-       :task (let [subcommand (first *command-line-args*)]
-               (case subcommand
-                 "check" (babashka.process/shell "clojure" "-M:cljfmt" "check")
-                 "fix" (babashka.process/shell "clojure" "-M:cljfmt" "fix")
-                 (do (println "Usage: bb fmt <check|fix>")
-                     (println "  check - Check formatting without changes")
-                     (println "  fix   - Fix formatting in place")
-                     (System/exit 1))))}
+  code-format
+  {:doc "Check or fix code formatting (bb code-format [check|fix] [path ...])"
+   :requires ([hugoduncan.bb-task-lib.cljfmt :as cljfmt])
+   :task (do
+           (checks/check-tool! "cljfmt")
+           (cljfmt/run {:default-paths (checks/source-set)}))}
+
+  link-lint
+  {:doc "Check links in all tracked Markdown files (bb link-lint [path ...])"
+   :requires ([hugoduncan.bb-task-lib.lychee :as lychee])
+   :task (do
+           (checks/check-tool! "lychee")
+           ;; Paths replace the document set, so its defects do not matter.
+           (lychee/run (if (seq *command-line-args*)
+                         {}
+                         {:default-paths (checks/document-set)})))}
+
+  outdated {:doc "Report outdated dependencies (bb outdated [antq-option ...])"
+            :requires ([hugoduncan.bb-task-lib.outdated :as outdated])
+            :task (outdated/run)}
+
+  ;; --allow-missing-config: the hooks directory is shared by all worktrees, and
+  ;; a commit on a branch with no configuration must continue.
+  install-hooks
+  {:doc "Install the commit gates"
+   :task (System/exit
+          (:exit (babashka.process/shell
+                  {:continue true}
+                  "pre-commit" "install" "--allow-missing-config")))}
 
   line-length
   {:doc "Check or fix line length (bb line-length check | bb line-length fix)"

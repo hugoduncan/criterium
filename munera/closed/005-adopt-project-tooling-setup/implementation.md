@@ -1,0 +1,179 @@
+# 005 — Implementation log
+
+- EVIDENCE_OBLIGATION (due: design): show that an empty clj-kondo cache, a filled local cache and the CI cache give the same lint result. Source: scope review of 2026-12-26; requirements.md, acceptance criterion 5.
+- EVIDENCE_OBLIGATION (due: design): show the effect of `bb-task-lib` in the `:deps` of `bb.edn` on the other `bb` tasks, including offline use. Source: scope review of 2026-12-26; requirements.md, R13.
+- EVIDENCE_OBLIGATION (due: design): show that lint in both workflows gives the result of the clj-kondo imports in git, also when a workflow step generates imports that git does not contain. Source: requirements review of 2026-12-26; requirements.md, Goal and R8; `tests.yml` step "cache clj-kondo configs", `release.yml` step "Cache clj-kondo configs".
+- EVIDENCE_OBLIGATION MET: show that an empty clj-kondo cache, a filled local cache and the CI cache give the same lint result. Evidence: design.md, concept 4 and "Evidence", "Cache".
+- EVIDENCE_OBLIGATION MET: show the effect of `bb-task-lib` in the `:deps` of `bb.edn` on the other `bb` tasks, including offline use. Evidence: design.md, "Evidence", "`bb-task-lib` in `:deps`" and "Hook variables"; "Trade-offs".
+- EVIDENCE_OBLIGATION MET: show that lint in both workflows gives the result of the clj-kondo imports in git, also when a workflow step generates imports that git does not contain. Evidence: design.md, concepts 4 and 7 and "Evidence", "Imports".
+- Architecture review of 2026-12-26: added 1 new design step. `ramora/META.md` and `doc/architecture.md` do not exist; the review used `AGENTS.md`, `.claude/CLAUDE.md` ("Architecture", "Development Notes"), `tests.edn`, `build/`, the workflows and `bb-task-lib` at `cc0a059`.
+- Ambiguity review of 2026-12-26: added 3 new design steps. A trial with git 2.98.0 showed that the hook environment depends on the checkout: in a worktree git sets `GIT_DIR` and an absolute `GIT_INDEX_FILE`; in a normal checkout it sets no `GIT_DIR`, and `GIT_INDEX_FILE` can be relative (`.git/index`). The staged run must read the index before it changes directory.
+- Inconsistency review of 2026-12-26: added 2 new design steps. A new run on the tracked files agrees with the design: 405 sources, 60 documents, 15 lint warnings (10 + 3 + 2), 4 format findings and 1 broken link.
+- Notes for the open design steps (2026-12-26):
+  - Principles: keep the scope and `requirements.md` as they are; correct the design to agree with them. Keep one owner for each concept. If a decision changes, change `design.md` and `project-decisions.md` together.
+  - Task code location: `tests.edn` runs `build/test` on the JVM with Kaocha, in the matrix jobs and in `release.yml`. A test there needs a namespace that loads on the JVM and in Babashka. The default suite does not need the check tools now, and the matrix jobs lose clj-kondo, so a test must not need them on `PATH`. `build/deps.edn` has `babashka/fs` but not `babashka/process`.
+  - Version output: `clj-kondo v2026.04.15`, `cljfmt 0.16.4`, `lychee 0.24.2`, `babashka v1.13.232`. Two have a `v` prefix, and clj-kondo has segments with a leading zero.
+  - Hook variables: `git rev-parse --local-env-vars` lists `GIT_DIR`, `GIT_INDEX_FILE`, `GIT_PREFIX` and `GIT_CONFIG_PARAMETERS`, but not `GIT_EXEC_PATH`, `GIT_EDITOR` or `GIT_AUTHOR_*`. No trial used this list in the staged run.
+  - Library behaviour: `~/projects/hugoduncan/bb-task-lib`, `src/hugoduncan/bb_task_lib/{cljfmt,lychee,default_paths}.clj` at `cc0a059`. With no default path that exists, a task exits 0, so the empty-set failure of concept 1 must come first.
+  - Project files: `bb.edn`, `tests.edn`, `build/deps.edn`, `build/src/build/`, `build/test/build/`, `.clj-kondo/config.edn`, `.claude/CLAUDE.md`, `.github/workflows/{tests,release}.yml`.
+- Design follow-up of 2026-12-26: all 6 design steps are done; there was no scope question. For later steps:
+  - The `:kaocha` alias puts `build/deps.edn` on the test classpath, so its new `babashka/process` entry is sufficient for `build.checks` in tests.
+  - The computer of the maintainer has more than one `clj-kondo`, `cljfmt` and `bb` on `PATH` (Homebrew, `~/.local/bin`, mise). Compare the version of the one that a task starts, not that of a different copy.
+  - Tests that make git repositories must set a git identity, because the CI runners can have none.
+  - To test Babashka with an absent library, set `GITLIBS` to an empty directory. This does not change `~/.gitlibs`.
+- Second architecture review of 2026-12-26, after the design follow-up: no architectural review feedback.
+- Second ambiguity review of 2026-12-26: no ambiguity review feedback. For the plan: `cc0a059caaf6925f447b7f453770a0a9645e2760` is `master` of the public repository `https://github.com/hugoduncan/bb-task-lib`. Use the HTTPS URL in `bb.edn`; the local checkout uses an SSH remote, which a CI runner without a key cannot read.
+- Second inconsistency review of 2026-12-26: added 1 new design step. The file counts (405 sources, 60 documents), the antq version in `bb-task-lib` and the project decisions agree with the design.
+- Notes for the open design step on the failure policy (2026-12-26):
+  - Principle: the gate gives the result of the staged tree (R10, R11). A directory that stays does not change that result, which favours an exception to the policy. The exception must cover only the deletion, after the command has given its status.
+  - Keep these parts of `design.md` in agreement: concept 5, step 5; the policy sentence, the table row and the last paragraph of "Failure semantics". `requirements.md` and `project-decisions.md` do not mention this failure, so they need no change.
+  - Project files: none exist yet for this step. The behaviour will be in `scripts/run-staged.sh`, with its test in `build/test/build/run_staged_test.clj`.
+- Design follow-up on the failure policy (2026-12-26): the design step is done; there was no scope question. For the plan: `pre-commit` shows the output of a hook that passes only with `verbose: true`. Thus the author does not see the deletion message after a check that passes, unless the hook sets this option.
+- Third architecture review of 2026-12-26, after the failure policy follow-up: no architectural review feedback.
+- Third ambiguity review of 2026-12-26: no ambiguity review feedback.
+- Third inconsistency review of 2026-12-26: no inconsistency review feedback. For criterion 7: `info/exclude` of the bare repository ignores all of `/.psi/`, so a plain `git check-ignore` passes without the new `.gitignore` rule. Use a new clone.
+- Notes after the third design review (2026-12-26): it added no design steps, and none are open. The next step is the plan.
+  - Principle: `design.md` is stable. If the plan finds a problem in it, correct the design first, and do not put a different decision in `plan.md`.
+  - Project files: `mementum/state.md` still gives design review as the next step; update it with the plan. `systura/` is untracked and not part of this task; do not commit it.
+- Plan of 2026-12-26: `plan.md` and `steps.md` created. No evidence obligation was open; the three obligations were due at design and are MET. The plan examined the design note "Tool availability in CI" (plan.md, "CI installation"): the Linux release files of the stated versions exist. Not shown before a CI run: the installation actions on the runners, and Babashka `:deps` with Java 11.
+- Plan ambiguity review of 2026-12-26: added 2 new design steps. For the follow-up:
+  - Imports: in an empty directory, the imports command with the `:dev:test` classpath makes 7 third-party directories with a `config.edn`: `babashka/fs`, `cnuernber/dtype-next`, `hiccup/hiccup`, `http-kit/http-kit`, `io.github.tonsky/clojure-plus`, `metosin/malli`, `potemkin/potemkin`. The local `.clj-kondo/imports` has 3 more, which the command does not make and does not delete: `babashka/ffi`, `rewrite-clj/rewrite-clj`, `taoensso/encore`. `rewrite-clj` is on the classpath only with `:kaocha` or `:build` (`build/deps.edn`). The review did not measure the lint result with 7 directories.
+  - `bb-task-lib`: the local checkout is at `e05cb27`, with a different layout. Read the pinned code with `git show cc0a059:src/hugoduncan/bb_task_lib/<file>`. At `cc0a059`, the `cljfmt` task uses each argument that is not `check`, `fix`, `--parallel` or `--config` as a path, and the `lychee` task adds `--offline --include-fragments` and exits with 2 for an argument that starts with `-`. The option name `:default-paths` of the plan is correct for both.
+  - The three clj-kondo steps of the matrix jobs are "Setup clj-kondo", "cache clj-kondo configs" and "lint". `pre-commit` is on the `PATH` of the maintainer's computer.
+- Plan inconsistency review of 2026-12-26: no inconsistency review feedback. The 2 open design steps of the plan ambiguity review stay. Two small differences are not actionable, because the slices run in order and CI uses Java 11: slice 3 gives "Needs: slice 1" but step 3.2 uses `bb code-lint` of slice 2; step 1.2 accepts the local JVM, but `plan.md` requires that `babashka/process` loads with Java 11.
+- Notes for the 2 open plan design steps (2026-12-26):
+  - Principles: `design.md` has priority. If the imports classpath changes, correct concept 4 first, then `plan.md` and `steps.md`. Git must contain exactly what the documented command generates in an empty `.clj-kondo/imports`, so one command and its result stay the only definition (R8, criterion 7). Do not select a set of imports before a lint run with that set gives its warning count; the 15 warnings of the design were measured with the 10 local directories. For the CI step, keep one place for the first run and its corrections, and keep the push rule of step 9.10.
+  - Method for the imports trial: make a temporary directory with an empty `.clj-kondo`, get the classpath in the repository, and run the imports command in the temporary directory. The third-party jars have absolute paths, so the result is correct for them; the own exports are absent there. This changes no project file.
+  - `:kaocha` and `:build` put `build/deps.edn` on the classpath through `local/build`. Step 1.2 adds `babashka/process` to that file, so the imports can change again after slice 1.
+  - Project files: `deps.edn` (aliases `:dev`, `:test`, `:kaocha`, `:build`), `build/deps.edn`, `.clj-kondo/config.edn`, `.clj-kondo/imports/`, `.gitignore`, `.github/workflows/tests.yml`, `.github/workflows/release.yml`.
+- Plan follow-up of 2026-12-26: the 2 plan design steps are done; `design.md` did not change, and there was no scope question. For later steps:
+  - Imports trial: on an export of `HEAD` (405 sources), with `:auto-load-configs false`, no `:output` entry, `--cache false --repro` and the 7 generated directories in `:config-paths`, clj-kondo 2026.04.15 gave 15 warnings and no error. With the 10 local directories the output was the same, apart from the time.
+  - The local `.clj-kondo/imports/babashka/fs` is not what the command generates now: it has a hook and 3 linters, and the generated one has only a `:lint-as` entry. Thus the deletion before the generation is necessary, also for a directory that stays.
+  - The imports command also makes `org.hugoduncan/arg-gen` and `org.hugoduncan/criterium` from the `:local/root` dependencies. `build/deps.edn` is not on the `:dev:test` classpath, so step 1.2 does not change the imports.
+  - `.gitignore` has a second rule, `/bases/criterium/.clj-kondo/imports/` (line 32). The plan does not change it.
+- Second plan ambiguity review of 2026-12-26: added 1 new design step. For the follow-up: `tests.yml` runs only for a pull request or a push to `master` or `develop`, and its concurrency group cancels an older run of the same ref. Thus each defect run needs a pull request, and defect runs on one branch must not be in progress together. The commit gates give one result for each check (design, "Three hooks, one export each"); the checks job has no such statement.
+- Second plan inconsistency review of 2026-12-26: added 1 new design step. For the follow-up: `release.yml` has only the `workflow_dispatch` trigger, with the input `dry_run` (default `true`), which skips the tag, the deploy and the GitHub release. The review did not examine which other steps a dry run does, such as a commit or a push; examine this before the plan selects a dry run. The other parts of `plan.md` and `steps.md` agree with `requirements.md`, `design.md` and the two decision files.
+- Notes for the 2 open plan design steps of the second plan review (2026-12-26):
+  - Principles: `design.md` and `requirements.md` stay as they are; the two steps change only `plan.md` and `steps.md`. Criterion 10 is the measure: a run for each check with a defect, a run on the final revision, and a review of the workflow diff. Do not add a CI step or a run that the criterion does not need. Keep step 9.10 as the one place for CI runs, corrections and the push rule. If a check step runs after a failed step, the job must still fail.
+  - Dry run of `release.yml`: each step with `git commit`, `git push`, a tag, a deploy or a GitHub release has the condition `dry_run == 'false'`. Thus a dry run writes nothing to the repository or to Clojars. It runs "Build Agents", "Test and Lint" and the JAR builds with the smoke tests. A dispatch on a branch uses the workflow file of that branch, and needs the same authority as a push.
+  - The three check steps of the checks job have no dependency on each other: each task makes its own file set and runs its own tool gate.
+  - Project files: `.github/workflows/tests.yml` (triggers, `concurrency`), `.github/workflows/release.yml` (trigger, job "Test and Lint", the `dry_run` conditions), `.github/workflows/agent-cpp.yml` (called by both).
+- Second plan follow-up of 2026-12-26: the 2 plan design steps of the second plan review are done; `design.md` and `requirements.md` did not change, and there was no scope question. For later steps:
+  - `!cancelled()` is the condition, and not `always()`, so a cancelled run stops. `tests.yml` cancels an older run of the same ref, which makes this necessary.
+  - In `release.yml`, "Test and Lint" has the order: Java, Clojure CLI, clj-kondo, checkout, "Prep deps", "Run tests", then the generation and lint steps. `bb code-lint` is thus after the tests, and a second `setup-java` step before it does not change the JVM of the tests.
+  - The defect run and the run on the final revision use different branches, so the concurrency group does not cancel one for the other.
+  - `mementum/state.md` and the board entry give a new plan review as the next step.
+- Third plan ambiguity review of 2026-12-26: no ambiguity review feedback. For implementation: `core.hooksPath` is not set in this repository and the shared hooks directory has no installed hook, so the old `.githooks` do not run for the commits of slices 1–5. The work branch is `wip`. "Test and Lint" of `release.yml` installs no Babashka now; step 8.3 adds it.
+- Third plan inconsistency review of 2026-12-26: no inconsistency review feedback.
+- Notes after the third plan review (2026-12-26): it added no design steps, and none are open. The next step is implementation at slice 1.
+  - Principle: `plan.md` and `steps.md` are stable. If a slice finds a problem, correct `design.md` first, then the plan, and record the reason here.
+  - Project files: `mementum/state.md` and `munera/board.md` still give a plan review as the next step; update them when implementation starts.
+- Slice 1 of 2026-12-26: done. For later slices:
+  - Interface of `build.checks`: `(source-set)`, `(document-set)` and `(check-tool! "cljfmt")`. Each has an arity with a directory as the first argument. The sets are vectors of path strings relative to that directory.
+  - A failure is an `ex-info` with `:babashka/exit 1`. Babashka then writes only the message to the error stream and exits with 1, so a task needs no `try`. The private `fail!` does this; use it for the usage failure of `code-lint`.
+  - The tool gate also fails if `<tool> --version` has a nonzero exit status, or if a tool has more than one line in the version statement.
+  - `babashka/process` 0.6.27 needs Java 9 or newer (`ProcessHandle`; a trial with Java 8 failed). The tests ran with Java 25. No Java 11 is on this computer, so the CI run of step 9.10 is the first run with Java 11.
+  - The tests of the file sets make no commit, so they set no git identity. The tests of slice 5 must set one.
+  - The copy test reads `bb.edn` with `clojure.edn`, so `bb.edn` must stay plain EDN: no `#(...)` and no `#"..."` in a task.
+  - Each new Markdown file increases the document set; it has 62 files now. The source set has 407.
+  - Results: 1111 tests with no failure (1103 before), and `check-warnings` finds none. clj-kondo and `cljfmt` find nothing in the new files.
+- Slice 2 of 2026-12-26: done. For later slices:
+  - `(checks/code-lint args)` returns the exit status of clj-kondo, and the task in `bb.edn` gives it to `System/exit`. The usage failure comes before the tool gate, so its test needs no clj-kondo.
+  - Lint gave the 15 known warnings before the corrections. The output was the same with automatic loading of the 7 committed imports. It now has 0 warnings and 4 `info` messages, which are not findings.
+  - Each inline ignore is on the method name. clj-kondo reports only one overload of each method, not always the first or the last; an ignore on a different overload gives "Redundant ignore".
+  - The 2 redundant coercions in `measured_test.clj` were on private ratio vars. These vars are now `^:const`, so the multiplication stays primitive without the coercion.
+  - `.claude/CLAUDE.md` still names `bb lint`, which no longer exists, until slice 7. It also has an imports command with a different classpath (`-M:test`). `tests.yml` and `release.yml` keep their own lint steps until slice 8.
+  - `cljfmt` finds nothing in the files of this slice. The 4 known format findings stay for slice 3.
+  - Results: 1112 tests with no failure, and `check-warnings` finds none.
+- Slice 3 of 2026-12-26: done. For later slices:
+  - A task that uses the library has its own `:requires ([hugoduncan.bb-task-lib.<name> :as <name>])`, and calls `checks/check-tool!` before `run`. Use the same form for `link-lint`. `run` calls `System/exit`, so it must be the last call.
+  - `code-format` makes the source set also when it gets paths, because the set is the `:default-paths` argument. With paths, it thus still fails outside a git work tree.
+  - The 4 format corrections change white space only: `git diff -w` shows no change in these files. The fix did not change `.clj-kondo/imports`.
+  - With `cljfmt` absent from `PATH`, the task exits with 1 and names the tool and the stated version. A path that does not exist gives exit status 1 from `cljfmt`.
+  - `.claude/CLAUDE.md` still names `bb fmt`, which no longer exists, until slice 7.
+  - Results: 1112 tests with no failure, `check-warnings` finds none, and `bb code-lint` and `bb code-format check` exit with 0.
+- Slice 4 of 2026-12-26: done. For later slices:
+  - Evidence for step 9.8, on one tree at `561667b` before the removal of the `:outdated` alias: the old alias and `bb outdated` gave the same report, apart from progress lines. It has 11 `deps.edn` files and 3 workflow files. `bb outdated` exits with 1 when it finds outdated dependencies, as the alias did. Neither report names `bb.edn`.
+  - To run the old alias again after its removal, use the `deps.edn` of `561667b`.
+  - antq has no `--help`: `bb outdated --help` gives the antq message "Unknown option". This shows that the option reaches antq.
+  - `bb link-lint` exits with 2 for a broken link and for an argument that starts with `-`. With `lychee` absent from `PATH`, it exits with 1 and names the tool and the stated version.
+  - The task code is in `bb.edn` only, so this slice adds no test. The tests of `build.checks` cover the document set and the tool gate.
+  - Results: 1112 tests with no failure, `check-warnings` finds none, and the three checks exit with 0.
+- Slice 5 of 2026-12-26: done. For later slices:
+  - Use: `scripts/run-staged.sh command [argument ...]`, from the top directory of the work tree. The command starts at the top directory of the export. The exit status is that of the command, 127 if the command does not exist, and 1 for a failure of the program.
+  - The program does not copy or change an index. It compares the index with the empty tree (`git diff-index --ita-invisible-in-index`), and gives the resulting paths to `git checkout-index`. Thus an intent-to-add entry is absent, also when its file is deleted, and nothing is written to the object store. It also exports a file with the skip-worktree bit.
+  - The export is in `$TMPDIR/run-staged.XXXXXX/tree`. HUP, INT and TERM also delete the directory.
+  - Manual trial in a bare clone with a worktree, with a handwritten hook, `dash`, and an empty `GITLIBS`: Babashka cloned `bb-task-lib` in the hook, and the project index did not change. `bb code-lint` stopped a commit with a staged defect that was absent from the work tree, and accepted a commit with a defect only in an untracked file. This is partial evidence for steps 9.6 and 9.7, which must use the hooks of `pre-commit`.
+  - The deletion-failure test uses a directory with no write permission, so it fails if the suite runs as root.
+  - Results: 1117 tests with no failure, `check-warnings` finds none, and the three checks exit with 0. One export of this repository takes less than 1 s.
+- Slice 6 of 2026-12-26: done. For later slices:
+  - Trial in a temporary clone, with `pre-commit` 4.7.0 and the hooks from `bb install-hooks`: a commit with no finding succeeded in 12 s. A staged lint defect that was corrected in the work tree stopped the commit, and the other two gates still ran. The status, the staged diff and the unstaged diff were the same before and after. This is partial evidence for step 9.6.
+  - `pre-commit` stashes unstaged changes and then restores them, so it writes the work tree. The staged run itself does not.
+  - With `core.hooksPath` set, `bb install-hooks` exits with 1 and names `git config --unset-all core.hooksPath`. With `pre-commit` absent, it exits with 1 and names the program, with a Babashka stack trace.
+  - The hooks are not installed in the real repository. An installation changes all its worktrees, so the maintainer does it (plan, "Ambiguities, not blocking").
+  - `.claude/CLAUDE.md` is now the only file that step 7.2 must correct. Its lines 84 to 96 name `bb lint`, `bb fmt` and `clojure -M:outdated`.
+  - The definition of `bb line-length` did not change. This slice changes no Clojure source, so it adds no test and `check-warnings` did not run.
+  - Results: 1117 tests with no failure, and the three checks exit with 0.
+- Slice 7 of 2026-12-26: done. For later slices:
+  - Each command of the "Code Quality" section ran in a temporary clone, apart from the note on `--force`, which was added after its trial. The imports command left `git status` with no change. This is evidence for steps 9.4 and 9.9.
+  - The change from a set `core.hooksPath` worked in that clone: the installation failed, and succeeded after the documented command. This is partial evidence for step 9.7.
+  - In a new clone, `clojure -Spath -A:dev:test` fails until `bb dev` prepares `poly/agent` and `poly/blackhole`. The instructions say this. The three checks do not need it.
+  - `bb outdated --upgrade` asks for each dependency and fails with "EOF while reading" if it has no input. `--force` does not ask. In the trial it changed 11 `deps.edn` files, `tests.yml` and `release.yml`.
+  - The section says that CI uses the same tasks and installs the stated versions. This is true only after slice 8.
+  - The search of step 7.2 finds nothing. This slice changes no Clojure source, so it adds no test and `check-warnings` did not run.
+  - Results: 1117 tests with no failure, and the three checks exit with 0.
+- Slice 8 of 2026-12-26: done. No push and no CI run. For later slices:
+  - The new job is `checks`, with the name "Lint, format and links". Its check steps are "Lint", "Format" and "Links". Use these names to read the runs of step 9.10. If the branch protection of `develop` names required checks, the maintainer must add this job; this was not examined.
+  - The version step is `sed 's/ /=/' tool-versions.txt >> "$GITHUB_OUTPUT"`. If a line is absent, `setup-clojure` does not install that tool, and the tool gate or the missing `bb` then fails the job.
+  - The review of the workflow diff against the conditions of step 8.3 found no version literal for the four tools, no removed check and no path list. The three clj-kondo steps of the matrix jobs and of "Test and Lint" are the only removed steps. Step 9.10 repeats this review on the final revision.
+  - `actionlint` 1.7.12 reports one finding, for `softprops/action-gh-release@v1` in `release.yml`. The finding was there before this slice and is not in scope.
+  - The source of `setup-clojure` 13.7.0 accepts `bb` and `clj-kondo` with no `cli` input. `setup-babashka` v1.8.1 uses the install script of the Babashka `master` branch, not a fixed revision; the version that it installs is the stated one.
+  - The `lychee` archive for Linux was downloaded, and has the program at the path that the plan gives.
+  - This slice changes no Clojure source, so it adds no test and `check-warnings` did not run.
+  - Results: 1117 tests with no failure, and the three checks exit with 0.
+- Slice 9 of 2026-12-26, steps 9.1 to 9.9: done on `5869bbd`, in temporary clones, which are deleted. No source file changed. Results:
+  - 9.1: `bb code-lint` and `bb code-format check` failed and named the file for a defect in each of `bases`, `components`, `projects`, `build`, `development`, `dev` and `tests.edn` (a syntax error for lint). `bb link-lint` did so for a broken link and a broken anchor in `README.md`, `docs`, `munera` and `.claude/CLAUDE.md`. The three tasks found defects in a new, tracked `components/zz-new`.
+  - 9.2: with each check tool absent, or one patch version (for clj-kondo, one day) older, the task exited with 1 and named the tool and the stated version. With a newer version it ran the check. A wrapper script gave the different version numbers.
+  - 9.3: `bb link-lint ReleaseNotes.md` did not report a defect in `README.md`. The diff was the same before and after `check`. `fix` corrected the one defect only; `.clj-kondo/imports` did not change, although `cljfmt` would change 15 files there.
+  - 9.4: the three checks passed in a new clone with no cache. After the imports command, `git status` was empty, with `org.hugoduncan` present on disk. `git check-ignore -v` named `.gitignore` for the two `.psi` files.
+  - 9.5: 1117 tests with no failure; `check-warnings` found none. The `src` diff has 10 inline ignores in `components` and the white space of `project_data.clj`, with no change of arity, type hint or arithmetic.
+  - 9.6: each case of criterion 8 stopped with only the expected gate failed, and the index, the unstaged diff and the status did not change. This includes a deletion and a move of `docs/contributor/building-agent.md`, `commit -a` and `commit -- <path>`. A commit with no finding succeeded with an untracked broken document and an unstaged lint defect.
+  - 9.7: in a bare clone with two worktrees, the installation failed with `core.hooksPath` set, and succeeded after the documented command. A commit on a branch from `6b7801a`, with no configuration, succeeded. With the network denied (`sandbox-exec -p '(version 1)(allow default)(deny network*)'`; the named profile `no-network` kills the process on this macOS), a clean commit succeeded and a commit with three defects stopped at the three gates.
+  - 9.8: the old alias and `bb outdated` named the same 14 files. The pinned library has antq `2.11.1276`.
+  - 9.9: the search of step 7.2 found nothing. The commands of the instructions ran here, apart from `bb outdated --upgrade`, which ran in slice 7.
+  - 9.10, part 3: the diff review found no version literal for the four tools, no removed check and no path list. Repeat it if a workflow changes. Parts 1 and 2 have not run.
+- Obstacle of 2026-12-26, step 9.10: this pass has no authority to push. `wip` is not on `origin`; it is ahead of `origin/develop` and not behind it. For the runs:
+  - Final revision: push `wip` and open a pull request to `develop`.
+  - Defect run: from `wip`, make a branch with an unused binding, a wrong indentation and a broken relative link. Commit with `--no-verify` if the hooks are installed. Push it and open a second pull request, which is closed and not merged.
+- Steps 9.10 and 9.11 of 2026-12-26: done. The obstacle is resolved, so its blocker block is removed; git keeps it. `wip` was pushed and the two pull requests were made outside this pass. Results:
+  - Final revision: PR [162](https://github.com/hugoduncan/criterium/pull/162), run 52021830823 on `3ecab96`. All 7 jobs pass at attempt 2. Later commits of this pass change only Markdown records.
+  - Attempt 1 failed in one job, "Tests (ubuntu-latest, agent=true)": `criterium.agent-test/with-call-tracing-test`, "wrapper tree not found in call traces" (`agent.clj:422`). This is not a workflow failure or a new one: run 40362207348 on `develop` (2026-10-26) failed at the same line, in a different test, and `tests.yml` describes this intermittent failure. This pass ran only the failed job again, with no change. The task does not correct this test.
+  - Defects: PR [163](https://github.com/hugoduncan/criterium/pull/163), closed and not merged, run 52021874721 on `a50ea67`. "Lint", "Format" and "Links" each ran and failed, and named `dev/ci_lint_defect.clj`, `dev/ci_format_defect.clj` and `docs/ci-link-defect.md`. The checks job failed. The other jobs were cancelled, which does not affect this evidence.
+  - Diff review on `3ecab96`: no version literal for the four tools, no removed check and no path list. No workflow changed after `5869bbd`.
+  - The runs show that the actions install the stated versions, and that Babashka gets `:deps` with Java 11. `release.yml` has not run.
+- Implementation review of 2026-12-26: added 2 steps to be addressed (slice 10).
+- Slice 10 of 2026-12-26: addressed 2 review steps. For later reviews:
+  - `build.checks/document-set` fails and names the file, for a name with `*`, `?` or `[`, a name that starts with a URL scheme, or content that is not valid UTF-8. `*`, `?` and URL names are the same defect as the bracket name: `lychee` does not read them literally.
+  - `bb link-lint <path>` no longer makes the document set, so a defect in a different document does not stop it. A path argument that is a glob pattern still goes to `lychee` unchanged, and can match nothing with exit status 0. R5 covers the default run only.
+  - Trial in a temporary clone: for each of the two defects, the default run and `scripts/run-staged.sh bb link-lint` exit with 1 and name the file.
+  - Results: 1117 tests of the default suite with no failure, `check-warnings` finds none, and the three checks exit with 0. The slow `sampled-fn-test` failed in one of two runs with a median of exactly 10000 ns; it is a timing limit and not related to this task.
+  - No CI run has these changes: the run of step 9.10 was on `3ecab96`.
+- Second implementation review of 2026-12-26: added 1 step to be addressed (slice 11).
+- Slice 11 of 2026-12-26: addressed 1 review step. `wip` was pushed to PR 162. Run [52028411637](https://github.com/hugoduncan/criterium/actions/runs/52028411637) of `tests.yml` on `81083f2`: all 7 jobs pass at attempt 1. This revision contains the last change of code (`63feee9`); no workflow changed after `5869bbd`. Later commits of this pass change only Markdown records and are not pushed.
+- Third implementation review of 2026-12-26: added 1 step to be addressed (slice 12).
+- Slice 12 of 2026-12-26: addressed 1 review step. Only Markdown records changed.
+- Fourth implementation review of 2026-12-26: no implementation review feedback.
+- Test review of 2026-12-26: added 3 steps to be addressed (slice 13).
+- Slice 13 of 2026-12-26: addressed 3 review steps. For later reviews:
+  - `build.checks` now removes the variables of `git rev-parse --local-env-vars` before `git ls-files`, in each run. A file set thus always comes from the repository and the index of its directory, also if the caller sets `GIT_DIR` or `GIT_INDEX_FILE`. The staged run is not affected, because it removes them first.
+  - The tests get their environment from `build.git-env`, in `build/test`.
+  - Trial with `GIT_DIR` and `GIT_INDEX_FILE` of a scratch repository: before the change, the tests changed its commits, index and configuration. Now both test files pass and it does not change.
+  - Results: 1114 tests of the default suite with no failure (3 tests are now cases of `check-tool-test`), `check-warnings` finds none, and the three checks exit with 0.
+  - No CI run has these changes: run 52028411637 was on `81083f2`. Criterion 10 needs a run on the final revision, thus a push of `wip` to PR 162. This pass has no authority to push.
+- Second test review of 2026-12-26: no test review feedback.
+- Third test review of 2026-12-26: added 2 steps to be addressed (slice 14).
+- Slice 14 of 2026-12-26: addressed 2 review steps. Only tests changed. Each new case fails without the code that it covers (`fail` for `rev-parse`, `fail` for `init`, and `(distinct)`). Results: 1139 tests of the default suite with no failure, `check-warnings` finds none, and the three checks exit with 0. The push for the CI run on the final revision (see slice 13) is still necessary.
+- Fourth test review of 2026-12-26: no test review feedback.
+- Documentation review of 2026-12-26: no documentation review feedback.
+- Code shape review of 2026-12-26: no code shape review feedback.
+- Closure of 2026-12-26: closed at the user's request, with one criterion not fully met. The last CI run, 52028411637, was on `81083f2`. After it, `build/src/build/checks.clj` and three files in `build/test` changed, and those commits are not pushed. Thus criterion 10 has no CI run on the final revision. The necessary action is a push of `wip` to PR 162 and a run in which all jobs pass. No tests ran again for the closure.

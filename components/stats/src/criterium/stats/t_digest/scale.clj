@@ -74,17 +74,20 @@
   "Scale function that generates uniform cluster sizes.
    Used mainly for testing and comparison."
   (reify Scale
-    (k [_  q  normalizer]
+    (#_{:clj-kondo/ignore [:protocol-method-arity-mismatch]}
+      k [_  q  normalizer]
       (* normalizer q))
     (k [_  q  compression  _n]
       (/ (* compression q) 2.0))
 
-    (q [_  k  normalizer]
+    (#_{:clj-kondo/ignore [:protocol-method-arity-mismatch]}
+      q [_  k  normalizer]
       (/ k normalizer))
     (q [_  k  compression  _]
       (/ (* 2 k) compression))
 
-    (max_size [_ _ normalizer]
+    (#_{:clj-kondo/ignore [:protocol-method-arity-mismatch]}
+      max_size [_ _ normalizer]
       (/ 1.0 normalizer))
     (max_size [_ _ compression _n]
       (/ 2.0 compression))
@@ -112,7 +115,8 @@
       (let [q (limit q k1-q-limit-low k1-q-limit-high)]
         (/ (* compression (Math/asin (- (* 2.0 q) 1.0)))
            (* 2.0 Math/PI))))
-    (k [_ q normalizer]
+    (#_{:clj-kondo/ignore [:protocol-method-arity-mismatch]}
+      k [_ q normalizer]
       (let [q (limit q k1-q-limit-low k1-q-limit-high)]
         (* normalizer (Math/asin (- (* 2.0 q) 1.0)))))
 
@@ -123,7 +127,8 @@
                (* compression k1-q-limit-high))]
         (/ (+ 1.0 (Math/sin  (* k (/ (* 2.0 Math/PI) compression))) 1.0) 2.0)))
 
-    (q [_ k normalizer]
+    (#_{:clj-kondo/ignore [:protocol-method-arity-mismatch]}
+      q [_ k normalizer]
       (let [x (/ k normalizer)
             x (limit x k1-x-limit-low k1-x-limit-high)]
         (/ (+ (Math/sin x) 1.0) 2.0)))
@@ -134,7 +139,8 @@
         (* 2.0
            (Math/sin (/ Math/PI compression))
            (Math/sqrt (* q (- 1.0 q))))))
-    (max_size [_ q normalizer]
+    (#_{:clj-kondo/ignore [:protocol-method-arity-mismatch]}
+      max_size [_ q normalizer]
       (if (or (<= q 0.0) (>= q 1.0))
         0.0
         (* 2.0
@@ -160,7 +166,8 @@
         (let [q (limit q k1-q-limit-low k1-q-limit-high)]
           (/ (* compression (Math/log (/ q (- 1.0 q))))
              (zk2 compression n)))))
-    (k [_ q normalizer]
+    (#_{:clj-kondo/ignore [:protocol-method-arity-mismatch]}
+      k [_ q normalizer]
       (let [q (limit q k1-q-limit-low k1-q-limit-high)]
         (* normalizer (Math/log (/ q (- 1.0 q))))))
 
@@ -170,7 +177,8 @@
           1.0
           (/ w (+ 1.0 w)))))
 
-    (q [_ k normalizer]
+    (#_{:clj-kondo/ignore [:protocol-method-arity-mismatch]}
+      q [_ k normalizer]
       (let [w (Math/exp (/ k normalizer))]
         (if (infinite? w)
           1.0
@@ -179,7 +187,8 @@
     (max_size [_ q compression n]
       (/ (* (zk2 compression n) q (- 1.0 q)) compression))
 
-    (max_size [_ q normalizer]
+    (#_{:clj-kondo/ignore [:protocol-method-arity-mismatch]}
+      max_size [_ q normalizer]
       (/ (* q (- 1.0 q)) normalizer))
 
     (normalizer [_ compression n]

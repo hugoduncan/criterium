@@ -1367,14 +1367,14 @@
 ;; A working setup escape keeps the dependency chain in the loop, so depth 3
 ;; costs measurably more than depth 1; a folded (hoisted) chain is
 ;; depth-independent (ratio ~1.0).  Tolerant of machine/noise variation.
-(def ^:private depth-scaling-min-ratio 1.5)
+(def ^:private ^:const depth-scaling-min-ratio 1.5)
 
 ;; Minimum subject / control per-call ratio for the hoisting floor in
 ;; `opaque-behaviour-test`.  A working barrier makes subject ~= control (ratio
 ;; ~1.0); a hoisted subject still costs the empty-loop/consume cost (~0.3-0.4x
 ;; control), so this floor fails for a hoisting regression.  See the
 ;; `opaque-behaviour-test` comment for why 0.5, not 0.1, has teeth.
-(def ^:private hoisting-floor-ratio 0.5)
+(def ^:private ^:const hoisting-floor-ratio 0.5)
 
 (defn- assert-depth-scales
   "Folding-oracle assertion: the depth-3 subject `d3` must cost at least
@@ -1382,7 +1382,7 @@
   [d1 d3 ^long n]
   (let [s1 (best-ns-per-call d1 n)
         s3 (best-ns-per-call d3 n)]
-    (is (< (* (double depth-scaling-min-ratio) (double s1)) s3)
+    (is (< (* depth-scaling-min-ratio (double s1)) s3)
         (str "expected depth-3 >= " depth-scaling-min-ratio
              "x depth-1; got depth-1 " s1 " ns, depth-3 " s3 " ns"))))
 
@@ -1394,7 +1394,7 @@
   [subject control ^long n]
   (let [s (best-ns-per-call subject n)
         c (best-ns-per-call control n)]
-    (is (< (* (double hoisting-floor-ratio) (double c)) s)
+    (is (< (* hoisting-floor-ratio (double c)) s)
         (str "expected subject >= " hoisting-floor-ratio
              "x control; got subject " s " ns, control " c " ns"))))
 

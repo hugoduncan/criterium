@@ -131,7 +131,8 @@
        ^IODOReducible source]
       (.transduce this xform (prim-set-at) target source))
 
-    (^criterium.transducer.interfaces.ILongReducible range
+    (#_{:clj-kondo/ignore [:protocol-method-arity-mismatch]}
+      ^criterium.transducer.interfaces.ILongReducible range
       [_ ^long start ^long end]
       (LongRange. start end))
 

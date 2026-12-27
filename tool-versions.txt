@@ -1,0 +1,4 @@
+babashka 1.13.232
+clj-kondo 2026.04.15
+cljfmt 0.16.4
+lychee 0.24.2

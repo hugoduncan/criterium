@@ -75,7 +75,7 @@
      :unrolled-only     (summarize (agent/with-allocation-tracing (invoke-unrolled f args)))
      :tuple-only        (summarize (agent/with-allocation-tracing [(long 7) :v]))
      :timed-apply-nil   (summarize (agent/with-allocation-tracing
-                                     (let [s (jvm/timestamp) r (apply f args) e (jvm/timestamp)]
+                                     (let [_s (jvm/timestamp) _r (apply f args) _e (jvm/timestamp)]
                                        nil)))
      :timed-apply-tuple (summarize (agent/with-allocation-tracing
                                      (let [s (jvm/timestamp) r (apply f args) e (jvm/timestamp)]

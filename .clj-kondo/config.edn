@@ -1,5 +1,13 @@
-{:config-paths
- ["../bases/arg-gen/resources/clj-kondo.exports/org.hugoduncan/arg-gen/"
+{:auto-load-configs false
+ :config-paths
+ ["imports/babashka/fs"
+  "imports/cnuernber/dtype-next"
+  "imports/hiccup/hiccup"
+  "imports/http-kit/http-kit"
+  "imports/io.github.tonsky/clojure-plus"
+  "imports/metosin/malli"
+  "imports/potemkin/potemkin"
+  "../bases/arg-gen/resources/clj-kondo.exports/org.hugoduncan/arg-gen/"
   "../bases/criterium/resources/clj-kondo.exports/org.hugoduncan/criterium/"]
  :hooks
  {:analyze-call
@@ -26,5 +34,4 @@
  :linters {:unused-binding               {:exclude-defmulti-args true}
            :used-underscored-binding     {:level :warning}
            :unsorted-required-namespaces {:level :warning}
-           :redundant-primitive-coercion {:level :warning}}
- :output  {:exclude-files ["src/data_readers.clj"]}}
+           :redundant-primitive-coercion {:level :warning}}}

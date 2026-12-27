@@ -1,10 +1,35 @@
 # Working state
 
+## Flow model
+
+The [Systura flow model](../systura/flows/criterium/model.md) describes how `bench` derives its reports. This copy is authoritative. The copy in the experiments of the Systura repository is its origin, and is now out of date. The model was checked against the code at `32cde18`. The Systura CLI does not support flows yet; `compact.py` and `evaluate.py` in the Systura experiments give the check. Two findings are expected: `time-limit-notice` is used by no flow, and `adjust-intervals` is in no flow.
+
+The check of the model found these problems in the code. They are not corrected, and no task exists for them:
+
+- If the warmup inputs cost more than the measured inputs, the run exceeds `:limit-time-s` with no notice (16.7 s for a limit of 2 s).
+- The code calculates intervals that include autocorrelation, but no viewer shows them.
+- The collect plan `:without-jit-warmup` calls itself and overflows the stack.
+- The report does not state that a requested allocation trace or the mode check was not done.
+- An unknown `:viewer` fails only after all measurements.
+
 ## Current work
 
-PR [161](https://github.com/hugoduncan/criterium/pull/161): the lint fix passed all matrix jobs. Run `40346440735` then failed only the Ubuntu non-agent compiler-warning check. Reproduced locally and fixed boxed arithmetic in the new `mixed-array-result` helper with primitive scalar parameter hints. Full warning check now passes (284 namespaces); CI-pinned clj-kondo passes; focused suites pass (51 tests, 1878 assertions); full default suite passes (1103 tests, 13143 assertions). Remote confirmation is pending for this second fix.
+Task [005 — Adopt the shared project tooling setup](../munera/closed/005-adopt-project-tooling-setup/design.md) is closed at the user's request. All 14 slices are done, and the final reviews found no remaining actionable issues. Knowledge extraction completed in `bbbd117` and `9b0d3da`. No task is open.
 
-CI preflight must include `clojure -M:dev:test:check-warnings`, not only tests and lint. It runs only in the Ubuntu non-agent job. Local clj-kondo 2026.04.15 also reports two warnings in unchanged timing helpers that CI-pinned 2024.09.27 does not report.
+Work that remains after the closure of task 005:
+
+- **CI on the final code:** the last CI run of draft PR [162](https://github.com/hugoduncan/criterium/pull/162) passed on `81083f2`. `build.checks` and its tests changed after that, and the commits are not pushed. Push `wip`, which needs the authority of the user, and make sure that all jobs pass before the merge.
+- **Release workflow:** the changed `release.yml` has not run. The review of its diff is the only evidence.
+- **Hooks:** they are not installed in the real repository. The maintainer runs `bb install-hooks`, which affects all worktrees.
+- **Branch protection:** if `develop` names required checks, the maintainer must add "Lint, format and links". This was not examined.
+
+The call-tracing tests with the agent are intermittent in CI ("wrapper tree not found in call traces", `agent.clj:422`). `develop` has the same failure; run the failed job again.
+
+Design hazard to remember: a git hook must not start Babashka with `GIT_DIR` and `GIT_INDEX_FILE` set. If Babashka then gets a git dependency, the checkout replaces the index of the project.
+
+PR [161](https://github.com/hugoduncan/criterium/pull/161) is merged. It was squash-merged into `develop` as `df35c26` on 2026-10-26, with all CI checks passing, and released in `v0.5.253-ALPHA`. `develop` is the default branch; `master` stays at the 0.4.6 release (2020) and does not contain the 0.5 work.
+
+CI preflight must include the tests, the three check tasks (`bb code-lint`, `bb code-format check` and `bb link-lint`) and `clojure -M:dev:test:check-warnings`. CI runs `check-warnings` only in the Ubuntu non-agent job. CI installs the tool versions that `tool-versions.txt` states.
 
 Task [004 — Array argument hints and opaque reference reads](../munera/closed/004-array-argument-hints/design.md) is complete and closed at the user's request. All implementation and review follow-up steps are complete. Final implementation, test, documentation, and code-shape reviews found no remaining actionable issues.
 
@@ -12,7 +37,7 @@ Arrays now use exact JVM-name string hints and opaque reference cells. Tests cov
 
 Knowledge extraction completed in `2d2e834` and `02e5593`. The input-barrier knowledge now describes array reference transport; the type-capture memory records the mixed-input expression-factoring lesson. No knowledge update remains pending for task 004.
 
-No tests were rerun for closure. See the task's implementation notes for the acceptance evidence and review results. See [Munera plan](../munera/plan.md) for scheduled work.
+No tests were rerun for closure. See the task's implementation notes for the acceptance evidence and review results. See the [Munera board](../munera/board.md) for scheduled work.
 
 ## Relevant knowledge
 

@@ -1,5 +1,6 @@
 {:paths ["src" "resources"]
  :deps {babashka/fs {:mvn/version "0.5.27"}
+        babashka/process {:mvn/version "0.6.27"}
         com.taoensso/truss {:mvn/version "1.12.0"}
         io.github.clojure/tools.build {:git/tag "v0.10.11"
                                        :git/sha "c6c670a"}
