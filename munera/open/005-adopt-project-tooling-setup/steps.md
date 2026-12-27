@@ -228,7 +228,7 @@ that cannot process a file in its set fails and names the file.
 
 Needs: slice 10. Criterion 10 requires a CI run on the final revision.
 
-- [ ] 11.1 The run of step 9.10 was on `3ecab96`. Slice 10 then changed
+- [x] 11.1 The run of step 9.10 was on `3ecab96`. Slice 10 then changed
   `bb.edn`, `build/src/build/checks.clj` and `checks_test.clj`, and
   `origin/wip` does not have these changes. Push `wip` to PR 162, and examine
   the run of `tests.yml`. If there is no authority to push, record the obstacle
