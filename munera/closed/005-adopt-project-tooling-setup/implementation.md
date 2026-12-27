@@ -176,3 +176,4 @@
 - Fourth test review of 2026-12-26: no test review feedback.
 - Documentation review of 2026-12-26: no documentation review feedback.
 - Code shape review of 2026-12-26: no code shape review feedback.
+- Closure of 2026-12-26: closed at the user's request, with one criterion not fully met. The last CI run, 52028411637, was on `81083f2`. After it, `build/src/build/checks.clj` and three files in `build/test` changed, and those commits are not pushed. Thus criterion 10 has no CI run on the final revision. The necessary action is a push of `wip` to PR 162 and a run in which all jobs pass. No tests ran again for the closure.
