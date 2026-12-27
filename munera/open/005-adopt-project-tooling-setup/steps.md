@@ -249,3 +249,34 @@ Needs: nothing. This is a correction of a record; no code changes.
   sentence with the three check tasks as part of the preflight.
   Done when: `git grep 2024.09.27 -- mementum` finds nothing, and
   `bb link-lint` exits with 0.
+
+## Slice 13 — Test review follow-up
+
+Needs: nothing. These steps change tests only.
+
+- [ ] 13.1 The two test files start git with the environment of the test run. If
+  `GIT_DIR` is set, the tests write to that repository and not to the temporary
+  one. `git rebase --exec` sets it in a linked worktree, which this project uses.
+  Trial with `GIT_DIR` of a scratch repository: the tests added a commit
+  ("first") to its branch, added test files to its index, and changed its
+  `user.name`, `user.email` and `core.hooksPath`. Remove the variables that
+  `git rev-parse --local-env-vars` lists from each process that the tests start,
+  and from the git call of `build.checks` that a file-set test makes. If the
+  second part needs a change of `build.checks`, do not add an option that only
+  the tests use.
+  Done when: with `GIT_DIR` and `GIT_INDEX_FILE` of a scratch repository set,
+  the tests of both files pass, or stop before they write, and the commits,
+  index and configuration of that repository do not change.
+- [ ] 13.2 No test covers a staged file with the skip-worktree bit, as in a
+  sparse checkout. Git commits this file, so the staged tree must contain it
+  (R11). Trial: without `--ignore-skip-worktree-bits` in `run-staged.sh`, all
+  tests pass. Add a case to `staged-tree-test`.
+  Done when: the case passes, and fails without that option.
+- [ ] 13.3 `stated-version-test`, `output-version-test` and `sufficient-test`
+  call private functions of `build.checks`, and assert the internal map with
+  `:number` and `:suffix`. A different internal structure with the same
+  behaviour thus breaks them. Move their cases to `check-tool-test`, through
+  `check-tool!` and the existing `gate-failure` helper. `version-copies-test`
+  also calls `stated-version`; read the line in the test.
+  Done when: `checks_test.clj` calls no private var of `build.checks`, and the
+  comparison and tool-output cases of plan, "Verification", still have a test.
