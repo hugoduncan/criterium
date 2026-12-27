@@ -170,3 +170,4 @@
   - Trial with `GIT_DIR` and `GIT_INDEX_FILE` of a scratch repository: before the change, the tests changed its commits, index and configuration. Now both test files pass and it does not change.
   - Results: 1114 tests of the default suite with no failure (3 tests are now cases of `check-tool-test`), `check-warnings` finds none, and the three checks exit with 0.
   - No CI run has these changes: run 52028411637 was on `81083f2`. Criterion 10 needs a run on the final revision, thus a push of `wip` to PR 162. This pass has no authority to push.
+- Second test review of 2026-12-26: no test review feedback.
