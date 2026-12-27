@@ -109,7 +109,14 @@
           (write-file! repo "b.txt" "")
           (git! project "add" "b.txt")
           (git! project "rm" "--quiet" "--cached" "a.txt")
-          (is (= "b.txt\n" (:out (run-staged project {} "ls")))))))))
+          (is (= "b.txt\n" (:out (run-staged project {} "ls")))))))
+    (testing "has a file that a sparse checkout omits from the work tree"
+      (with-project
+        (fn [{:keys [repo] :as project}]
+          (git! project "update-index" "--skip-worktree" "a.txt")
+          (fs/delete (fs/path repo "a.txt"))
+          (is (= "first\n"
+                 (:out (run-staged project {} "cat" "a.txt")))))))))
 
 (deftest commit-test
   ;; Git gives the hook a different index for each form of the commit command.

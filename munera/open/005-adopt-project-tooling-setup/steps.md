@@ -267,7 +267,7 @@ Needs: nothing. These steps change tests only.
   Done when: with `GIT_DIR` and `GIT_INDEX_FILE` of a scratch repository set,
   the tests of both files pass, or stop before they write, and the commits,
   index and configuration of that repository do not change.
-- [ ] 13.2 No test covers a staged file with the skip-worktree bit, as in a
+- [x] 13.2 No test covers a staged file with the skip-worktree bit, as in a
   sparse checkout. Git commits this file, so the staged tree must contain it
   (R11). Trial: without `--ignore-skip-worktree-bits` in `run-staged.sh`, all
   tests pass. Add a case to `staged-tree-test`.
