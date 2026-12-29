@@ -5,6 +5,7 @@
    [criterium.analyse.digest-samples]
    [criterium.analyse.methods :as methods]
    [criterium.analyse.metrics-samples]
+   [criterium.analyse.provenance :as provenance]
    [criterium.collect-plan :as collect-plan]
    [criterium.metric :as metric]
    [criterium.stats.autocorrelation :as stats]
@@ -67,7 +68,10 @@
                          options)
                         (merge
                          {:source-id samples-id :metrics-defs metrics-defs}))]
-       (assoc data-map id transformed)))))
+       (provenance/assoc-metrics
+        data-map id transformed :transform-log options
+        {:samples [samples-id]}
+        {})))))
 
 (defn quantiles
   "Calculates statistical quantiles for quantitative sample measurements.
@@ -114,7 +118,13 @@
                             :source-id samples-id
                             :metrics-defs metrics-defs}
                            quantiles))]
-       (assoc data-map id quantiles-map)))))
+       (provenance/assoc-metrics
+        data-map id quantiles-map :quantiles analysis
+        {:samples [samples-id]}
+        {:quantiles (vec (sort (into (if (= :criterium/digest (:type metrics-samples))
+                                       #{0.25 0.5 0.75}
+                                       #{0.1 0.25 0.5 0.75 0.9})
+                                     (:quantiles analysis))))})))))
 
 (defn outliers
   "Detects statistical outliers in sample measurements using boxplot criteria.
@@ -157,7 +167,7 @@
     (get-in result [:outliers :elapsed-time]))
   ;; Returns {:thresholds [...] :outliers {...} :outlier-counts {...}}"
   ([] (outliers {}))
-  ([{:keys [id samples-id quantiles-id metric-ids outlier-method]}]
+  ([{:keys [id samples-id quantiles-id metric-ids outlier-method] :as options}]
    (fn [data-map]
      (let [id (or id :outliers)
            quantiles-id (or quantiles-id :quantiles)
@@ -184,7 +194,12 @@
                              :quantiles-id quantiles-id
                              :metrics-defs metrics-defs}
                             outliers))]
-         (assoc data-map id outliers-map))))))
+         (provenance/assoc-metrics
+          data-map id outliers-map :outliers options
+          {:samples [samples-id] :quantiles [quantiles-id]}
+          {:outlier-method (if (or (= :criterium/digest (:type metrics-samples))
+                                   (= :tukey outlier-method))
+                             :tukey :medcouple)}))))))
 
 (defn stats
   "Calculates comprehensive descriptive statistics for sample measurements.
@@ -242,7 +257,10 @@
                           :outliers-id outliers-id
                           :batch-size (:batch-size metrics-samples)}
                          stats))]
-         (assoc data-map id stats-map))))))
+         (provenance/assoc-metrics
+          data-map id stats-map :stats analysis
+          {:samples [samples-id] :outliers [outliers-id]}
+          {}))))))
 
 (defn event-stats
   "Calculates statistics for discrete events captured during sampling.
@@ -291,7 +309,10 @@
                        :source-id samples-id
                        :metrics-defs metrics-defs}
                       event-stats))]
-         (assoc data-map id es-map))))))
+         (provenance/assoc-metrics
+          data-map id es-map :event-stats analysis
+          {:samples [samples-id]}
+          {}))))))
 
 (defn histogram
   "Calculate a histogram for sample measurements.
@@ -356,7 +377,14 @@
                               :outliers-id outliers-id
                               :batch-size (:batch-size metrics-samples)}
                              histogram))]
-         (assoc data-map id histogram-map))))))
+         (provenance/assoc-metrics
+          data-map id histogram-map :histogram analysis
+          {:samples [samples-id] :quantiles [quantiles-id]
+           :outliers [outliers-id]}
+          (if (= :criterium/digest (:type metrics-samples))
+            {}
+            (cond-> {:method (or (:method analysis) :freedman-diaconis)}
+              (= :knuth (:method analysis)) (assoc :max-bins (or (:max-bins analysis) 50))))))))))
 
 (defn kde
   "Calculate kernel density estimation for sample measurements.
@@ -543,7 +571,7 @@
     (get-in result [:kde-stats :elapsed-time]))
   ;; Returns {:mean 100.0 :variance 16.0 ...}"
   ([] (kde-stats {}))
-  ([{:keys [id kde-id metric-ids]}]
+  ([{:keys [id kde-id metric-ids] :as options}]
    (let [id (or id :kde-stats)
          kde-id (or kde-id :kde)]
      (fn [data-map]
@@ -568,7 +596,10 @@
                               :outliers-id nil
                               :batch-size (:batch-size kde-map)}
                              stats))]
-             (assoc data-map id stats-map))))))))
+             (provenance/assoc-metrics
+              data-map id stats-map :kde-stats options
+              {:kde [kde-id]}
+              {}))))))))
 
 (defn- min-f
   ^double [f ^double q ^double r]
@@ -693,7 +724,7 @@
     (get-in result [:outlier-significance :elapsed-time]))
   ;; Returns {:significance 0.25 :effect :moderate}"
   ([] (outlier-significance {}))
-  ([{:keys [id outliers-id stats-id metric-ids] :as _analysis}]
+  ([{:keys [id outliers-id stats-id metric-ids] :as options}]
    (fn [data-map]
      (let [id (or id :outlier-significance)
            outliers-id (or outliers-id :outliers)
@@ -722,7 +753,10 @@
                       :metrics-defs metrics-defs
                       :outliers-id outliers-id
                       :source-id stats-id})]
-         (assoc data-map id os-map))))))
+         (provenance/assoc-metrics
+          data-map id os-map :outlier-significance options
+          {:stats [stats-id] :outliers [outliers-id]}
+          {}))))))
 
 ;;; Allocation Analysis
 
@@ -943,7 +977,15 @@
                                  :source-id samples-id
                                  :batch-size (:batch-size metrics-samples)}
                                 tail-result))]
-                 (assoc data-map id tail-map))
+                 (provenance/assoc-metrics
+                  data-map id tail-map :tail-analysis options
+                  {:samples [samples-id]}
+                  {:high-quantiles (or (:high-quantiles options) [0.99 0.999 0.9999])
+                   :by-metric (update-vals (:tail-analysis tail-map)
+                                           (fn [tail]
+                                             {:threshold (:threshold tail)
+                                              :threshold-quantile (:threshold-quantile tail)
+                                              :k-range (get-in tail [:hill :k-range])}))}))
                data-map))))))))
 
 (defn autocorrelation
@@ -979,7 +1021,7 @@
         result (analyze {:samples {...}})]
     (get-in result [:autocorrelation :elapsed-time :acf]))"
   ([] (autocorrelation {}))
-  ([{:keys [id samples-id outlier-id metric-ids] :as _options}]
+  ([{:keys [id samples-id outlier-id metric-ids] :as options}]
    (let [samples-id (or samples-id :samples)
          id (or id :autocorrelation)]
      (fn [data-map]
@@ -1005,7 +1047,10 @@
                                      :source-id samples-id
                                      :outlier-id outlier-id}
                                     autocorr-result))]
-                 (assoc data-map id autocorr-map))
+                 (provenance/assoc-metrics
+                  data-map id autocorr-map :autocorrelation options
+                  {:samples [samples-id] :outliers (when outlier-id [outlier-id])}
+                  {}))
                data-map))))))))
 
 (defn effective-sample-size-analysis
@@ -1038,7 +1083,7 @@
       result
       [:effective-sample-size :elapsed-time :ci-inflation-factor]))"
   ([] (effective-sample-size-analysis {}))
-  ([{:keys [id autocorrelation-id metric-ids] :as _options}]
+  ([{:keys [id autocorrelation-id metric-ids] :as options}]
    (let [autocorrelation-id (or autocorrelation-id :autocorrelation)
          id (or id :effective-sample-size)]
      (fn [data-map]
@@ -1070,7 +1115,10 @@
                            :effective-sample-size-data ess-results
                            :metrics-defs metrics-defs
                            :source-id autocorrelation-id})]
-             (assoc data-map id ess-map))))))))
+             (provenance/assoc-metrics
+              data-map id ess-map :effective-sample-size-analysis options
+              {:autocorrelation [autocorrelation-id]}
+              {}))))))))
 
 (defn autocorrelation-classification
   "Computes pattern detection and classification from autocorrelation results.
@@ -1103,7 +1151,7 @@
         result (analyze {:autocorrelation {...}})]
     (get-in result [:autocorrelation-classification :elapsed-time :pattern]))"
   ([] (autocorrelation-classification {}))
-  ([{:keys [id autocorrelation-id metric-ids] :as _options}]
+  ([{:keys [id autocorrelation-id metric-ids] :as options}]
    (let [autocorrelation-id (or autocorrelation-id :autocorrelation)
          id (or id :autocorrelation-classification)]
      (fn [data-map]
@@ -1136,7 +1184,10 @@
                              :classification-data class-results
                              :metrics-defs metrics-defs
                              :source-id autocorrelation-id})]
-             (assoc data-map id class-map))))))))
+             (provenance/assoc-metrics
+              data-map id class-map :autocorrelation-classification options
+              {:autocorrelation [autocorrelation-id]}
+              {}))))))))
 
 (def bootstrap-stats
   "Analysis function that adds bootstrap statistics to the result.
