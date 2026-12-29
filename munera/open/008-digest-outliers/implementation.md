@@ -8,3 +8,4 @@
 - Step 2b: `:compilation` in `digest_samples_test.clj` is an event metric. For a nested quantitative path, `digest-samples` selects the whole `:memory` group. Supply all three `:used` paths or narrow the fixture definitions.
 - Plan ambiguity review: no new actionable feedback.
 - Plan inconsistency review: no new actionable feedback.
+- Step 3b: [analyse/stats](../../../bases/criterium/src/criterium/analyse.clj) keeps `:outliers-id` even when the entry is absent. Check `[:provenance :inputs :outliers]` for the actual input ([assoc-result](../../../bases/criterium/src/criterium/analyse/provenance.clj)).
