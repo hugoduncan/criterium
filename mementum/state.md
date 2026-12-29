@@ -18,7 +18,9 @@ The check of the model found these problems in the code. They are not corrected,
 
 ## Current work
 
-Task [005 — Adopt the shared project tooling setup](../munera/closed/005-adopt-project-tooling-setup/design.md) is closed at the user's request. All 14 slices are done, and the final reviews found no remaining actionable issues. Knowledge extraction completed in `bbbd117` and `9b0d3da`. No task is open.
+Task [006 — Analysis provenance](../munera/open/006-analysis-provenance/steps.md) is in progress. See the checklist and implementation evidence.
+
+Task [005 — Adopt the shared project tooling setup](../munera/closed/005-adopt-project-tooling-setup/design.md) is closed at the user's request. All 14 slices are done, and the final reviews found no remaining actionable issues. Knowledge extraction completed in `bbbd117` and `9b0d3da`.
 
 Work that remains after the closure of task 005:
 
