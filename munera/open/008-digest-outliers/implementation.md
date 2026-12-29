@@ -16,3 +16,17 @@
 - Step 3a: The direct filter test supplies indices without thresholds to detect reclassification. It and the digest analysis tests passed (7 tests, 78 assertions).
 - Step 3b: Digest analysis passed (8 tests, 155 assertions). The compressed fixture also exercises both stats sources with a single custom outliers ID.
 - Step 4a: The test viewer prints a footer on flush. Two reports followed by one footer check ordering. Focused print and raw analysis run: 23 tests, 297 assertions passed.
+
+## Step 4b
+
+`clojure -M:kaocha:dev:test :all --reporter dots --focus criterium.schema.instrument-test/selected-batch-test`
+
+Fresh Kaocha process: 1 test, 17 assertions, 0 failures. Both `->stats-map`
+and `stats` passed `instrumented?`. For 32 sampled calls without batch or
+count metadata, `bench/analyze` gave elapsed `:n` and outlier `:num-samples`
+both 32. `bench/view` with `:print` and `:outlier-counts` returned the same
+map. Raw stats accepted batch 2 and raised `:malli.core/invalid-input` for
+absent, nil, 0, -1 and 1.5. Digest log transformation accepted 2 and rejected
+0, -1 and 1.5 by the same validation check.
+
+- EVIDENCE_OBLIGATION MET: Unbatched analysis and printing with raw batch controls. See [step 4b](#step-4b).

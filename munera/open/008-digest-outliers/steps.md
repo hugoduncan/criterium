@@ -34,7 +34,7 @@ Kaocha tests with the project hooks after each change.
 - [x] 4a. Correct local integer formatting. Check the real `bench/view`
   output, percentages, silence, later view, flush and return cases in plan §4.
   Run the raw analysis and print regressions.
-- [ ] 4b. Produce the [Kaocha evidence obligation](implementation.md) for
+- [x] 4b. Produce the [Kaocha evidence obligation](implementation.md) for
   unbatched sampled functions and invalid raw batch sizes (requirements
   §§3–4). Run the 1b case and controls together in a fresh process:
   `clojure -M:kaocha:dev:test :all --reporter dots --focus <namespace/test>`.

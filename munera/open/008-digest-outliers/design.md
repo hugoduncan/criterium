@@ -114,8 +114,7 @@ Do not catch unrelated output errors or retry partial output.
 - **§3:** With Kaocha hooks active, follow real `sampler/samples-map` data
   without batch or count metadata through both helpers and `bench/view`.
   Compare `W` with calls. Check the table including zero, negative and
-  non-integer controls. This [evidence](implementation.md) is due at
-  implementation.
+  non-integer controls. See the [Kaocha run](implementation.md#step-4b).
 - **§4:** Pass the analysis result to `bench/view` with `:outliers-id :bad`.
   Check unequal class counts, percentages, silence, a later view and flush.
   Preserve raw classification, filtering and text in `analyse_test.clj`

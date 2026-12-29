@@ -179,9 +179,16 @@
       (is (inst/instrumented? #'helpers/stats))
       (testing "unbatched sampled calls"
         (is (empty? (select-keys calls [:batch-size :num-samples])))
-        (let [entry (:derived (analyze :stats calls))]
+        (let [data (bench/analyze [[:stats {:samples-id :calls :id :derived}]
+                                   [:quantiles {:samples-id :calls}]
+                                   [:outliers {:samples-id :calls}]]
+                                  {:calls calls :samples (assoc raw :batch-size 0)})
+              entry (:derived data)]
           (is (nil? (:batch-size entry)))
-          (is (== 32 (get-in (helpers/stats entry) [:elapsed-time :n])))))
+          (is (== 32 (get-in (helpers/stats entry) [:elapsed-time :n])))
+          (is (== 32 (get-in data [:outliers :num-samples])))
+          (with-out-str
+            (is (identical? data (bench/view [:outlier-counts] :print data))))))
       (doseq [[step source invalid] [[:stats raw [:absent nil 0 -1 1.5]]
                                      [:transform-log calls [0 -1 1.5]]]]
         (testing (str step " checks the selected batch before analysis")
