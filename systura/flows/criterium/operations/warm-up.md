@@ -6,6 +6,10 @@ Revision: 1
 
 Let the JVM compile the code before measurement.
 
+## Entity
+
+CRIT-collection
+
 ## Consumes
 
 - measured-expression

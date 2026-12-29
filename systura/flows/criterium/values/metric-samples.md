@@ -1,6 +1,6 @@
 # metric-samples Metric samples
 
-Revision: 1
+Revision: 2
 
 ## Meaning
 
@@ -14,7 +14,7 @@ The measurements of each batch, in the order of collection.
 
 ## Type
 
-Collected metrics map
+CRIT-samples
 
 ## Cardinality
 

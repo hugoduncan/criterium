@@ -6,7 +6,7 @@ The [Systura entity model](../systura/entities/criterium/model.md) (`CRIT`) desc
 
 ## Flow model
 
-The [Systura flow model](../systura/flows/criterium/model.md) describes how `bench` derives its reports. This copy is authoritative. The copy in the experiments of the Systura repository is its origin, and is now out of date. The model was checked against the code at `32cde18`. The Systura CLI does not support flows yet; `compact.py` and `evaluate.py` in the Systura experiments give the check. Two findings are expected: `time-limit-notice` is used by no flow, and `adjust-intervals` is in no flow.
+The [Systura flow model](../systura/flows/criterium/model.md) describes how `bench` derives its reports. This copy is authoritative. The copy in the experiments of the Systura repository is its origin, and is now out of date. The model was checked against the code at `32cde18`. The flow model uses `CRIT` IDs for shared types and operations. Run `python3 .psi/skills/systura/scripts/systura.py flows check criterium` to check the flows. Check the `CRIT` IDs separately against the entity model. Two findings are expected: `time-limit-notice` is used by no flow, and `adjust-intervals` is in no flow.
 
 The check of the model found these problems in the code. They are not corrected, and no task exists for them:
 

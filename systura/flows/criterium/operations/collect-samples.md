@@ -6,6 +6,10 @@ Revision: 1
 
 Measure batches that are long enough for the clock.
 
+## Entity
+
+CRIT-collection
+
 ## Consumes
 
 - measured-expression

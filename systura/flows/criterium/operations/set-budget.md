@@ -6,6 +6,10 @@ Revision: 1
 
 Keep the benchmark in the time limit.
 
+## Entity
+
+CRIT-collection
+
 ## Consumes
 
 - measured-input-time

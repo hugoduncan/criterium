@@ -4,7 +4,12 @@ Revision: 1
 
 ## Purpose
 
-Refuse unknown options, metrics and collect plans, and get a full plan before anything runs.
+Resolve the benchmark plan before measurement. Reject unknown options, metrics
+and collection plans.
+
+## Entity
+
+CRIT-bench
 
 ## Consumes
 

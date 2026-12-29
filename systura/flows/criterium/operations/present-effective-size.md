@@ -6,6 +6,10 @@ Revision: 1
 
 Show the user how much the dependence between samples reduces the information.
 
+## Entity
+
+CRIT-views
+
 ## Consumes
 
 - effective-sample-size

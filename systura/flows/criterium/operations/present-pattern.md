@@ -6,6 +6,10 @@ Revision: 1
 
 Show the user the dependence between samples, unless all metrics passed.
 
+## Entity
+
+CRIT-views
+
 ## Consumes
 
 - sampling-pattern

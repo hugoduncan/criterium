@@ -6,6 +6,10 @@ Revision: 1
 
 Warn the user if the code has more than one typical time.
 
+## Entity
+
+CRIT-views
+
 ## Consumes
 
 - mode-check

@@ -6,6 +6,10 @@ Revision: 1
 
 Correct the intervals for samples that are not independent.
 
+## Entity
+
+CRIT-analysis
+
 ## Consumes
 
 - time-statistics

@@ -6,6 +6,10 @@ Revision: 1
 
 Estimate the time and its uncertainty.
 
+## Entity
+
+CRIT-analysis
+
 ## Consumes
 
 - metric-samples

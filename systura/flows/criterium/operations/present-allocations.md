@@ -6,6 +6,10 @@ Revision: 1
 
 Show the allocations to the user.
 
+## Entity
+
+CRIT-views
+
 ## Consumes
 
 - allocation-trace
