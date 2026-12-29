@@ -39,7 +39,7 @@ index map, thresholds and existing publication of `:num-samples`.
 In `analyse/digest_samples_test.clj` under `bases/criterium/test/criterium`,
 run quantiles, outliers and stats in order through `bench/analyze`:
 
-- Use the [10,000-call case](task-decisions.md) at batch 1. Require a
+- Use `compressed-outlier-counts-test` for the [10,000-call case](task-decisions.md) at batch 1. Require a
   flagged weight above one. Sum the original weights by class independently.
   At `3854e00a`, 14 indices weigh 105. Expect 9,895 retained for that
   weight, not a fixed layout or exact agreement with raw outliers.

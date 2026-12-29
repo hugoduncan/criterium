@@ -3,6 +3,7 @@
    [clojure.test :refer [deftest is testing]]
    [criterium.analyse :as analyse]
    [criterium.analyse.digest-samples]
+   [criterium.bench :as bench]
    [criterium.collect-plan :as collect-plan]
    [criterium.collector.metrics :as metrics]
    [criterium.test-utils :refer [approx=]]
@@ -288,3 +289,20 @@
         (is (approx= 5 (:max-val smap')))
         (is (approx= (/ 11.14316767 2) (:mean-plus-3sigma smap')))
         (is (approx= (/ 7.8568323274845016 2) (:mean-minus-3sigma smap')))))))
+
+(deftest compressed-outlier-counts-test
+  ;; Count observations, not centroid indices, after real compression.
+  (testing "bench/analyze counts classified weights in each Tukey class"
+    (let [values (into (vec (take 9900 (cycle (range 100 110))))
+                       (repeat 100 10000))
+          samples (digest-samples {[:elapsed-time] values} 1)
+          centroids (get-in samples [:metric->digest [:elapsed-time] :centroids])
+          result (bench/analyze [:quantiles :outliers :stats] {:samples samples})
+          {:keys [outliers outlier-counts]}
+          (get-in result [:outliers :outliers :elapsed-time])
+          weight #(-> centroids (nth %) :weight)]
+      (is (some #(> (weight %) 1) (keys outliers)))
+      (is (= #{:high-severe} (set (vals outliers))))
+      (is (= {:low-severe 0 :low-mild 0 :high-mild 0
+              :high-severe (long (transduce (map weight) + (keys outliers)))}
+             outlier-counts)))))

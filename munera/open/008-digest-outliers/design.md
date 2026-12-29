@@ -37,7 +37,7 @@ add the corresponding centroid's weight to its class as an observation
 count. Keep integer counts: Clojure map equality distinguishes `1` from
 `1.0`. Counting indices instead loses weight. In the
 [compressed example](task-decisions.md),
-14 indices represent 105 observations; 9,895 remain. Verify against actual
+14 indices represent 105 high-severe observations; 9,895 remain. Verify against actual
 weights, not a fixed layout or the raw count.
 
 Keep source links and [provenance](../006-analysis-provenance/task-decisions.md)

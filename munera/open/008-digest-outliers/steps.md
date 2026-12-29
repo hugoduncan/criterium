@@ -14,7 +14,7 @@ Kaocha tests with the project hooks after each change.
 
 ## 2. Count observations
 
-- [ ] 2a. Reproduce the compressed case through `bench/analyze`. Sum
+- [x] 2a. Reproduce the compressed case through `bench/analyze`. Sum
   classified weights in `digest-outliers` and compare all four integer counts
   with the original centroids.
 - [ ] 2b. Check independent paths, selection, unscaled `W`, source links,
