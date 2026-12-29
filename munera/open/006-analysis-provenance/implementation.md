@@ -9,3 +9,5 @@
 - Review: resolved both quantile lists and the per-fit replicate size. Replaced an invalid test fixture with data from the outlier step after Malli rejected it. The instrumented provenance suite passed (8 tests, 54 assertions). Domain source selection remains to check.
 
 - Review: domain extraction and comparison now include paths relative to each run, in domain order. Checked bootstrap, stats and one-shot sources in one domain. The domain and provenance suites passed (39 tests, 443 assertions).
+
+- Final verification: the README.ALPHA example repeated a live bootstrap result exactly. Kaocha :all passed (1123 tests, 13301 assertions). Code lint, formatting, link lint and check-warnings (287 namespaces) passed. Did not run slow or native-agent suites.

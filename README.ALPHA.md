@@ -151,6 +151,42 @@ The analysis is based on a set of analysis functions that read and write
 paths in a data map.  Each analysis reads and writes default paths in
 the map, but these can be explicitly specified.
 
+Each built-in analysis adds `:provenance` to its result. `:analysis` names
+the operation. `:inputs` maps each input role to a path in the data map
+before the step ran. For example, use `(get-in data (:samples inputs))`
+to get the samples. Absent optional inputs have no path. A skipped step
+leaves the map unchanged.
+
+`:requested` contains the options passed to the step. `:options` records
+the effective settings, including defaults. Check `:by-metric` for settings
+such as the bootstrap size after outlier removal. For domain extraction and
+comparison, `:by-run` lists source paths relative to each run's `:data`, in
+input order.
+
+To repeat a bootstrap calculation, use the requested options and the
+recorded seed. The effective quantile lists already include the defaults.
+Do not supply them again.
+
+```clojure
+(require '[criterium.bench :as bench]
+         '[criterium.analyse :as analyse])
+
+(bench/bench (reduce + (range 100)) :limit-time-s 0.3)
+(let [data (:data (bench/last-bench))
+      entry (:bootstrap-stats data)
+      {:keys [inputs requested options]} (:provenance entry)
+      replay (analyse/bootstrap-stats (assoc requested :seed (:seed options)))]
+  (prn inputs options)
+  (= (:bootstrap entry) (get-in (replay data) [:bootstrap-stats :bootstrap])))
+```
+
+Bootstrap, KDE, modes and distribution fits accept an integer `:seed`.
+If you omit it, each invocation generates one. Replay requires the same
+inputs, metric order and implementation. Use distinct output IDs to keep
+the inputs available. If a step replaces an entry, `:previous` keeps its
+provenance, not the old data. Custom analysis functions must record their
+own provenance.
+
 #### View
 
 Viewing is based on a set of viewing function that read paths from
