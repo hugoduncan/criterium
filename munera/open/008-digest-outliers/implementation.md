@@ -1,3 +1,4 @@
 - EVIDENCE_OBLIGATION (due: implementation): Record the Kaocha run that takes unbatched sampled-function data through `bench/analyze` and `bench/view` with both stats helpers instrumented. Include negative controls for invalid raw batch sizes. A batched fixture alone cannot show that this path works. Source: project-decisions.md, Validation at the source; requirements.md, sections 3 and 4.
 - No architectural review feedback.
 - Instrumentation: `sampled_fn.clj` sets `:source-id` to nil. The full `digest-samples-map` schema requires a keyword. Check batch size at `metric->digest` without imposing that schema.
+- No ambiguity review feedback.
