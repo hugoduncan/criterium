@@ -468,15 +468,15 @@
     (when (pos? sum)
       (util/report "%s Found %d outliers in %d samples (%.3g %%)%s\n"
                    (format-sublabel (:label metric-config))
-                   sum
-                   num-samples
+                   (long sum)
+                   (long num-samples)
                    (* 100.0 (/ sum num-samples))
                    (if method (str " [" (format-outlier-method method) "]") ""))
       (doseq [[c v] (->> outlier-counts
                          (filterv #(pos? (val %))))]
         (util/report
          "                                     %12s\t %d (%2.4f %%)\n"
-         (name c) v (* 100.0 (/ v num-samples))))
+         (name c) (long v) (* 100.0 (/ v num-samples))))
       (when (and show-medcouple? mc)
         (let [classification (skewness-classification mc)]
           (util/report "%s medcouple %.4f (%s)\n"

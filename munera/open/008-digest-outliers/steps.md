@@ -31,7 +31,7 @@ Kaocha tests with the project hooks after each change.
 
 ## 4. Report and verify
 
-- [ ] 4a. Correct local integer formatting. Check the real `bench/view`
+- [x] 4a. Correct local integer formatting. Check the real `bench/view`
   output, percentages, silence, later view, flush and return cases in plan §4.
   Run the raw analysis and print regressions.
 - [ ] 4b. Produce the [Kaocha evidence obligation](implementation.md) for

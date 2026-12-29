@@ -86,7 +86,7 @@ In `viewer/print/core.clj`, format whole doubles locally in
 `print-outlier-count`, including `W`, totals and class counts. Use original
 numbers for percentages. Leave `report`, dispatch and error handling alone.
 
-In `viewer/print/core_test.clj`, pass actual results from 2–3 to `bench/view`
+In `viewer/print/core_test.clj`, use `digest-outlier-report-test` to pass results from 2–3 to `bench/view`
 with `:print`, default and custom `:outliers-id :bad`. Check label, Tukey,
 integer total and denominator, and each positive class. Assert that the
 input `:num-samples` is a double. Also exercise whole double class counts

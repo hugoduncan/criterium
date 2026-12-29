@@ -97,7 +97,7 @@ The `:print` `:outlier-counts` view uses its `:outliers-id` option (default
 `:outliers`) to read the shared result. Sum the four counts per metric. For
 a positive sum, print the label, total, original `W` and method, then only
 positive classes. Otherwise print nothing. Format whole double counts,
-including `W`, as integers locally. Keep raw integers and optional
+including `W`, as longs at the three `%d` arguments. Keep raw integers and optional
 medcouple detail unchanged. Use the original numbers for `100 × count / W`
 (`%.3g` total, `%2.4f` per class).
 

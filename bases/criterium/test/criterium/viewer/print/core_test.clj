@@ -3,6 +3,8 @@
    [clojure.string :as str]
    [clojure.test :refer [deftest is testing]]
    [criterium.analyse :as analyse]
+   [criterium.analyse.digest-samples-test :refer [digest-samples]]
+   [criterium.bench :as bench]
    [criterium.analyse.metrics-samples :as metrics-samples]
    [criterium.array :as arr]
    [criterium.collect-plan :as collect-plan]
@@ -832,3 +834,41 @@
         ;; Should render (transforms divide by batch-size)
         (is (string? output))
         (is (pos? (count output)))))))
+
+(defmethod view/outlier-counts* ::report
+  [_ options data]
+  (print-core/print-outlier-counts options data))
+
+(defmethod view/flush-viewer ::report
+  [_]
+  (println "End")
+  :done)
+
+(deftest digest-outlier-report-test
+  ;; Repeat the report to check that both views precede the single footer.
+  (let [values (concat [-5 -4 -2 -2 -2 -1] (repeat 24 2) (repeat 24 4)
+                       [7 8 8 8 8 10 11 11 11 11])
+        data (bench/analyze [:quantiles [:outliers {:id :bad}]]
+                            {:samples (digest-samples {[:elapsed-time] values} 1)})
+        spec [:outlier-counts {:outliers-id :bad}]
+        text (with-out-str (is (identical? data (bench/view [spec] :print data))))]
+    (is (double? (get-in data [:bad :num-samples])))
+    (is (str/includes? text "Elapsed Time"))
+    (is (str/includes? text "Found 14 outliers in 64 samples (21.9 %) [Tukey boxplot]"))
+    (doseq [row ["low-severe 2 (3.1250 %)" "low-mild 3 (4.6875 %)"
+                 "high-mild 4 (6.2500 %)" "high-severe 5 (7.8125 %)"]]
+      (is (str/includes? (str/replace text #"\s+" " ") row)))
+    (is (= (str text text "End\n")
+           (with-out-str (is (= :done (bench/view [spec spec] ::report data)))))))
+  (testing "no flags"
+    (let [samples (digest-samples {[:elapsed-time] (conj (vec (repeat 20 2)) 8)} 1)
+          data (bench/analyze [:quantiles :outliers] {:samples samples})]
+      (is (= "" (with-out-str (bench/view [:outlier-counts] :print data))))))
+  (testing "whole double counts and omitted zero rows"
+    (let [text (with-out-str
+                 (print-core/print-outlier-count
+                  {:label "Time"} 10.0
+                  {:outlier-counts {:low-mild 0.0 :high-mild 2.0}} false))]
+      (is (str/includes? text "Found 2 outliers in 10 samples"))
+      (is (str/includes? text "2 (20.0000 %)"))
+      (is (not (str/includes? text "low-mild"))))))

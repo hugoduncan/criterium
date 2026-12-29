@@ -15,3 +15,4 @@
 - Step 2b: Missing inputs trigger `AssertionError` from `have`. For 3b, expect 20 elapsed and 21 heap observations retained. Digest analysis passed (6 tests, 73 assertions).
 - Step 3a: The direct filter test supplies indices without thresholds to detect reclassification. It and the digest analysis tests passed (7 tests, 78 assertions).
 - Step 3b: Digest analysis passed (8 tests, 155 assertions). The compressed fixture also exercises both stats sources with a single custom outliers ID.
+- Step 4a: The test viewer prints a footer on flush. Two reports followed by one footer check ordering. Focused print and raw analysis run: 23 tests, 297 assertions passed.
