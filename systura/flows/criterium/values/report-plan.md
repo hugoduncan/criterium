@@ -4,7 +4,8 @@ Revision: 1
 
 ## Meaning
 
-The analyses, the views and the viewer to use.
+The part of the benchmark plan (`CRIT-bench-plan`) that specifies the analysis
+pipeline, the view pipeline and the viewer.
 
 ## Known facts
 

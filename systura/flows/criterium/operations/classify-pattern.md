@@ -6,6 +6,10 @@ Revision: 1
 
 Find patterns in time that make the estimates unreliable.
 
+## Entity
+
+CRIT-analysis
+
 ## Consumes
 
 - metric-samples

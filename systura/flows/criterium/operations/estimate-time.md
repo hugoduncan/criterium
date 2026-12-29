@@ -6,6 +6,10 @@ Revision: 1
 
 Get a first time, to select the batch size and the budget.
 
+## Entity
+
+CRIT-collection
+
 ## Consumes
 
 - measured-expression

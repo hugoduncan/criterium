@@ -1,6 +1,6 @@
 # allocation-trace Allocation trace
 
-Revision: 1
+Revision: 2
 
 ## Meaning
 
@@ -13,7 +13,7 @@ The allocations of one more evaluation, after sampling.
 
 ## Type
 
-Allocation trace map
+CRIT-allocation-trace
 
 ## Cardinality
 

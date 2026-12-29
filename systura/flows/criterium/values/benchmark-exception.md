@@ -9,7 +9,7 @@ The exception that stopped the benchmark.
 ## Known facts
 
 - There is no complete report. A part of it can be printed.
-- The stored benchmark is still the previous one
+- The last benchmark result has not changed
 
 ## Type
 

@@ -6,6 +6,10 @@ Revision: 1
 
 Find if the code has more than one typical time.
 
+## Entity
+
+CRIT-analysis
+
 ## Consumes
 
 - metric-samples

@@ -4,7 +4,7 @@ Revision: 1
 
 ## Meaning
 
-The fact that the native agent was not attached, thus nothing was traced.
+The fact that the native tracing agent was not attached, thus nothing was traced.
 
 ## Known facts
 

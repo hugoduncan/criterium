@@ -1,6 +1,6 @@
-# measured-expression Measured expression
+# measured-expression Measured
 
-Revision: 1
+Revision: 2
 
 ## Meaning
 
@@ -13,7 +13,7 @@ The code to measure, with a source of inputs for measurement and for warmup.
 
 ## Type
 
-Measured
+CRIT-measured
 
 ## Cardinality
 

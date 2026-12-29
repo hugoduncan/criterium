@@ -1,18 +1,18 @@
-# stored-benchmark Stored benchmark
+# stored-benchmark Last benchmark result
 
-Revision: 1
+Revision: 2
 
 ## Meaning
 
-The fact that `last-bench` gives this benchmark.
+The benchmark plan and data map that `last-bench` returns after this run.
 
 ## Known facts
 
-- It replaced the previous benchmark
+- It replaced the previous result
 
 ## Type
 
-Map
+CRIT-last-bench
 
 ## Cardinality
 

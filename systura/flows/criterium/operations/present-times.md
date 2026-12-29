@@ -6,6 +6,10 @@ Revision: 1
 
 Show the estimates to the user.
 
+## Entity
+
+CRIT-views
+
 ## Consumes
 
 - time-statistics

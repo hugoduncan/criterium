@@ -6,6 +6,10 @@ Revision: 1
 
 Find samples that other work on the computer probably disturbed.
 
+## Entity
+
+CRIT-analysis
+
 ## Consumes
 
 - metric-samples

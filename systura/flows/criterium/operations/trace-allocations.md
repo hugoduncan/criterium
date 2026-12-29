@@ -1,10 +1,14 @@
 # trace-allocations Trace allocations
 
-Revision: 1
+Revision: 2
 
 ## Purpose
 
 Find what the code allocates, without an effect on the samples.
+
+## Entity
+
+CRIT-benchmark
 
 ## Consumes
 
@@ -14,8 +18,8 @@ Find what the code allocates, without an effect on the samples.
 
 ## Effects
 
-- reads: native agent
-- writes: native agent
+- reads: native tracing agent
+- writes: native tracing agent
 
 ## Outcomes
 

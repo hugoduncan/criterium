@@ -1,10 +1,14 @@
 # store-benchmark Store benchmark
 
-Revision: 1
+Revision: 2
 
 ## Purpose
 
 Let the user examine all data later.
+
+## Entity
+
+CRIT-benchmark
 
 ## Consumes
 
@@ -13,7 +17,7 @@ Let the user examine all data later.
 
 ## Effects
 
-- writes: last benchmark
+- writes: last benchmark result
 
 ## Outcomes
 

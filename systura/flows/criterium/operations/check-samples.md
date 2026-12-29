@@ -6,6 +6,10 @@ Revision: 1
 
 Find if the samples can show how they depend on each other.
 
+## Entity
+
+CRIT-analysis
+
 ## Consumes
 
 - metric-samples

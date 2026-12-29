@@ -6,6 +6,10 @@ Revision: 1
 
 Find how much information the samples contain.
 
+## Entity
+
+CRIT-analysis
+
 ## Consumes
 
 - metric-samples
