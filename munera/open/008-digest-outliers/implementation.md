@@ -14,3 +14,4 @@
 - Step 2a: `compressed-outlier-counts-test` reproduced 14 instead of 105 before the fix. All flags are `:high-severe`. The digest analysis namespace passed (5 tests, 61 assertions).
 - Step 2b: Missing inputs trigger `AssertionError` from `have`. For 3b, expect 20 elapsed and 21 heap observations retained. Digest analysis passed (6 tests, 73 assertions).
 - Step 3a: The direct filter test supplies indices without thresholds to detect reclassification. It and the digest analysis tests passed (7 tests, 78 assertions).
+- Step 3b: Digest analysis passed (8 tests, 155 assertions). The compressed fixture also exercises both stats sources with a single custom outliers ID.

@@ -66,6 +66,7 @@ of the observations or second index set.
 Use existing digest statistics on this population: weighted mean, sample
 variance with divisor `:n - 1`, sigma and mean ± three sigma. For positive
 times, `transform-log` changes means but preserves order and weights.
+The log entry need not carry `:num-samples`.
 Reuse `:bad` for both scales. Log stats use the retained log means and name
 the log samples as source. Record the outliers input only when the entry
 exists, even if it lacks a particular path. Indices do not identify centroids

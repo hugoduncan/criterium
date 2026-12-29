@@ -24,7 +24,7 @@ Kaocha tests with the project hooks after each change.
 
 - [x] 3a. Replace fence filtering in the stats component. Verify the retained
   records, digest fields, boundary ties and no-flag identity in plan §3.
-- [ ] 3b. Reconcile counts with `W - :n` and all statistics for the
+- [x] 3b. Reconcile counts with `W - :n` and all statistics for the
   compressed, two-path, fence and equal-quartile cases. Check missing inputs
   to optional filtering and reuse of `:bad` for log stats, including
   provenance.

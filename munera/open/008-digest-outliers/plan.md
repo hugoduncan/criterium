@@ -66,7 +66,7 @@ extreme means, compression settings and empty buffers. For stats, calculate
 weighted mean and squared deviations independently from the complement.
 Check `:n`, extrema, sample variance (divide by `:n - 1`), sigma and both
 three-sigma bounds. Use tolerances for floating results, exact weights for
-`sum(counts) = W - :n`.
+`sum(counts) = W - :n`. Sum input centroid weights for `W` on each scale.
 
 - Fence fixture checked with `bench/analyze` at `3854e00a`: take
   `[-5 -4 -2 -2 -2 -1]`, 24 twos, 24 fours and `[7 8 8 8 8 10 11 11 11 11]`.

@@ -290,6 +290,27 @@
         (is (approx= (/ 11.14316767 2) (:mean-plus-3sigma smap')))
         (is (approx= (/ 7.8568323274845016 2) (:mean-minus-3sigma smap')))))))
 
+(defn- check-retained-stats
+  [samples bad stats path]
+  (let [cs (get-in samples [:metric->digest path :centroids])
+        {:keys [outliers outlier-counts]} (get-in (:outliers bad) path)
+        kept (keep-indexed #(when-not (contains? outliers %1) %2) cs)
+        n (reduce + (map :weight kept))
+        weighted (fn [f] (reduce + (map #(* (:weight %) (f (:mean %))) kept)))
+        mean (/ (weighted identity) n)
+        variance (/ (weighted #(let [d (- % mean)] (* d d))) (dec n))
+        sigma (Math/sqrt variance)
+        actual (get-in (util/stats stats) path)]
+    (is (== n (:n actual)))
+    (is (== (reduce + (vals outlier-counts))
+            (- (reduce + (map :weight cs)) (:n actual))))
+    (doseq [[k expected] {:mean mean :variance variance :sigma sigma
+                          :min-val (:mean (first kept))
+                          :max-val (:mean (last kept))
+                          :mean-plus-3sigma (+ mean (* 3 sigma))
+                          :mean-minus-3sigma (- mean (* 3 sigma))}]
+      (is (approx= expected (get actual k)) (str path " " k)))))
+
 (deftest compressed-outlier-counts-test
   ;; Count observations, not centroid indices, after real compression.
   (testing "bench/analyze counts classified weights in each Tukey class"
@@ -297,10 +318,21 @@
                        (repeat 100 10000))
           samples (digest-samples {[:elapsed-time] values} 1)
           centroids (get-in samples [:metric->digest [:elapsed-time] :centroids])
-          result (bench/analyze [:quantiles :outliers :stats] {:samples samples})
+          result (bench/analyze
+                  [:quantiles [:outliers {:id :bad}]
+                   [:stats {:outliers-id :bad}]
+                   :transform-log
+                   [:stats {:id :logs :samples-id :log-samples
+                            :outliers-id :bad}]]
+                  {:samples samples})
           {:keys [outliers outlier-counts]}
-          (get-in result [:outliers :outliers :elapsed-time])
+          (get-in result [:bad :outliers :elapsed-time])
           weight #(-> centroids (nth %) :weight)]
+      (doseq [[source id] [[:samples :stats] [:log-samples :logs]]]
+        (is (= source (get-in result [id :source-id])))
+        (is (= [:bad] (get-in result [id :provenance :inputs :outliers])))
+        (check-retained-stats (result source) (:bad result) (result id)
+                              [:elapsed-time]))
       (is (some #(> (weight %) 1) (keys outliers)))
       (is (= #{:high-severe} (set (vals outliers))))
       (is (= {:low-severe 0 :low-mild 0 :high-mild 0
@@ -318,7 +350,7 @@
         opts {:id :bad :samples-id :calls :quantiles-id :q
               :metric-ids ids :outlier-method :medcouple}
         step [:outliers opts]
-        {:keys [q bad]} (bench/analyze
+        {:keys [q bad stats]} (bench/analyze
                          [[:quantiles {:id :q :samples-id :calls}]
                           step
                           [:stats {:samples-id :calls :outliers-id :bad
@@ -328,6 +360,8 @@
         elapsed (get-in bad [:outliers :elapsed-time])
         heap (get-in bad [:outliers :memory :heap :used])]
     (testing "bench/analyze counts selected observations before batch scaling"
+      (doseq [path [[:elapsed-time] [:memory :heap :used]]]
+        (check-retained-stats calls bad stats path))
       (is (= ids (set (keys (:outliers bad)))))
       (is (== 22 (:num-samples bad)))
       (is (= {:low-severe 0 :low-mild 0 :high-mild 0 :high-severe 2}
@@ -346,3 +380,34 @@
       (is (thrown? AssertionError (bench/analyze [step] {:q q})))
       (is (thrown? AssertionError
                    (bench/analyze [step] {:calls calls}))))))
+
+(deftest digest-fence-stats-test
+  ;; Inner ties stay in the population. Outer ties count as severe.
+  (let [values (concat [-5 -4 -2 -2 -2 -1] (repeat 24 2) (repeat 24 4)
+                       [7 8 8 8 8 10 11 11 11 11])
+        samples (digest-samples {[:elapsed-time] values} 1)
+        {:keys [outliers stats]} (bench/analyze [:quantiles :outliers :stats]
+                                                {:samples samples})]
+    (testing "fence classifications and retained population"
+      (is (= {:low-severe 2 :low-mild 3 :high-mild 4 :high-severe 5}
+             (get-in outliers [:outliers :elapsed-time :outlier-counts])))
+      (is (== 50 (get-in stats [:stats :elapsed-time :n])))
+      (check-retained-stats samples outliers stats [:elapsed-time]))
+    (testing "optional filtering records only supplied inputs"
+      (doseq [bad [nil (assoc outliers :outliers {})]]
+        (let [data (cond-> {:samples samples} bad (assoc :outliers bad))
+              full (:stats (bench/analyze [:stats] data))]
+          (is (= (when bad [:outliers])
+                 (get-in full [:provenance :inputs :outliers])))
+          (check-retained-stats samples bad full [:elapsed-time]))))))
+
+(deftest equal-quartile-stats-test
+  (testing "zero IQR leaves the isolated eight in the population"
+    (let [samples (digest-samples {[:elapsed-time] (cons 8 (repeat 20 2))} 1)
+          {:keys [outliers stats]} (bench/analyze [:quantiles :outliers :stats]
+                                                  {:samples samples})
+          path (get-in outliers [:outliers :elapsed-time])]
+      (is (nil? (:outliers path)))
+      (is (= {:low-severe 0 :low-mild 0 :high-mild 0 :high-severe 0}
+             (:outlier-counts path)))
+      (check-retained-stats samples outliers stats [:elapsed-time]))))
