@@ -10,3 +10,4 @@
 - Plan inconsistency review: no new actionable feedback.
 - Step 3b: [analyse/stats](../../../bases/criterium/src/criterium/analyse.clj) keeps `:outliers-id` even when the entry is absent. Check `[:provenance :inputs :outliers]` for the actual input ([assoc-result](../../../bases/criterium/src/criterium/analyse/provenance.clj)).
 - Step 1a: `valid-collected-metrics-map` is not a samples entry. Use the metrics samples fixture with the collected samples type. Both schema namespaces passed (44 tests, 252 assertions).
+- Step 1b: `criterium.schema.instrument-test/selected-batch-test` passed (15 assertions). Its 32 calls give elapsed-time `:n` 32 without filtering. For 4b compare calls with `:num-samples`, not filtered `:n`.

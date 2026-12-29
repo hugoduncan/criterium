@@ -76,7 +76,8 @@ in unrelated or recompressed distributions.
 Apply the [validation policy](../../../design/validation.md) through the
 existing development instrumentation. Check the selected entry at the
 sample accessor, not every entry in the data map. These accessors see the
-source even with custom IDs and before a transform can drop batch metadata.
+source before a transform can drop batch metadata. When `:calls` is selected,
+an invalid batch on the unused `:samples` entry must not prevent analysis.
 
 | Instrumented boundary | `:batch-size` |
 | --- | --- |

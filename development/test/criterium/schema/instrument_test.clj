@@ -5,6 +5,9 @@
   (:require
    [clojure.test :refer [deftest is testing]]
    [criterium.bench :as bench]
+   [criterium.collector-configs :as configs]
+   [criterium.sampled-fn :as sampled-fn]
+   [criterium.sampler :as sampler]
    [criterium.schema.instrument :as inst]
    [criterium.schema-test :as fixtures]
    [criterium.util.helpers :as helpers]))
@@ -152,5 +155,44 @@
               (is (thrown-with-msg? clojure.lang.ExceptionInfo
                                     #":malli.core/invalid-input"
                                     (accessor input)))))))
+      (finally
+        (when-not active? (inst/unstrument!))))))
+
+(defn- sampled-calls
+  [n]
+  (let [sample (sampled-fn/sample-fn #(System/nanoTime)
+                                     configs/default-collector-config)]
+    (dotimes [_ n] (sample))
+    (sampler/samples-map sample)))
+
+(deftest selected-batch-test
+  ;; Invalid default samples must not affect a custom source.
+  (let [active? (inst/instrumented? #'helpers/stats)
+        calls (sampled-calls 32)
+        raw fixtures/valid-metrics-samples-map
+        analyze (fn [step entry]
+                  (bench/analyze [[step {:samples-id :calls :id :derived}]]
+                                 {:calls entry :samples (assoc raw :batch-size 0)}))]
+    (when-not active? (inst/instrument!))
+    (try
+      (is (inst/instrumented? #'helpers/->stats-map))
+      (is (inst/instrumented? #'helpers/stats))
+      (testing "unbatched sampled calls"
+        (is (empty? (select-keys calls [:batch-size :num-samples])))
+        (let [entry (:derived (analyze :stats calls))]
+          (is (nil? (:batch-size entry)))
+          (is (== 32 (get-in (helpers/stats entry) [:elapsed-time :n])))))
+      (doseq [[step source invalid] [[:stats raw [:absent nil 0 -1 1.5]]
+                                     [:transform-log calls [0 -1 1.5]]]]
+        (testing (str step " checks the selected batch before analysis")
+          (is (:derived (analyze step (assoc source :batch-size 2))))
+          (doseq [batch invalid]
+            (let [entry (if (= :absent batch)
+                          (dissoc source :batch-size)
+                          (assoc source :batch-size batch))]
+              (is (thrown-with-msg? clojure.lang.ExceptionInfo
+                                    #":malli.core/invalid-input"
+                                    (analyze step entry))
+                  (str "batch " batch))))))
       (finally
         (when-not active? (inst/unstrument!))))))

@@ -8,7 +8,7 @@ Kaocha tests with the project hooks after each change.
 - [x] 1a. Apply the batch checks at the raw and digest accessors and both
   stats helpers in development instrumentation. Check the full matrix in plan
   §1.
-- [ ] 1b. Exercise both sources through `bench/analyze` with custom IDs. Check
+- [x] 1b. Exercise both sources through `bench/analyze` with custom IDs. Check
   validation before transformation and read stats from real unbatched calls
   without adding metadata.
 

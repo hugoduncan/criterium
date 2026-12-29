@@ -27,7 +27,7 @@ cover the following cases in `batch-validation-test`. Vary just the batch field 
 Check validation exceptions, not arbitrary failures. Use `bench/analyze`
 with custom IDs for both sources, including a transform that would drop
 an invalid digest batch. Check that an unused entry does not decide the
-result. Use a real `sampled-fn/sample-fn` for the unbatched case in 4b.
+result. Extend `selected-batch-test` for the view check in 4b.
 
 ## 2. Count classified observations
 
