@@ -64,8 +64,12 @@ invented batch metadata.
 nonempty `sampler/samples-map` data without `:batch-size` or `:num-samples`.
 Check that `->stats-map` accepts the derived entry and `stats` can read it,
 including with custom IDs. Check `W` against the number of sampled calls.
-Accept valid batched results. Reject zero batch size and raw stats
-without a positive integer batch size. Do not bypass validation.
+Accept a positive integer batch size for either source.
+
+Through the instrumented analysis path, reject raw samples with a missing
+or nil batch size. For either source, reject zero, negative and non-integer
+batch sizes. Both stats helpers must accept an absent or nil batch size on
+a standalone result and reject any non-nil value that is not a positive integer.
 
 ## 4. Print the same estimate
 

@@ -1,7 +1,6 @@
 # Existing project commitments
 
-No new project rule. The user authorised the corrections in [scope](scope.md),
-not a change to the shared mechanisms below.
+The corrections in [scope](scope.md) rely on the following contracts.
 
 - [CRIT-sampled-function](../../../systura/entities/criterium/entities/CRIT-sampled-function.md)
   supplies a compressed distribution per metric through `samples-map`.
@@ -37,10 +36,11 @@ not a change to the shared mechanisms below.
 
 ## Validation at the source
 
-The instrumented `->stats-map` and `stats` helpers use `stats-map` in
-`development/src/criterium/schema.clj`. It requires a positive batch size,
-but `analyse/stats` passes nil for an unbatched digest. This can stop the
-sampled-function path before printing. Account for that valid digest case
-at the validation boundary, not by inventing batch metadata, relaxing raw
-validation or disabling instrumentation. `schema_test.clj` rejects zero;
-`tests.edn` enables the helpers through the Kaocha hooks.
+The [validation policy](../../../design/validation.md) permits the existing
+Malli instrumentation in development and tests. Keep the Kaocha hooks active.
+
+Raw samples require a positive integer batch size. Check that requirement
+where the sample type is known. A digest can be unbatched. Both sources
+produce `:criterium/stats`, so a standalone stats entry cannot establish
+which source supplied it. Check any non-nil batch size there without adding
+source tags, consulting provenance or inventing a batch size.
