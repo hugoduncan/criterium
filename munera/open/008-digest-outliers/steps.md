@@ -17,7 +17,7 @@ Kaocha tests with the project hooks after each change.
 - [x] 2a. Reproduce the compressed case through `bench/analyze`. Sum
   classified weights in `digest-outliers` and compare all four integer counts
   with the original centroids.
-- [ ] 2b. Check independent paths, selection, unscaled `W`, source links,
+- [x] 2b. Check independent paths, selection, unscaled `W`, source links,
   requested and effective options, and missing-input failures as in plan §2.
 
 ## 3. Filter by index

@@ -12,3 +12,4 @@
 - Step 1a: `valid-collected-metrics-map` is not a samples entry. Use the metrics samples fixture with the collected samples type. Both schema namespaces passed (44 tests, 252 assertions).
 - Step 1b: `criterium.schema.instrument-test/selected-batch-test` passed (15 assertions). Its 32 calls give elapsed-time `:n` 32 without filtering. For 4b compare calls with `:num-samples`, not filtered `:n`.
 - Step 2a: `compressed-outlier-counts-test` reproduced 14 instead of 105 before the fix. All flags are `:high-severe`. The digest analysis namespace passed (5 tests, 61 assertions).
+- Step 2b: Missing inputs trigger `AssertionError` from `have`. For 3b, expect 20 elapsed and 21 heap observations retained. Digest analysis passed (6 tests, 73 assertions).

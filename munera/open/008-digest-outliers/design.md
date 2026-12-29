@@ -43,7 +43,7 @@ weights, not a fixed layout or the raw count.
 Keep source links and [provenance](../006-analysis-provenance/task-decisions.md)
 at publication. For example, quantiles `:q` read `:calls`; outliers `:bad`
 record inputs `:samples [:calls]` and `:quantiles [:q]`. Preserve requested
-`:medcouple`, effective and reported `:tukey`, and selected metric IDs.
+`:medcouple`, effective `:tukey` and `:tukey` reported per path, and selected metric IDs.
 Missing required samples or quantiles still raise an error. Do not publish
 a substitute result.
 

@@ -306,3 +306,43 @@
       (is (= {:low-severe 0 :low-mild 0 :high-mild 0
               :high-severe (long (transduce (map weight) + (keys outliers)))}
              outlier-counts)))))
+
+(deftest selected-outlier-paths-test
+  ;; Opposite tails distinguish the paths even though both cover 22 calls.
+  (let [body (vec (range 100 120))
+        calls (-> (digest-samples {[:elapsed-time] (conj body 500 600)
+                                   [:memory :heap :used] (conj body 1 110)
+                                   [:thread-allocation] (conj body 500 600)} 4)
+                  (update-in [:metrics-defs :memory :values] subvec 0 1))
+        ids #{:elapsed-time :memory}
+        opts {:id :bad :samples-id :calls :quantiles-id :q
+              :metric-ids ids :outlier-method :medcouple}
+        step [:outliers opts]
+        {:keys [q bad]} (bench/analyze
+                         [[:quantiles {:id :q :samples-id :calls}]
+                          step
+                          [:stats {:samples-id :calls :outliers-id :bad
+                                   :metric-ids ids}]]
+                         {:calls calls})
+        {:keys [inputs requested options]} (:provenance bad)
+        elapsed (get-in bad [:outliers :elapsed-time])
+        heap (get-in bad [:outliers :memory :heap :used])]
+    (testing "bench/analyze counts selected observations before batch scaling"
+      (is (= ids (set (keys (:outliers bad)))))
+      (is (== 22 (:num-samples bad)))
+      (is (= {:low-severe 0 :low-mild 0 :high-mild 0 :high-severe 2}
+             (:outlier-counts elapsed)))
+      (is (= {:low-severe 1 :low-mild 0 :high-mild 0 :high-severe 0}
+             (:outlier-counts heap))))
+    (testing "custom sources and effective digest method"
+      (is (= :calls (:source-id q) (:source-id bad)))
+      (is (= :q (:quantiles-id bad)))
+      (is (= {:samples [:calls] :quantiles [:q]} inputs))
+      (is (= opts requested))
+      (is (= ids (set (:metric-ids options))))
+      (is (= :tukey (:outlier-method options)
+             (:outlier-method elapsed) (:outlier-method heap))))
+    (testing "outliers require both inputs"
+      (is (thrown? AssertionError (bench/analyze [step] {:q q})))
+      (is (thrown? AssertionError
+                   (bench/analyze [step] {:calls calls}))))))

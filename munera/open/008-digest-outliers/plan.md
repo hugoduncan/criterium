@@ -43,7 +43,7 @@ run quantiles, outliers and stats in order through `bench/analyze`:
   flagged weight above one. Sum the original weights by class independently.
   At `3854e00a`, 14 indices weigh 105. Expect 9,895 retained for that
   weight, not a fixed layout or exact agreement with raw outliers.
-- Select two quantitative paths with different tails over the same calls
+- Use `selected-outlier-paths-test` for two quantitative paths with different tails over the same calls
   and batch size above one. Check nested results, exclusion of unselected
   paths and `W` without batch or evaluation scaling. Follow `:calls` → `:q`
   → `:bad`. Check source links and [provenance](../006-analysis-provenance/task-decisions.md):
