@@ -408,10 +408,46 @@
 ;; Each takes an options map and returns a function that transforms a data-map,
 ;; following the same pattern as criterium.analyse functions.
 
-(defn- metric-options [result path bounds?]
-  {:metric-path path
-   :metric-ids (if path [(second path)] (vec (keys (:metrics result))))
-   :with-error-bounds (boolean (and bounds? (or (nil? path) (= :mean (last path)))))})
+(defn- run-metric-paths
+  "Paths relative to a run's data. Values and bounds can fall back independently."
+  [data metric-id {:keys [metric-path with-error-bounds axis-key]}]
+  (let [[stats-id _ value-key] (or metric-path [:stats metric-id :mean])
+        stat [stats-id :stats metric-id]
+        qs [:bootstrap-stats :bootstrap metric-id :quantiles]
+        median (conj qs 0.5 :point-estimate)
+        ci (conj qs 0.5 :estimate-quantiles)
+        stats-path (conj stat value-key)
+        value (cond
+                (and (not metric-path) (get-in data median)) median
+                (get-in data stats-path) stats-path
+                (and (not metric-path)
+                     (helpers/samples-single-value data metric-id))
+                [:samples :metric->values [metric-id]])
+        bounds (when (and value with-error-bounds)
+                 (if (and (not metric-path)
+                          (helpers/bootstrap-quantile-ci data metric-id 0.5))
+                   {:bounds ci}
+                   (let [lower (conj stat :mean-minus-3sigma)
+                         upper (conj stat :mean-plus-3sigma)]
+                     (when (or metric-path (and (get-in data lower) (get-in data upper)))
+                       (cond-> {}
+                         (get-in data lower) (assoc :lower lower)
+                         (get-in data upper) (assoc :upper upper))))))]
+    (cond-> (or bounds {})
+      value (assoc :value value)
+      (and axis-key (not metric-path) (helpers/bootstrap-box-plot-stats data metric-id))
+      (assoc :box-plot qs))))
+
+(defn- metric-options [domain result path bounds?]
+  (let [ids (if path [(second path)] (vec (keys (:metrics result))))
+        options (cond-> {:metric-path path
+                         :metric-ids ids
+                         :with-error-bounds (boolean (and bounds? (or (nil? path) (= :mean (last path)))))}
+                  (:axis result) (assoc :axis-key (:axis result)))]
+    (assoc options :by-run
+           (mapv (fn [{:keys [data]}]
+                   (into {} (map (fn [id] [id (run-metric-paths data id options)])) ids))
+                 (types/runs domain)))))
 
 (defn domain-extract-fn
   "Returns a function that extracts metric values from a domain in a data-map.
@@ -454,7 +490,7 @@
        (provenance/assoc-result
         data-map id result
         :domain-extract-fn options {:domain [domain-id]}
-        (metric-options result metric-path with-error-bounds))))))
+        (metric-options domain result metric-path with-error-bounds))))))
 
 (defn domain-group-by-fn
   "Returns a function that groups a domain by axis key in a data-map.
@@ -534,7 +570,7 @@
        (provenance/assoc-result
         data-map id result
         :domain-compare-fn options {:domain [domain-id]}
-        (assoc (metric-options result metric-path with-error-bounds) :axis-key axis-key))))))
+        (metric-options domain result metric-path with-error-bounds))))))
 
 ;;; Regression Analysis
 ;;

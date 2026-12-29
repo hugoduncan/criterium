@@ -130,3 +130,23 @@
       (is (= {:domain [:runs]} (get-in data [id :provenance :inputs]))))
     (doseq [id [:extract :comparison]]
       (is (= path (get-in data [id :provenance :options :metric-path]))))))
+
+(deftest domain-fallbacks-test
+  ;; The three runs use different sources for the same metric.
+  (let [sampled {:samples (metrics-samples observations 1)}
+        stats ((analyse/stats) sampled)
+        bootstrap ((analyse/bootstrap-stats {:seed 42}) stats)
+        one {:samples (metrics-samples {[:elapsed-time] [42]} 1)}
+        runs (domain/domain {:coord {:n 1} :data bootstrap}
+                            {:coord {:n 2} :data stats}
+                            {:coord {:n 3} :data one})
+        analyze (domain-analysis/domain-extract-fn {:with-error-bounds true})
+        data (analyze {:domain runs})
+        sources (get-in data [:extract :provenance :options :by-run])]
+    (is (= [[:bootstrap-stats :bootstrap :elapsed-time :quantiles 0.5 :point-estimate]
+            [:stats :stats :elapsed-time :mean]
+            [:samples :metric->values [:elapsed-time]]]
+           (mapv #(get-in % [:elapsed-time :value]) sources)))
+    (is (= :estimate-quantiles (last (get-in sources [0 :elapsed-time :bounds]))))
+    (is (= :mean-minus-3sigma (last (get-in sources [1 :elapsed-time :lower]))))
+    (is (= [:value] (keys (get-in sources [2 :elapsed-time]))))))

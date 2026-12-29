@@ -7,3 +7,5 @@
 - Trace and domain results: 53 tests with 555 assertions passed across the allocation, call graph, domain and provenance suites. Checked custom trace paths, skipped analyses and a domain made from the output of stats.
 
 - Review: resolved both quantile lists and the per-fit replicate size. Replaced an invalid test fixture with data from the outlier step after Malli rejected it. The instrumented provenance suite passed (8 tests, 54 assertions). Domain source selection remains to check.
+
+- Review: domain extraction and comparison now include paths relative to each run, in domain order. Checked bootstrap, stats and one-shot sources in one domain. The domain and provenance suites passed (39 tests, 443 assertions).
