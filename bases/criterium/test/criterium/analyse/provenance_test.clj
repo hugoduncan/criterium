@@ -4,7 +4,9 @@
    [criterium.analyse :as analyse]
    [criterium.analyse.digest-samples-test :refer [digest-samples]]
    [criterium.analyse-test :refer [metrics-samples]]
-   [criterium.benchmark :as benchmark]))
+   [criterium.benchmark :as benchmark]
+   [criterium.domain :as domain]
+   [criterium.domain.analysis :as domain-analysis]))
 
 (def observations {[:elapsed-time] (vec (range 1 101))})
 
@@ -83,3 +85,43 @@
     (is (seq (get-in a [:distribution-fit :fits [:elapsed-time] :parameter-cis])))
     (is (= {:samples [:samples] :kde [:kde]} (get-in a [:modes :provenance :inputs])))
     (is (= {:kde [:kde]} (get-in a [:kde-stats :provenance :inputs])))))
+
+(deftest nested-trace-test
+  ;; Preserve a nested allocation trace path without creating absent entries.
+  (let [path [:capture :trace]
+        plan (mapv #(vector % {:trace-id path})
+                   [:allocation-summary :allocation-hotspots :allocation-by-type
+                    :allocation-treemap])
+        analyze (benchmark/->analyse plan)
+        data (analyze (assoc-in {} path {:records []}))]
+    (is (= {} (analyze {})))
+    (doseq [[id] plan]
+      (is (= {:trace path} (get-in data [id :provenance :inputs]))))
+    (is (= {:limit 10 :order-by :bytes}
+           (get-in data [:allocation-hotspots :provenance :options])))
+    (is (= :all (get-in data [:allocation-treemap :provenance :options :filter-by])))))
+
+(deftest call-tree-test
+  ;; The call analyses can use a nonstandard root.
+  (let [analyze (benchmark/->analyse [[:most-called {:call-tree-id :calls}]
+                                      [:filter-calls {:call-tree-id :calls :max-depth 1}]])
+        data (analyze {:calls {:method "main" :class "Root" :call-count 1}})]
+    (doseq [id [:most-called :filtered]]
+      (is (= {:call-tree [:calls]} (get-in data [id :provenance :inputs]))))
+    (is (= {:limit 20} (get-in data [:most-called :provenance :options])))
+    (is (= {:max-depth 1} (get-in data [:filtered :provenance :options])))))
+
+(deftest domain-test
+  ;; The domain and the metric path inside each run are distinct inputs.
+  (let [bench ((analyse/stats) {:samples (metrics-samples observations 1)})
+        runs (domain/domain {:coord {:n 10} :data bench})
+        path [:stats :elapsed-time :mean]
+        analyze (domain-analysis/->domain-analyse
+                 [[:domain-extract-fn {:domain-id :runs :metric-path path}]
+                  [:domain-compare-fn {:domain-id :runs :metric-path path :axis-key :n}]
+                  [:domain-group-by-fn {:domain-id :runs :axis-key :n}]])
+        data (analyze {:runs runs})]
+    (doseq [id [:extract :comparison :grouped]]
+      (is (= {:domain [:runs]} (get-in data [id :provenance :inputs]))))
+    (doseq [id [:extract :comparison]]
+      (is (= path (get-in data [id :provenance :options :metric-path]))))))
