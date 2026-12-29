@@ -2,3 +2,4 @@
 - No architectural review feedback.
 - Instrumentation: `sampled_fn.clj` sets `:source-id` to nil. The full `digest-samples-map` schema requires a keyword. Check batch size at `metric->digest` without imposing that schema.
 - No ambiguity review feedback.
+- No inconsistency review feedback.
