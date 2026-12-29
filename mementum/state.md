@@ -1,5 +1,9 @@
 # Working state
 
+## Entity model
+
+The [Systura entity model](../systura/entities/criterium/model.md) (`CRIT`) describes Criterium 0.5.x at `76a1e18e`. It covers controlled benchmarks, application sampling, analysis, views, domains and tracing. Use `python3 .psi/skills/systura/scripts/systura.py entities graph CRIT` to inspect the relationships. The Markdown definitions govern the model. The TSV indexes derive from them.
+
 ## Flow model
 
 The [Systura flow model](../systura/flows/criterium/model.md) describes how `bench` derives its reports. This copy is authoritative. The copy in the experiments of the Systura repository is its origin, and is now out of date. The model was checked against the code at `32cde18`. The Systura CLI does not support flows yet; `compact.py` and `evaluate.py` in the Systura experiments give the check. Two findings are expected: `time-limit-notice` is used by no flow, and `adjust-intervals` is in no flow.

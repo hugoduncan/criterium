@@ -1,0 +1,31 @@
+CRIT-agent	Native tracing agent	systura/entities/criterium/entities/CRIT-agent.md
+CRIT-allocation-trace	Allocation trace	systura/entities/criterium/entities/CRIT-allocation-trace.md
+CRIT-analysis	Analysis pipeline	systura/entities/criterium/entities/CRIT-analysis.md
+CRIT-argument-generation	Generated arguments	systura/entities/criterium/entities/CRIT-argument-generation.md
+CRIT-bench	Expression benchmark	systura/entities/criterium/entities/CRIT-bench.md
+CRIT-bench-plan	Benchmark plan	systura/entities/criterium/entities/CRIT-bench-plan.md
+CRIT-benchmark	Benchmark execution	systura/entities/criterium/entities/CRIT-benchmark.md
+CRIT-blackhole	Blackhole	systura/entities/criterium/entities/CRIT-blackhole.md
+CRIT-call-graph	Call graph profiling	systura/entities/criterium/entities/CRIT-call-graph.md
+CRIT-collect-plan	Collection plan	systura/entities/criterium/entities/CRIT-collect-plan.md
+CRIT-collection	Controlled collection	systura/entities/criterium/entities/CRIT-collection.md
+CRIT-collector	Metric collector	systura/entities/criterium/entities/CRIT-collector.md
+CRIT-collector-config	Collector configuration	systura/entities/criterium/entities/CRIT-collector-config.md
+CRIT-data-map	Data map	systura/entities/criterium/entities/CRIT-data-map.md
+CRIT-digest	Digest samples	systura/entities/criterium/entities/CRIT-digest.md
+CRIT-domain	Benchmark domain	systura/entities/criterium/entities/CRIT-domain.md
+CRIT-domain-analysis	Domain analysis	systura/entities/criterium/entities/CRIT-domain-analysis.md
+CRIT-domain-builder	Domain builder	systura/entities/criterium/entities/CRIT-domain-builder.md
+CRIT-expression-harness	Expression measurement harness	systura/entities/criterium/entities/CRIT-expression-harness.md
+CRIT-input-barrier	Opaque input barrier	systura/entities/criterium/entities/CRIT-input-barrier.md
+CRIT-instrumented-function	Instrumented function	systura/entities/criterium/entities/CRIT-instrumented-function.md
+CRIT-last-bench	Last benchmark result	systura/entities/criterium/entities/CRIT-last-bench.md
+CRIT-measured	Measured	systura/entities/criterium/entities/CRIT-measured.md
+CRIT-metric	Metric definition	systura/entities/criterium/entities/CRIT-metric.md
+CRIT-sampled-function	Sampled function	systura/entities/criterium/entities/CRIT-sampled-function.md
+CRIT-sampler	Sampler	systura/entities/criterium/entities/CRIT-sampler.md
+CRIT-samples	Metric samples	systura/entities/criterium/entities/CRIT-samples.md
+CRIT-transforms	Value transforms	systura/entities/criterium/entities/CRIT-transforms.md
+CRIT-trigger	Interval trigger	systura/entities/criterium/entities/CRIT-trigger.md
+CRIT-viewer	Viewer	systura/entities/criterium/entities/CRIT-viewer.md
+CRIT-views	View pipeline	systura/entities/criterium/entities/CRIT-views.md
