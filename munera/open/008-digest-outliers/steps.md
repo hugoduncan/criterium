@@ -22,7 +22,7 @@ Kaocha tests with the project hooks after each change.
 
 ## 3. Filter by index
 
-- [ ] 3a. Replace fence filtering in the stats component. Verify the retained
+- [x] 3a. Replace fence filtering in the stats component. Verify the retained
   records, digest fields, boundary ties and no-flag identity in plan §3.
 - [ ] 3b. Reconcile counts with `W - :n` and all statistics for the
   compressed, two-path, fence and equal-quartile cases. Check missing inputs

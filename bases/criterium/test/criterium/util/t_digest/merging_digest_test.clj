@@ -453,3 +453,32 @@
       (is (= 10.0 (:maximum transformed)))
       (is (= (:total-weight digest) (:total-weight transformed)))
       (is (empty? (:temp-centroids transformed))))))
+
+(deftest filter-outliers-test
+  (testing "filter-outliers"
+    (let [centroids (mapv stats-md/->Centroid
+                          [-4.0 -2.0 -1.0 2.0 4.0 7.0 8.0 10.0]
+                          [1.0 3.0 1.0 24.0 24.0 1.0 4.0 1.0])
+          digest    (assoc (stats-md/new-digest 120.0 256)
+                           :centroids centroids
+                           :total-weight 59.0
+                           :minimum -4.0
+                           :maximum 10.0)]
+      (testing "retains both mild fence ties and the original weighted records"
+        (let [result (stats-md/filter-outliers
+                      digest
+                      {:outliers {0 :low-severe 1 :low-mild
+                                  6 :high-mild 7 :high-severe}})]
+          (is (= (assoc digest
+                        :centroids (subvec centroids 2 6)
+                        :total-weight 50.0
+                        :minimum -1.0
+                        :maximum 7.0)
+                 result))
+          (is (vector? (:centroids result)))
+          (is (every? true? (map identical? (subvec centroids 2 6)
+                                 (:centroids result))))))
+      (testing "returns the same digest without flags"
+        (doseq [flags [nil {}]]
+          (is (identical? digest (stats-md/filter-outliers
+                                  digest {:outliers flags}))))))))

@@ -59,7 +59,8 @@ an empty buffer preserves indices. Do not sort, merge, reclassify or change
 compatibility exports. Keep both passes linear in centroid count, without
 expanding observations or building a second index set.
 
-Extend `util/t_digest/merging_digest_test.clj` and the analysis tests from 2.
+Use `filter-outliers-test` in `util/t_digest/merging_digest_test.clj` for
+the direct filter checks. Extend the analysis tests from 2 for stats.
 Compare the retained vector directly with original records. Check weight,
 extreme means, compression settings and empty buffers. For stats, calculate
 weighted mean and squared deviations independently from the complement.

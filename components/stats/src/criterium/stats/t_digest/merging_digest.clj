@@ -503,23 +503,17 @@
      :max      (.maximum digest)}))
 
 (defn filter-outliers
-  [^TDigest digest outliers]
-  (let [thresholds (:thresholds outliers)
-        low        (first thresholds)
-        high       (nth thresholds 2)
-        centroids  (filterv
-                    (fn [^Centroid centroid] (<= low (.mean centroid) high))
-                    (:centroids digest))
-        sum        (reduce + 0.0 (mapv #(.weight ^Centroid %) centroids))
-        minimum    (reduce min (mapv #(.mean ^Centroid %) centroids))
-        maximum    (reduce max (mapv #(.mean ^Centroid %) centroids))]
-    (->TDigest
-     (.compression digest)
-     centroids
-     []
-     sum
-     0.0
-     minimum
-     maximum
-     (.scale digest)
-     (.buffer-size digest))))
+  "Remove flagged centroid indices from a compressed digest."
+  [^TDigest digest {:keys [outliers]}]
+  (if (seq outliers)
+    (let [retained (into []
+                         (keep-indexed
+                          (fn [i centroid]
+                            (when-not (contains? outliers i) centroid)))
+                         (:centroids digest))]
+      (assoc digest
+             :centroids retained
+             :total-weight (transduce (map centroid-weight) + 0.0 retained)
+             :minimum (centroid-mean (first retained))
+             :maximum (centroid-mean (peek retained))))
+    digest))

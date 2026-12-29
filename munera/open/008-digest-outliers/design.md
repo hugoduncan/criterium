@@ -55,7 +55,7 @@ indices absent from the classification. Do not sort, merge or reclassify.
 Correcting the low fence alone would still lose the equal-quartile tail and
 could discard every log value against time fences.
 
-Use the original digest when there are no flags. Stats also use it when the
+Return the original digest for both nil and empty index maps. Stats also use it when the
 outlier entry or metric path is absent. Otherwise retain the original centroid
 records in a vector, sum their weights and use their extreme means as minimum
 and maximum. Keep compression settings and empty buffers. The flagged and
