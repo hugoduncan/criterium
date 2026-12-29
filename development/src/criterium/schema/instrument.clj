@@ -102,7 +102,7 @@
 
 (m/=> criterium.util.helpers/metric->values
       [:=> [:cat [:and :criterium/generic-metrics-samples-map
-                    [:map [:batch-size pos-int?]]]]
+                  [:map [:batch-size pos-int?]]]]
        map?])
 
 (m/=> criterium.util.helpers/metric->digest

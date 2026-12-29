@@ -8,8 +8,8 @@
    [criterium.collector-configs :as configs]
    [criterium.sampled-fn :as sampled-fn]
    [criterium.sampler :as sampler]
-   [criterium.schema.instrument :as inst]
    [criterium.schema-test :as fixtures]
+   [criterium.schema.instrument :as inst]
    [criterium.util.helpers :as helpers]))
 
 ;;; Helper to run tests with clean instrumentation state
@@ -174,7 +174,8 @@
     (sampler/samples-map sample)))
 
 (deftest selected-batch-test
-  ;; Invalid default samples must not affect a custom source.
+  ;; Unbatched calls reach stats and the view. Invalid selected batches are
+  ;; rejected. Invalid default samples do not affect a custom source.
   (let [calls (sampled-calls 32)
         raw fixtures/valid-metrics-samples-map
         analyze (fn [step entry]

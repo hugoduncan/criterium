@@ -4,9 +4,9 @@
    [clojure.test :refer [deftest is testing]]
    [criterium.analyse :as analyse]
    [criterium.analyse.digest-samples-test :refer [digest-samples]]
-   [criterium.bench :as bench]
    [criterium.analyse.metrics-samples :as metrics-samples]
    [criterium.array :as arr]
+   [criterium.bench :as bench]
    [criterium.collect-plan :as collect-plan]
    [criterium.collector.metrics :as metrics]
    [criterium.test-data :as test-data]
@@ -845,22 +845,26 @@
   :done)
 
 (deftest digest-outlier-report-test
-  ;; Repeat the report to check that both views precede the single footer.
+  ;; Checks the printed outlier estimate for digests, from analysis to text.
   (let [values (concat [-5 -4 -2 -2 -2 -1] (repeat 24 2) (repeat 24 4)
                        [7 8 8 8 8 10 11 11 11 11])
         data (bench/analyze [:quantiles [:outliers {:id :bad}]]
                             {:samples (digest-samples {[:elapsed-time] values} 1)})
         spec [:outlier-counts {:outliers-id :bad}]
         text (with-out-str (is (identical? data (bench/view [spec] :print data))))]
-    (is (double? (get-in data [:bad :num-samples])))
-    (is (= ["Elapsed Time: Found 14 outliers in 64 samples (21.9 %) [Tukey boxplot]"
-            "low-severe\t 2 (3.1250 %)"
-            "low-mild\t 3 (4.6875 %)"
-            "high-mild\t 4 (6.2500 %)"
-            "high-severe\t 5 (7.8125 %)"]
-           (trimmed-lines text)))
-    (is (= (str text text "End\n")
-           (with-out-str (is (= :done (bench/view [spec spec] ::report data)))))))
+    (testing "prints the total and each class for a custom outliers ID"
+      (is (double? (get-in data [:bad :num-samples])))
+      (is (= ["Elapsed Time: Found 14 outliers in 64 samples (21.9 %) [Tukey boxplot]"
+              "low-severe\t 2 (3.1250 %)"
+              "low-mild\t 3 (4.6875 %)"
+              "high-mild\t 4 (6.2500 %)"
+              "high-severe\t 5 (7.8125 %)"]
+             (trimmed-lines text))))
+    (testing "repeated view and flush"
+      ;; Repeat the report to check that both views precede the single footer.
+      (is (= (str text text "End\n")
+             (with-out-str
+               (is (= :done (bench/view [spec spec] ::report data))))))))
   (testing "flagged centroids count as the observations they represent"
     (let [values (into (vec (take 9900 (cycle (range 100 110))))
                        (repeat 100 10000))

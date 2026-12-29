@@ -66,3 +66,15 @@ Authorised corrections from the review of `d0bcb477`. A checked item is verified
   `with-preserved-instrumentation` in `instrument_test.clj`.
 - [x] A6 (Advisory). Separate digest indices from counts in the `outliers`
   docstring.
+- [x] A7 (Mechanical). Sort the requires in `print/core_test.clj` and
+  `instrument_test.clj`.
+- [x] A8 (Mechanical). Label the printed report and the repeated view in
+  `digest-outlier-report-test`.
+- [x] A9 (Mechanical). State all three behaviours in the `selected-batch-test`
+  comment.
+- [x] A10 (Mechanical). Use `true?` in the "accepts unbatched statistics"
+  assertions of `schema_test.clj`.
+- [x] A11 (Mechanical). Correct the formatting of `digest_samples_test.clj`
+  and `schema/instrument.clj`.
+- [x] A12 (Mechanical). Show task 008 in implementation review in
+  `mementum/state.md` and `munera/board.md`.

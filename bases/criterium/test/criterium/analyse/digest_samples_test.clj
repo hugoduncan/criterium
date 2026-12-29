@@ -357,11 +357,11 @@
               :metric-ids ids :outlier-method :medcouple}
         step [:outliers opts]
         {:keys [q bad stats]} (bench/analyze
-                         [[:quantiles {:id :q :samples-id :calls}]
-                          step
-                          [:stats {:samples-id :calls :outliers-id :bad
-                                   :metric-ids ids}]]
-                         {:calls calls})
+                               [[:quantiles {:id :q :samples-id :calls}]
+                                step
+                                [:stats {:samples-id :calls :outliers-id :bad
+                                         :metric-ids ids}]]
+                               {:calls calls})
         {:keys [inputs requested options]} (:provenance bad)
         elapsed (get-in bad [:outliers :elapsed-time])
         heap (get-in bad [:outliers :memory :heap :used])]

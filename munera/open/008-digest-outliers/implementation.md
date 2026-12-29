@@ -46,3 +46,6 @@ absent, nil, 0, -1 and 1.5. Digest log transformation accepted 2 and rejected
   class names, and that each `check-retained-stats` failure names its case.
   The two tests that use `with-preserved-instrumentation` passed and restored
   the state from both initial states.
+- A7 to A12: `code-lint`, `code-format check`, `link-lint` and `check-warnings`
+  pass. The full `:all` suite passed again (1131 tests, 13461 assertions).
+  No correction is held. The corrections after `d0bcb477` have no review.

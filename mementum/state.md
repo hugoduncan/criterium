@@ -18,7 +18,7 @@ The check of the model found these problems in the code. They are not corrected,
 
 ## Current work
 
-Task [008 — Digest outlier counts, filtering and printing](../munera/open/008-digest-outliers/scope.md) has a [plan](../munera/open/008-digest-outliers/plan.md) and [steps](../munera/open/008-digest-outliers/steps.md) ready for plan review before task 007. Count the weight of flagged centroids and filter by their indices on both time and log scales. Apply the approved [validation policy](../design/validation.md) at the sample accessors. The instrumented sampled-function check with raw negative controls is due at implementation (step 4b).
+Task [008 — Digest outlier counts, filtering and printing](../munera/open/008-digest-outliers/scope.md) is implemented and in implementation review, before task 007. See the [plan](../munera/open/008-digest-outliers/plan.md) and [steps](../munera/open/008-digest-outliers/steps.md). Digest outlier counts use the weight of flagged centroids, and the filter uses their indices on both time and log scales. The sample accessors apply the approved [validation policy](../design/validation.md). The evidence of the instrumented sampled-function check with raw negative controls (step 4b) is recorded in [implementation.md](../munera/open/008-digest-outliers/implementation.md#step-4b).
 
 Task [007 — Analysis graph](../munera/open/007-analysis-graph/scope.md) has [requirements](../munera/open/007-analysis-graph/requirements.md) ready for review. The user chose detailed labels by default, a shorter differences view, and optional result summaries. Both views show when the requested and effective settings differ. See [display decisions](../munera/open/007-analysis-graph/task-decisions.md).
 
