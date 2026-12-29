@@ -3,3 +3,4 @@
 - Instrumentation: `sampled_fn.clj` sets `:source-id` to nil. The full `digest-samples-map` schema requires a keyword. Check batch size at `metric->digest` without imposing that schema.
 - No ambiguity review feedback.
 - No inconsistency review feedback.
+- Centroid indices: the `compress` call in [digest stats](../../../bases/criterium/src/criterium/analyse/digest_samples.clj) preserves indices because [`merge-new-values`](../../../components/stats/src/criterium/stats/t_digest/merging_digest.clj) returns the same digest when `:temp-centroids` is empty.
