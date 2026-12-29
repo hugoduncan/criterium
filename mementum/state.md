@@ -18,6 +18,10 @@ The check of the model found these problems in the code. They are not corrected,
 
 ## Current work
 
+Task [008 — Digest outlier counts, filtering and printing](../munera/open/008-digest-outliers/scope.md) has a [plan](../munera/open/008-digest-outliers/plan.md) and [steps](../munera/open/008-digest-outliers/steps.md) ready for plan review before task 007. Count the weight of flagged centroids and filter by their indices on both time and log scales. Apply the approved [validation policy](../design/validation.md) at the sample accessors. The instrumented sampled-function check with raw negative controls is due at implementation (step 4b).
+
+Task [007 — Analysis graph](../munera/open/007-analysis-graph/scope.md) has [requirements](../munera/open/007-analysis-graph/requirements.md) ready for review. The user chose detailed labels by default, a shorter differences view, and optional result summaries. Both views show when the requested and effective settings differ. See [display decisions](../munera/open/007-analysis-graph/task-decisions.md).
+
 Task [006 — Analysis provenance](../munera/open/006-analysis-provenance/steps.md) is implemented and verified, open for review. See the checklist and implementation evidence.
 
 Task [005 — Adopt the shared project tooling setup](../munera/closed/005-adopt-project-tooling-setup/design.md) is closed at the user's request. All 14 slices are done, and the final reviews found no remaining actionable issues. Knowledge extraction completed in `bbbd117` and `9b0d3da`.
