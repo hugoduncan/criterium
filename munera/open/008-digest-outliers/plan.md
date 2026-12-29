@@ -16,7 +16,7 @@ Change only the batch field of the shared stats schema. Keep generic type
 checks, the production data and dependencies unchanged.
 
 In `schema_test.clj` and `schema/instrument_test.clj` under `development/test/criterium`,
-exercise the following cases. Vary just the batch field on valid data.
+cover the following cases in `batch-validation-test`. Vary just the batch field on valid data.
 
 | Boundary | Absent or nil | Positive integer | Zero, negative or non-integer |
 | --- | --- | --- | --- |

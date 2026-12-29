@@ -5,7 +5,7 @@ Kaocha tests with the project hooks after each change.
 
 ## 1. Validate the selected source
 
-- [ ] 1a. Apply the batch checks at the raw and digest accessors and both
+- [x] 1a. Apply the batch checks at the raw and digest accessors and both
   stats helpers in development instrumentation. Check the full matrix in plan
   §1.
 - [ ] 1b. Exercise both sources through `bench/analyze` with custom IDs. Check

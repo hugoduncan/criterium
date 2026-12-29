@@ -80,7 +80,7 @@ source even with custom IDs and before a transform can drop batch metadata.
 
 | Instrumented boundary | `:batch-size` |
 | --- | --- |
-| `metric->values` (raw, including collected samples) | Required positive integer |
+| `metric->values` (raw, including `:criterium/collected-metrics-samples`) | Required positive integer |
 | `metric->digest` | Absent, nil or positive integer |
 | `->stats-map` and `stats` (shared stats schema) | Absent, nil or positive integer |
 

@@ -5,7 +5,9 @@
   (:require
    [clojure.test :refer [deftest is testing]]
    [criterium.bench :as bench]
-   [criterium.schema.instrument :as inst]))
+   [criterium.schema.instrument :as inst]
+   [criterium.schema-test :as fixtures]
+   [criterium.util.helpers :as helpers]))
 
 ;;; Helper to run tests with clean instrumentation state
 
@@ -125,3 +127,30 @@
         (inst/instrument!)
         (inst/unstrument!)
         (is (false? (inst/instrumented? #'bench/analyze)))))))
+
+(deftest batch-validation-test
+  ;; Only raw samples require a batch. Check the actual instrumented helpers.
+  (let [active? (inst/instrumented? #'helpers/stats)]
+    (when-not active? (inst/instrument!))
+    (try
+      (doseq [[accessor entry expected required?]
+              [[#'helpers/metric->values fixtures/valid-metrics-samples-map :metric->values true]
+               [#'helpers/metric->values
+                (assoc fixtures/valid-metrics-samples-map
+                       :type :criterium/collected-metrics-samples)
+                :metric->values true]
+               [#'helpers/metric->digest fixtures/valid-digest-samples-map :metric->digest false]
+               [#'helpers/->stats-map fixtures/valid-stats-map identity false]
+               [#'helpers/stats fixtures/valid-stats-map :stats false]]
+              batch [:absent nil 2 0 -1 1.5]]
+        (testing (str accessor " " (:type entry) " batch " batch)
+          (let [input (if (= :absent batch)
+                        (dissoc entry :batch-size)
+                        (assoc entry :batch-size batch))]
+            (if (or (= 2 batch) (and (not required?) (nil? (:batch-size input))))
+              (is (= (expected input) (accessor input)))
+              (is (thrown-with-msg? clojure.lang.ExceptionInfo
+                                    #":malli.core/invalid-input"
+                                    (accessor input)))))))
+      (finally
+        (when-not active? (inst/unstrument!))))))
