@@ -7,3 +7,4 @@
 - EVIDENCE_OBLIGATION PLANNED: Record the Kaocha run that takes unbatched sampled-function data through `bench/analyze` and `bench/view` with both stats helpers instrumented. Include negative controls for invalid raw batch sizes. A batched fixture alone cannot show that this path works. Step: steps.md item 4b.
 - Step 2b: `:compilation` in `digest_samples_test.clj` is an event metric. For a nested quantitative path, `digest-samples` selects the whole `:memory` group. Supply all three `:used` paths or narrow the fixture definitions.
 - Plan ambiguity review: no new actionable feedback.
+- Plan inconsistency review: no new actionable feedback.
