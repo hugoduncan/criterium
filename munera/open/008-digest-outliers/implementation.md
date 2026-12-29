@@ -5,3 +5,5 @@
 - No inconsistency review feedback.
 - Centroid indices: the `compress` call in [digest stats](../../../bases/criterium/src/criterium/analyse/digest_samples.clj) preserves indices because [`merge-new-values`](../../../components/stats/src/criterium/stats/t_digest/merging_digest.clj) returns the same digest when `:temp-centroids` is empty.
 - EVIDENCE_OBLIGATION PLANNED: Record the Kaocha run that takes unbatched sampled-function data through `bench/analyze` and `bench/view` with both stats helpers instrumented. Include negative controls for invalid raw batch sizes. A batched fixture alone cannot show that this path works. Step: steps.md item 4b.
+- Step 2b: `:compilation` in `digest_samples_test.clj` is an event metric. For a nested quantitative path, `digest-samples` selects the whole `:memory` group. Supply all three `:used` paths or narrow the fixture definitions.
+- Plan ambiguity review: no new actionable feedback.
