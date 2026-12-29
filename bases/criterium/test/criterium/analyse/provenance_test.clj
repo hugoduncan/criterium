@@ -2,8 +2,8 @@
   (:require
    [clojure.test :refer [deftest is]]
    [criterium.analyse :as analyse]
-   [criterium.analyse.digest-samples-test :refer [digest-samples]]
    [criterium.analyse-test :refer [metrics-samples]]
+   [criterium.analyse.digest-samples-test :refer [digest-samples]]
    [criterium.benchmark :as benchmark]
    [criterium.domain :as domain]
    [criterium.domain.analysis :as domain-analysis]))
@@ -56,13 +56,16 @@
 
 (deftest bootstrap-replay-test
   ;; Repeat the analysis after outlier removal with its generated seed.
-  (let [data {:samples (metrics-samples observations 1)
-              :bad {:outliers {:elapsed-time {:outliers {1 :high-mild}}}}}
+  (let [values (update observations [:elapsed-time] conj 10000)
+        data ((benchmark/->analyse [:quantiles [:outliers {:id :bad}]])
+              {:samples (metrics-samples values 1)})
         entry (:bootstrap-stats ((analyse/bootstrap-stats {:outliers-id :bad}) data))
         {:keys [options requested inputs]} (:provenance entry)
         replay (analyse/bootstrap-stats (assoc requested :seed (:seed options)))]
     (is (= {:samples [:samples] :outliers [:bad]} inputs))
-    (is (= 99 (get-in options [:by-metric [:elapsed-time] :bootstrap-size])))
+    (is (= 100 (get-in options [:by-metric [:elapsed-time] :bootstrap-size])))
+    (is (= [0.1 0.25 0.5 0.75 0.9] (:quantiles options)))
+    (is (= [0.5 0.025 0.975] (:estimate-quantiles options)))
     (is (= 30 (:min-samples options)))
     (is (int? (:seed options)))
     (is (some? (:bootstrap entry)))
@@ -82,6 +85,8 @@
       (is (= 42 (get-in a [id :provenance :options :seed])))
       (is (seq (get-in a [id key [:elapsed-time]])))
       (is (= (get-in a [id key]) (get-in b [id key]))))
+    (is (= 80 (get-in a [:distribution-fit :provenance :options :by-metric
+                         [:elapsed-time] :bootstrap-size])))
     (is (seq (get-in a [:distribution-fit :fits [:elapsed-time] :parameter-cis])))
     (is (= {:samples [:samples] :kde [:kde]} (get-in a [:modes :provenance :inputs])))
     (is (= {:kde [:kde]} (get-in a [:kde-stats :provenance :inputs])))))

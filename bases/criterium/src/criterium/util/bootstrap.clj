@@ -132,6 +132,11 @@
   Below this threshold, BCa confidence intervals may be unreliable."
   30)
 
+(defn- effective-quantiles [options]
+  (-> options
+      (update :quantiles #(into [0.1 0.25 0.5 0.75 0.9] %))
+      (update :estimate-quantiles #(into [0.5] %))))
+
 (defn bootstrap-stats-for
   "Compute bootstrap statistics for samples with given options.
 
@@ -166,13 +171,13 @@
                          "sample count (%d) below minimum (%d)."
                          " Results may be unreliable.\n")
                         n min-samples))
-        quantiles    (into [0.1 0.25 0.5 0.75 0.9] (:quantiles opts))
+        {:keys [quantiles estimate-quantiles]} (effective-quantiles opts)
         stats-fn     (stats/stats-fn (stats/stats-fns quantiles))
         stats        (stats/bootstrap-bca
                       vs
                       stats-fn
                       (:bootstrap-size opts n)
-                      (into [0.5] (:estimate-quantiles opts))
+                      estimate-quantiles
                       (or (:rng-factory opts) random/make-well-rng-1024a))
         ks           (keys stats/stats-fn-map)]
     (cond-> (-> (zipmap ks stats)
@@ -381,4 +386,4 @@
           ess-id (assoc :ess-id (when ess-data ess-id)))
         :bootstrap-stats analysis
         {:samples [samples-id] :outliers [outliers-id] :ess (when ess-data [ess-id])}
-        (assoc options :by-metric by-metric))))))
+        (assoc (effective-quantiles options) :by-metric by-metric))))))

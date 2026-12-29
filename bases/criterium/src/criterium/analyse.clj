@@ -922,7 +922,11 @@
                   data-map id fit-map :distribution-fit options
                   {:samples [samples-id]
                    :outliers (when outliers-id [outliers-id])}
-                  fit-options))
+                  (assoc fit-options :by-metric
+                         (into {} (keep (fn [[path fit]]
+                                          (when (:best-model fit)
+                                            [path {:bootstrap-size (raw/parameter-sample-size (:n fit))}])))
+                               (:fits fit-map)))))
                data-map))))))))
 
 (defn tail-analysis

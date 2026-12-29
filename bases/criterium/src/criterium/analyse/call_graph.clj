@@ -4,8 +4,8 @@
   Provides analysis functions that operate on call tree data collected
   via the method tracing agent."
   (:require
-   [criterium.analyse.provenance :as provenance]
-   [criterium.agent :as agent]))
+   [criterium.agent :as agent]
+   [criterium.analyse.provenance :as provenance]))
 
 ;;; Call Tree Flattening
 

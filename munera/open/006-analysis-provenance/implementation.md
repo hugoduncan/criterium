@@ -5,3 +5,5 @@
 - Replay: 16 tests, 107 assertions passed in the provenance, bootstrap and metrics-samples suites. A generated seed reproduced bootstrap estimates after filtering. A reused seeded plan reproduced the KDE, modes and fitted parameter intervals. Resolved the documented bootstrap option defaults at the analysis boundary so the zero-argument step works.
 
 - Trace and domain results: 53 tests with 555 assertions passed across the allocation, call graph, domain and provenance suites. Checked custom trace paths, skipped analyses and a domain made from the output of stats.
+
+- Review: resolved both quantile lists and the per-fit replicate size. Replaced an invalid test fixture with data from the outlier step after Malli rejected it. The instrumented provenance suite passed (8 tests, 54 assertions). Domain source selection remains to check.

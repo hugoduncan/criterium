@@ -571,6 +571,11 @@
      :aicc (when (> n (inc k))
              (probability/aicc k n log-likelihood))}))
 
+(defn parameter-sample-size
+  "Number of observations per parameter bootstrap replicate."
+  ^long [^long n]
+  (max 50 (long (* n 0.8))))
+
 (defn- bootstrap-parameter-ci
   "Bootstrap confidence intervals for distribution parameters.
   Returns map of parameter name to {:point-estimate :ci-lower :ci-upper}.
@@ -583,7 +588,7 @@
                   (count samples))
         n-bootstrap (long n-bootstrap)
         alpha (double alpha)
-        bootstrap-size (max 50 (long (* n 0.8)))
+        bootstrap-size (parameter-sample-size n)
         quantiles [(/ alpha 2.0) (- 1.0 (/ alpha 2.0))]
         ;; Bootstrap the MLE fitting
         fit-fn (fn [s] (fit-distribution dist s))
