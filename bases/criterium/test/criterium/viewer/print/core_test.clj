@@ -853,22 +853,38 @@
         spec [:outlier-counts {:outliers-id :bad}]
         text (with-out-str (is (identical? data (bench/view [spec] :print data))))]
     (is (double? (get-in data [:bad :num-samples])))
-    (is (str/includes? text "Elapsed Time"))
-    (is (str/includes? text "Found 14 outliers in 64 samples (21.9 %) [Tukey boxplot]"))
-    (doseq [row ["low-severe 2 (3.1250 %)" "low-mild 3 (4.6875 %)"
-                 "high-mild 4 (6.2500 %)" "high-severe 5 (7.8125 %)"]]
-      (is (str/includes? (str/replace text #"\s+" " ") row)))
+    (is (= ["Elapsed Time: Found 14 outliers in 64 samples (21.9 %) [Tukey boxplot]"
+            "low-severe\t 2 (3.1250 %)"
+            "low-mild\t 3 (4.6875 %)"
+            "high-mild\t 4 (6.2500 %)"
+            "high-severe\t 5 (7.8125 %)"]
+           (trimmed-lines text)))
     (is (= (str text text "End\n")
            (with-out-str (is (= :done (bench/view [spec spec] ::report data)))))))
+  (testing "flagged centroids count as the observations they represent"
+    (let [values (into (vec (take 9900 (cycle (range 100 110))))
+                       (repeat 100 10000))
+          samples (digest-samples {[:elapsed-time] values} 1)
+          data (bench/analyze [:quantiles :outliers] {:samples samples})
+          centroids (get-in samples [:metric->digest [:elapsed-time] :centroids])
+          flagged (keys (get-in data [:outliers :outliers :elapsed-time :outliers]))
+          total (long (transduce (map #(:weight (nth centroids %))) + flagged))
+          percent (/ total 100.0)]
+      (is (< (count flagged) total))
+      (is (= [(format "Elapsed Time: Found %d outliers in 10000 samples (%.3g %%) [Tukey boxplot]"
+                      total percent)
+              (format "high-severe\t %d (%2.4f %%)" total percent)]
+             (trimmed-lines
+              (with-out-str (bench/view [:outlier-counts] :print data)))))))
   (testing "no flags"
     (let [samples (digest-samples {[:elapsed-time] (conj (vec (repeat 20 2)) 8)} 1)
           data (bench/analyze [:quantiles :outliers] {:samples samples})]
       (is (= "" (with-out-str (bench/view [:outlier-counts] :print data))))))
   (testing "whole double counts and omitted zero rows"
-    (let [text (with-out-str
-                 (print-core/print-outlier-count
-                  {:label "Time"} 10.0
-                  {:outlier-counts {:low-mild 0.0 :high-mild 2.0}} false))]
-      (is (str/includes? text "Found 2 outliers in 10 samples"))
-      (is (str/includes? text "2 (20.0000 %)"))
-      (is (not (str/includes? text "low-mild"))))))
+    (is (= ["Time: Found 2 outliers in 10 samples (20.0 %)"
+            "high-mild\t 2 (20.0000 %)"]
+           (trimmed-lines
+            (with-out-str
+              (print-core/print-outlier-count
+               {:label "Time"} 10.0
+               {:outlier-counts {:low-mild 0.0 :high-mild 2.0}} false)))))))

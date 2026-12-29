@@ -51,3 +51,18 @@ Kaocha tests with the project hooks after each change.
     view outcome, control results and run summary in `implementation.md`.
     Append the matching MET entry with the evidence location when checking
     this item.
+
+## 5. Implementation review corrections
+
+Authorised corrections from the review of `d0bcb477`. A checked item is verified.
+
+- [x] A1 (Material). Remove the boxed math warnings from `digest_samples_test.clj`.
+- [x] A2 (Advisory). Print the compressed case, in which flagged centroids
+  weigh more than one, in `digest-outlier-report-test`.
+- [x] A3 (Advisory). Compare complete report lines in `digest-outlier-report-test`.
+- [x] A4 (Advisory). Name the source, path or absent input in each loop that
+  calls `check-retained-stats`.
+- [x] A5 (Advisory). Put the instrumentation restore rule in
+  `with-preserved-instrumentation` in `instrument_test.clj`.
+- [x] A6 (Advisory). Separate digest indices from counts in the `outliers`
+  docstring.

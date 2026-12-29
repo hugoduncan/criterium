@@ -24,6 +24,18 @@
        (finally
          (inst/unstrument!)))))
 
+(defmacro with-preserved-instrumentation
+  "Runs body with instrumentation enabled, then restores the previous state.
+  Unlike with-clean-instrumentation, which always leaves instrumentation
+  disabled, this keeps hooks that were active before body."
+  [& body]
+  `(let [active?# (inst/instrumented? #'helpers/stats)]
+     (when-not active?# (inst/instrument!))
+     (try
+       ~@body
+       (finally
+         (when-not active?# (inst/unstrument!))))))
+
 ;;; instrument! tests
 
 (deftest instrument!-test
@@ -133,30 +145,26 @@
 
 (deftest batch-validation-test
   ;; Only raw samples require a batch. Check the actual instrumented helpers.
-  (let [active? (inst/instrumented? #'helpers/stats)]
-    (when-not active? (inst/instrument!))
-    (try
-      (doseq [[accessor entry expected required?]
-              [[#'helpers/metric->values fixtures/valid-metrics-samples-map :metric->values true]
-               [#'helpers/metric->values
-                (assoc fixtures/valid-metrics-samples-map
-                       :type :criterium/collected-metrics-samples)
-                :metric->values true]
-               [#'helpers/metric->digest fixtures/valid-digest-samples-map :metric->digest false]
-               [#'helpers/->stats-map fixtures/valid-stats-map identity false]
-               [#'helpers/stats fixtures/valid-stats-map :stats false]]
-              batch [:absent nil 2 0 -1 1.5]]
-        (testing (str accessor " " (:type entry) " batch " batch)
-          (let [input (if (= :absent batch)
-                        (dissoc entry :batch-size)
-                        (assoc entry :batch-size batch))]
-            (if (or (= 2 batch) (and (not required?) (nil? (:batch-size input))))
-              (is (= (expected input) (accessor input)))
-              (is (thrown-with-msg? clojure.lang.ExceptionInfo
-                                    #":malli.core/invalid-input"
-                                    (accessor input)))))))
-      (finally
-        (when-not active? (inst/unstrument!))))))
+  (with-preserved-instrumentation
+    (doseq [[accessor entry expected required?]
+            [[#'helpers/metric->values fixtures/valid-metrics-samples-map :metric->values true]
+             [#'helpers/metric->values
+              (assoc fixtures/valid-metrics-samples-map
+                     :type :criterium/collected-metrics-samples)
+              :metric->values true]
+             [#'helpers/metric->digest fixtures/valid-digest-samples-map :metric->digest false]
+             [#'helpers/->stats-map fixtures/valid-stats-map identity false]
+             [#'helpers/stats fixtures/valid-stats-map :stats false]]
+            batch [:absent nil 2 0 -1 1.5]]
+      (testing (str accessor " " (:type entry) " batch " batch)
+        (let [input (if (= :absent batch)
+                      (dissoc entry :batch-size)
+                      (assoc entry :batch-size batch))]
+          (if (or (= 2 batch) (and (not required?) (nil? (:batch-size input))))
+            (is (= (expected input) (accessor input)))
+            (is (thrown-with-msg? clojure.lang.ExceptionInfo
+                                  #":malli.core/invalid-input"
+                                  (accessor input)))))))))
 
 (defn- sampled-calls
   [n]
@@ -167,14 +175,12 @@
 
 (deftest selected-batch-test
   ;; Invalid default samples must not affect a custom source.
-  (let [active? (inst/instrumented? #'helpers/stats)
-        calls (sampled-calls 32)
+  (let [calls (sampled-calls 32)
         raw fixtures/valid-metrics-samples-map
         analyze (fn [step entry]
                   (bench/analyze [[step {:samples-id :calls :id :derived}]]
                                  {:calls entry :samples (assoc raw :batch-size 0)}))]
-    (when-not active? (inst/instrument!))
-    (try
+    (with-preserved-instrumentation
       (is (inst/instrumented? #'helpers/->stats-map))
       (is (inst/instrumented? #'helpers/stats))
       (testing "unbatched sampled calls"
@@ -200,6 +206,4 @@
               (is (thrown-with-msg? clojure.lang.ExceptionInfo
                                     #":malli.core/invalid-input"
                                     (analyze step entry))
-                  (str "batch " batch))))))
-      (finally
-        (when-not active? (inst/unstrument!))))))
+                  (str "batch " batch)))))))))

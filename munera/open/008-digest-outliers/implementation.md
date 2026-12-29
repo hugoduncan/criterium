@@ -30,3 +30,19 @@ absent, nil, 0, -1 and 1.5. Digest log transformation accepted 2 and rejected
 0, -1 and 1.5 by the same validation check.
 
 - EVIDENCE_OBLIGATION MET: Unbatched analysis and printing with raw batch controls. See [step 4b](#step-4b).
+
+## Implementation review
+
+- Reviewed revision: `d0bcb477`, worktree clean, no uncommitted inputs.
+  Perspectives: implementation, tests, test shape, documentation, code shape.
+  All five reported complete coverage of the task's obligations and changed
+  files. Not covered: CI results, rendered notebooks. The
+  authorised corrections (A1 to A12) are in steps.md, section 5.
+- Rejected: a manual changelog entry. `release.yml` regenerates `CHANGELOG.md`.
+  For a release note, the squash merge needs a `fix:` subject.
+- A1 to A6: `check-warnings` found no warnings. The full Kaocha `:all` suite
+  passed (1131 tests, 13461 assertions). In-memory changes to the code showed
+  that the report test fails for index counts, printed zero rows and changed
+  class names, and that each `check-retained-stats` failure names its case.
+  The two tests that use `with-preserved-instrumentation` passed and restored
+  the state from both initial states.

@@ -154,6 +154,8 @@
     - outlier thresholds (IQR boundaries)
     - identified outliers with indices
     - counts by severity (low/high, mild/severe)
+    For digest samples, indices identify centroids, and counts are the
+    observations that those centroids represent.
   - Requires prior quantile analysis in input data
 
   Outlier Classification:

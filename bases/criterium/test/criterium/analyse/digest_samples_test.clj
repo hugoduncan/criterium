@@ -295,15 +295,20 @@
   (let [cs (get-in samples [:metric->digest path :centroids])
         {:keys [outliers outlier-counts]} (get-in (:outliers bad) path)
         kept (keep-indexed #(when-not (contains? outliers %1) %2) cs)
-        n (reduce + (map :weight kept))
-        weighted (fn [f] (reduce + (map #(* (:weight %) (f (:mean %))) kept)))
-        mean (/ (weighted identity) n)
-        variance (/ (weighted #(let [d (- % mean)] (* d d))) (dec n))
+        n (double (reduce + (map :weight kept)))
+        weighted (fn [f]
+                   (reduce + (map #(* (double (:weight %))
+                                      (double (f (:mean %))))
+                                  kept)))
+        mean (/ (double (weighted identity)) n)
+        variance (/ (double (weighted #(let [d (- (double %) mean)] (* d d))))
+                    (dec n))
         sigma (Math/sqrt variance)
         actual (get-in (util/stats stats) path)]
     (is (== n (:n actual)))
     (is (== (reduce + (vals outlier-counts))
-            (- (reduce + (map :weight cs)) (:n actual))))
+            (- (double (reduce + (map :weight cs)))
+               (double (:n actual)))))
     (doseq [[k expected] {:mean mean :variance variance :sigma sigma
                           :min-val (:mean (first kept))
                           :max-val (:mean (last kept))
@@ -329,11 +334,12 @@
           (get-in result [:bad :outliers :elapsed-time])
           weight #(-> centroids (nth %) :weight)]
       (doseq [[source id] [[:samples :stats] [:log-samples :logs]]]
-        (is (= source (get-in result [id :source-id])))
-        (is (= [:bad] (get-in result [id :provenance :inputs :outliers])))
-        (check-retained-stats (result source) (:bad result) (result id)
-                              [:elapsed-time]))
-      (is (some #(> (weight %) 1) (keys outliers)))
+        (testing (str "source " source)
+          (is (= source (get-in result [id :source-id])))
+          (is (= [:bad] (get-in result [id :provenance :inputs :outliers])))
+          (check-retained-stats (result source) (:bad result) (result id)
+                                [:elapsed-time])))
+      (is (some #(> (double (weight %)) 1.0) (keys outliers)))
       (is (= #{:high-severe} (set (vals outliers))))
       (is (= {:low-severe 0 :low-mild 0 :high-mild 0
               :high-severe (long (transduce (map weight) + (keys outliers)))}
@@ -361,7 +367,8 @@
         heap (get-in bad [:outliers :memory :heap :used])]
     (testing "bench/analyze counts selected observations before batch scaling"
       (doseq [path [[:elapsed-time] [:memory :heap :used]]]
-        (check-retained-stats calls bad stats path))
+        (testing (str "path " path)
+          (check-retained-stats calls bad stats path)))
       (is (= ids (set (keys (:outliers bad)))))
       (is (== 22 (:num-samples bad)))
       (is (= {:low-severe 0 :low-mild 0 :high-mild 0 :high-severe 2}
@@ -394,12 +401,14 @@
       (is (== 50 (get-in stats [:stats :elapsed-time :n])))
       (check-retained-stats samples outliers stats [:elapsed-time]))
     (testing "optional filtering records only supplied inputs"
-      (doseq [bad [nil (assoc outliers :outliers {})]]
-        (let [data (cond-> {:samples samples} bad (assoc :outliers bad))
-              full (:stats (bench/analyze [:stats] data))]
-          (is (= (when bad [:outliers])
-                 (get-in full [:provenance :inputs :outliers])))
-          (check-retained-stats samples bad full [:elapsed-time]))))))
+      (doseq [[absent bad] [["outlier entry" nil]
+                            ["metric path" (assoc outliers :outliers {})]]]
+        (testing (str "absent " absent)
+          (let [data (cond-> {:samples samples} bad (assoc :outliers bad))
+                full (:stats (bench/analyze [:stats] data))]
+            (is (= (when bad [:outliers])
+                   (get-in full [:provenance :inputs :outliers])))
+            (check-retained-stats samples bad full [:elapsed-time])))))))
 
 (deftest equal-quartile-stats-test
   (testing "zero IQR leaves the isolated eight in the population"
