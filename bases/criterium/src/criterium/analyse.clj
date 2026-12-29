@@ -4,8 +4,9 @@
    [criterium.analyse.call-graph :as call-graph-analysis]
    [criterium.analyse.digest-samples]
    [criterium.analyse.methods :as methods]
-   [criterium.analyse.metrics-samples]
+   [criterium.analyse.metrics-samples :as raw]
    [criterium.analyse.provenance :as provenance]
+   [criterium.analyse.resampling :as resampling]
    [criterium.collect-plan :as collect-plan]
    [criterium.metric :as metric]
    [criterium.stats.autocorrelation :as stats]
@@ -420,7 +421,7 @@
     (get-in result [:kde :elapsed-time]))"
   ([] (kde {}))
   ([{:keys [id samples-id outliers-id metric-ids n-points n-bootstrap alpha]
-     :as _options}]
+     :as options}]
    (let [samples-id (or samples-id :log-samples)
          id (or id :kde)
          outliers-id (or outliers-id :outliers)]
@@ -435,15 +436,15 @@
                                   (metric/filter-metrics
                                    (metric/type-pred :quantitative)))
                  metric-configs (metric/all-metric-configs metrics-defs)
-                 kde-options (cond-> {}
-                               n-points (assoc :n-points n-points)
-                               n-bootstrap (assoc :n-bootstrap n-bootstrap)
-                               alpha (assoc :alpha alpha))
+                 kde-options {:seed (resampling/seed options)
+                              :n-bootstrap (or n-bootstrap 200)
+                              :alpha (or alpha 0.05)
+                              :n-points (or n-points 512)}
                  kde-result (methods/kde
                              metrics-samples
                              outliers
                              metric-configs
-                             kde-options)]
+                             (resampling/with-rng kde-options))]
              (if kde-result
                (let [kde-map (util/->kde-map
                               (merge
@@ -453,7 +454,11 @@
                                 :outliers-id outliers-id
                                 :batch-size (:batch-size metrics-samples)}
                                kde-result))]
-                 (assoc data-map id kde-map))
+                 (provenance/assoc-metrics
+                  data-map id kde-map :kde options
+                  {:samples [samples-id]
+                   :outliers (when outliers-id [outliers-id])}
+                  kde-options))
                data-map))))))))
 
 (defn modes
@@ -501,7 +506,7 @@
   ([] (modes {}))
   ([{:keys [id kde-id samples-id outliers-id metric-ids max-modes n-bootstrap
             alpha method mode-method]
-     :as _options}]
+     :as options}]
    (let [id (or id :modes)
          kde-id (or kde-id :kde)
          samples-id (or samples-id :log-samples)
@@ -517,18 +522,19 @@
                                   (metric/filter-metrics
                                    (metric/type-pred :quantitative)))
                  metric-configs (metric/all-metric-configs metrics-defs)
-                 modes-options (cond-> {}
-                                 max-modes (assoc :max-modes max-modes)
-                                 n-bootstrap (assoc :n-bootstrap n-bootstrap)
-                                 alpha (assoc :alpha alpha)
-                                 method (assoc :method method)
-                                 mode-method (assoc :mode-method mode-method))
+                 modes-options {:seed (resampling/seed options)
+                                :n-bootstrap (or n-bootstrap 200)
+                                :alpha (or alpha 0.05)
+                                :max-modes (or max-modes 5)
+                                :method (or method :acr)
+                                :mode-method (or mode-method :isj)
+                                :n-points 512}
                  modes-result (methods/modes
                                kde-map
                                samples
                                outliers
                                metric-configs
-                               modes-options)]
+                               (resampling/with-rng modes-options))]
              (if modes-result
                (let [modes-map (util/->modes-map
                                 (merge
@@ -538,7 +544,11 @@
                                   :samples-id samples-id
                                   :outliers-id outliers-id}
                                  modes-result))]
-                 (assoc data-map id modes-map))
+                 (provenance/assoc-metrics
+                  data-map id modes-map :modes options
+                  {:kde [kde-id] :samples [samples-id]
+                   :outliers (when outliers-id [outliers-id])}
+                  modes-options))
                data-map))))))))
 
 (defn kde-stats
@@ -890,17 +900,15 @@
                                   (metric/filter-metrics
                                    (metric/type-pred :quantitative)))
                  metric-configs (metric/all-metric-configs metrics-defs)
-                 fit-options (cond-> {}
-                               distributions (assoc
-                                              :distributions
-                                              distributions)
-                               n-bootstrap (assoc :n-bootstrap n-bootstrap)
-                               alpha (assoc :alpha alpha))
+                 fit-options {:seed (resampling/seed options)
+                              :n-bootstrap (or n-bootstrap 200)
+                              :alpha (or alpha 0.05)
+                              :distributions (or distributions raw/all-distributions)}
                  fit-result (methods/distribution-fit
                              metrics-samples
                              outliers
                              metric-configs
-                             fit-options)]
+                             (resampling/with-rng fit-options))]
              (if fit-result
                (let [fit-map (util/->distribution-fit-map
                               (merge
@@ -910,7 +918,11 @@
                                 :outliers-id outliers-id
                                 :batch-size (:batch-size metrics-samples)}
                                fit-result))]
-                 (assoc data-map id fit-map))
+                 (provenance/assoc-metrics
+                  data-map id fit-map :distribution-fit options
+                  {:samples [samples-id]
+                   :outliers (when outliers-id [outliers-id])}
+                  fit-options))
                data-map))))))))
 
 (defn tail-analysis

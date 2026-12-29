@@ -343,6 +343,7 @@
           {:keys [max-modes n-bootstrap alpha n-points method mode-method]
            :or   {max-modes 5    n-bootstrap 200 alpha 0.05 n-points 512
                   method    :acr mode-method :isj}} options
+          rng-factory (or (:rng-factory options) random/make-well-rng-1024a)
           max-modes                                 (long max-modes)
           alpha                                     (double alpha)
           test-fn
@@ -389,6 +390,7 @@
                                          {:n-bootstrap               n-bootstrap
                                           :n-points                  n-points
                                           :alpha                     alpha
+                                          :rng-factory rng-factory
                                           :cached-critical-bandwidth h-crit})
                     results'    (assoc results k test-result)]
                 (if (>= (double (:p-value test-result)) alpha)
@@ -432,7 +434,8 @@
                   modes-ci      (kde/mode-confidence-intervals
                                  samples-arr h-crit crit-grid validated-k
                                  {:n-bootstrap n-bootstrap
-                                  :alpha       alpha})]
+                                  :alpha       alpha
+                                  :rng-factory rng-factory})]
               {:modes-with-ci  modes-ci
                :mode-bandwidth h-crit
                :antimodes      (:antimodes locate-result)})
@@ -441,7 +444,8 @@
             {:modes-with-ci  (kde/mode-confidence-intervals
                               samples-arr bandwidth grid-arr validated-k
                               {:n-bootstrap n-bootstrap
-                               :alpha       alpha})
+                               :alpha       alpha
+                               :rng-factory rng-factory})
              :mode-bandwidth bandwidth
              :antimodes      nil})
           ;; Mark significance based on test results
@@ -516,7 +520,7 @@
 
 ;;; Distribution Fitting
 
-(def ^:private all-distributions
+(def all-distributions
   "All distributions supported for fitting."
   #{:gamma :lognormal :inverse-gaussian :weibull})
 
@@ -571,8 +575,8 @@
   "Bootstrap confidence intervals for distribution parameters.
   Returns map of parameter name to {:point-estimate :ci-lower :ci-upper}.
   Accepts both vectors and typed arrays."
-  [dist samples {:keys [n-bootstrap alpha]
-                 :or {n-bootstrap 200 alpha 0.05}}]
+  [dist samples {:keys [n-bootstrap alpha rng-factory]
+                 :or {n-bootstrap 200 alpha 0.05 rng-factory random/make-well-rng-1024a}}]
   (let [typed? (arr/typed-array? samples)
         ^long n (if typed?
                   (arr/length samples)
@@ -583,7 +587,6 @@
         quantiles [(/ alpha 2.0) (- 1.0 (/ alpha 2.0))]
         ;; Bootstrap the MLE fitting
         fit-fn (fn [s] (fit-distribution dist s))
-        rng-factory random/make-well-rng-1024a
         ;; Resample function - creates a double-array for bootstrap sample
         resample-fn (if typed?
                       (fn [indices]
@@ -643,8 +646,7 @@
   Returns fit results including best model selection.
   Accepts both vectors and typed arrays."
   [samples options]
-  (let [{:keys [distributions n-bootstrap alpha]
-         :or {n-bootstrap 200 alpha 0.05}} options
+  (let [{:keys [distributions]} options
         ;; Support both typed arrays and vectors
         ^long n (if (arr/typed-array? samples)
                   (arr/length samples)
@@ -708,7 +710,7 @@
         parameter-cis (when best-model
                         {best-model (bootstrap-parameter-ci
                                      best-model samples
-                                     {:n-bootstrap n-bootstrap :alpha alpha})})]
+                                     options)})]
     {:n n
      :warning (when (< n 30) :small-sample)
      :distributions fit-results-with-delta
