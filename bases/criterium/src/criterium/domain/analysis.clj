@@ -409,7 +409,8 @@
 ;; following the same pattern as criterium.analyse functions.
 
 (defn- run-metric-paths
-  "Paths relative to a run's data. Values and bounds can fall back independently."
+  "Paths relative to a run's data.
+  Values and bounds can fall back independently."
   [data metric-id {:keys [metric-path with-error-bounds]} comparison?]
   (let [[stats-id _ value-key] (or metric-path [:stats metric-id :mean])
         stat [stats-id :stats metric-id]
@@ -429,7 +430,8 @@
                    {:bounds ci}
                    (let [lower (conj stat :mean-minus-3sigma)
                          upper (conj stat :mean-plus-3sigma)]
-                     (when (or metric-path (and (get-in data lower) (get-in data upper)))
+                     (when (or metric-path
+                               (and (get-in data lower) (get-in data upper)))
                        (cond-> {}
                          (get-in data lower) (assoc :lower lower)
                          (get-in data upper) (assoc :upper upper))))))]
@@ -447,7 +449,10 @@
   (let [ids (if path [(second path)] (vec (keys (:metrics result))))
         options (cond-> {:metric-path path
                          :metric-ids ids
-                         :with-error-bounds (boolean (and bounds? (or (nil? path) (= :mean (last path)))))}
+                         :with-error-bounds
+                         (boolean (and bounds?
+                                       (or (nil? path)
+                                           (= :mean (last path)))))}
                   (:axis result) (assoc :axis-key (:axis result)))]
     (assoc options :by-run
            (mapv (fn [{:keys [data]}]
@@ -565,7 +570,8 @@
       ((domain-compare-fn {:id :impl-comparison
                            :axis-key :impl})))"
   ([] (domain-compare-fn {}))
-  ([{:keys [id domain-id axis-key metric-path metric-ids with-error-bounds] :as options}]
+  ([{:keys [id domain-id axis-key metric-path metric-ids with-error-bounds]
+     :as options}]
    (fn [data-map]
      (let [domain-id (or domain-id :domain)
            id (or id :comparison)

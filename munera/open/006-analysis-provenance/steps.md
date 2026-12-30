@@ -24,10 +24,10 @@ verified. `RTI` is `review-task-implementation`, `TTR` is `task-test-review`,
 - [x] A11 (Advisory; RTI-5, RTD-3, CS-5). Document `:seed` in five docstrings.
 - [x] A12 (Advisory; RTD-4). Describe the shape of `:by-run` in the README.
 - [x] A13 (Advisory; TS-8). Label the four behaviours in `actual-inputs-test`.
-- [ ] M1 (Mechanical; RTI-6, CS-6). Delete `criterium.util.bootstrap/bootstrap-stats*`.
-- [ ] M2 (Mechanical; CS-7). Remove the redundant outlier ID guards in `kde` and `modes`.
-- [ ] M3 (Mechanical; CS-8). Use one default idiom in `modes-for-metric`.
-- [ ] M4 (Mechanical; RTI-7, CS-9). Wrap the listed lines that are longer than 80 characters.
+- [x] M1 (Mechanical; RTI-6, CS-6). Delete `criterium.util.bootstrap/bootstrap-stats*`.
+- [x] M2 (Mechanical; CS-7). Remove the redundant outlier ID guards in `kde` and `modes`.
+- [x] M3 (Mechanical; CS-8). Use one default idiom in `modes-for-metric`.
+- [x] M4 (Mechanical; RTI-7, CS-9). Wrap the listed lines that are longer than 80 characters.
 - [ ] HELD TS-10 (Mechanical). Loop assertions in
   `bases/criterium/test/criterium/analyse/provenance_test.clj` do not name the
   analysis that failed. The `doseq` forms over entry IDs are in

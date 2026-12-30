@@ -122,10 +122,13 @@
        (provenance/assoc-metrics
         data-map id quantiles-map :quantiles analysis
         {:samples [samples-id]}
-        {:quantiles (vec (sort (into (if (= :criterium/digest (:type metrics-samples))
-                                       #{0.25 0.5 0.75}
-                                       #{0.1 0.25 0.5 0.75 0.9})
-                                     (:quantiles analysis))))})))))
+        {:quantiles
+         (vec
+          (sort
+           (into (if (= :criterium/digest (:type metrics-samples))
+                   #{0.25 0.5 0.75}
+                   #{0.1 0.25 0.5 0.75 0.9})
+                 (:quantiles analysis))))})))))
 
 (defn outliers
   "Detects statistical outliers in sample measurements using boxplot criteria.
@@ -469,7 +472,7 @@
                  (provenance/assoc-metrics
                   data-map id kde-map :kde options
                   {:samples [samples-id]
-                   :outliers (when outliers-id [outliers-id])}
+                   :outliers [outliers-id]}
                   kde-options))
                data-map))))))))
 
@@ -561,7 +564,7 @@
                  (provenance/assoc-metrics
                   data-map id modes-map :modes options
                   {:kde [kde-id] :samples [samples-id]
-                   :outliers (when outliers-id [outliers-id])}
+                   :outliers [outliers-id]}
                   modes-options))
                data-map))))))))
 
@@ -919,7 +922,8 @@
                  fit-options {:seed (resampling/seed options)
                               :n-bootstrap (or n-bootstrap 200)
                               :alpha (or alpha 0.05)
-                              :distributions (or distributions raw/all-distributions)}
+                              :distributions (or distributions
+                                                 raw/all-distributions)}
                  fit-result (methods/distribution-fit
                              metrics-samples
                              outliers
@@ -938,11 +942,16 @@
                   data-map id fit-map :distribution-fit options
                   {:samples [samples-id]
                    :outliers (when outliers-id [outliers-id])}
-                  (assoc fit-options :by-metric
-                         (into {} (keep (fn [[path fit]]
-                                          (when (:best-model fit)
-                                            [path {:bootstrap-size (raw/parameter-sample-size (:n fit))}])))
-                               (:fits fit-map)))))
+                  (assoc
+                   fit-options
+                   :by-metric
+                   (into {}
+                         (keep (fn [[path fit]]
+                                 (when (:best-model fit)
+                                   [path
+                                    {:bootstrap-size
+                                     (raw/parameter-sample-size (:n fit))}])))
+                         (:fits fit-map)))))
                data-map))))))))
 
 (defn tail-analysis
@@ -1088,7 +1097,8 @@
                                     autocorr-result))]
                  (provenance/assoc-metrics
                   data-map id autocorr-map :autocorrelation options
-                  {:samples [samples-id] :outliers (when outlier-id [outlier-id])}
+                  {:samples [samples-id]
+                   :outliers (when outlier-id [outlier-id])}
                   {}))
                data-map))))))))
 

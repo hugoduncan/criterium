@@ -13,4 +13,5 @@
   "Give each resample a distinct generator from a repeatable local stream."
   [options]
   (let [seeds (SplittableRandom. (long (:seed options)))]
-    (assoc options :rng-factory #(random/make-well-rng-1024a (.nextLong seeds)))))
+    (assoc options
+           :rng-factory #(random/make-well-rng-1024a (.nextLong seeds)))))

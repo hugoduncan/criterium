@@ -212,15 +212,12 @@
            (-> res
                (assoc-in [:by-metric path] {:bootstrap-size size})
                (assoc-in (into [:stats] path)
-                         (bootstrap-stats-for filtered (assoc config :bootstrap-size size)))))
+                         (bootstrap-stats-for
+                          filtered
+                          (assoc config :bootstrap-size size)))))
          res)))
    {:stats {} :by-metric {}}
    (mapv :path metric-configs)))
-
-(defn bootstrap-stats*
-  "Compute bootstrap stats for the selected metrics after outlier removal."
-  [metric->values outliers metric-configs config]
-  (:stats (bootstrap-results metric->values outliers metric-configs config)))
 
 (defn- inflate-estimate-quantiles
   "Inflate confidence interval bounds using the CI inflation factor.
@@ -363,15 +360,22 @@
                                (metric/filter-metrics
                                 (metric/type-pred :quantitative)))
            metric-configs  (metric/all-metric-configs metrics-defs)
-           options (merge {:quantiles [] :estimate-quantiles [0.025 0.975]
-                           :min-samples default-min-samples}
-                          (select-keys analysis [:quantiles :estimate-quantiles :min-samples :bootstrap-size])
-                          {:seed (resampling/seed analysis)})
-           {result :stats by-metric :by-metric} (bootstrap-results
-                                                 (util/metric->values metrics-samples)
-                                                 outliers
-                                                 metric-configs
-                                                 (resampling/with-rng options))
+           options         (merge {:quantiles          []
+                                   :estimate-quantiles [0.025 0.975]
+                                   :min-samples        default-min-samples}
+                                  (select-keys analysis
+                                               [:quantiles
+                                                :estimate-quantiles
+                                                :min-samples
+                                                :bootstrap-size])
+                                  {:seed (resampling/seed analysis)})
+           {result    :stats
+            by-metric :by-metric}
+           (bootstrap-results
+            (util/metric->values metrics-samples)
+            outliers
+            metric-configs
+            (resampling/with-rng options))
            ;; Apply ESS-adjusted CIs if effective sample size data is available
            adjusted-result (if ess-data
                              (add-adjusted-cis result ess-data)
@@ -387,5 +391,7 @@
                  :outliers-id  (when outliers-data outliers-id)}
           ess-id (assoc :ess-id (when ess-data ess-id)))
         :bootstrap-stats analysis
-        {:samples [samples-id] :outliers [outliers-id] :ess (when ess-data [ess-id])}
+        {:samples [samples-id]
+         :outliers [outliers-id]
+         :ess (when ess-data [ess-id])}
         (assoc (effective-quantiles options) :by-metric by-metric))))))

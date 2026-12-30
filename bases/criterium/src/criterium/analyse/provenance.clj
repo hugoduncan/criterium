@@ -19,4 +19,5 @@
   "Include the selected metric IDs, not the unfiltered request."
   [data id result analysis requested paths options]
   (assoc-result data id result analysis requested paths
-                (assoc options :metric-ids (vec (keys (:metrics-defs result))))))
+                (assoc options
+                       :metric-ids (vec (keys (:metrics-defs result))))))
