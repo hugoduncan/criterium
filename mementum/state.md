@@ -19,6 +19,7 @@ The check of the model found these problems in the code. They are not corrected,
 ## Known defects without a task
 
 - `compressed?` in `components/stats/src/criterium/stats/t_digest/merging_digest.clj` calls `empty`, not `empty?`, so it is always truthy. The check in `transform` cannot fail, and `transform` of an uncompressed digest silently drops the buffered points (verified: 3 points gave a sample count of 0). `sampler/samples-map` compresses each digest first, so sampled-function analysis is not affected.
+- The `:slow` test `criterium.sampled-fn-test/sampled-fn-test` fails intermittently on Darwin arm64. It requires a median of more than 10000 ns for a 10000 ns wait, but the median is often exactly 10000.0. The clock step is about 41.7 ns, and 240 steps are 10000 ns. It failed in 4 of 5 runs at `d893f342`, before tasks 006 and 008. The lower limit must include 10000.
 - `with-clean-instrumentation` leaves Malli instrumentation off for the tests that run later. See the [memory](memories/kaocha-instrumentation-can-be-off.md).
 
 ## Current work
@@ -27,7 +28,7 @@ Task [008 — Digest outlier counts, filtering and printing](../munera/closed/00
 
 Task [007 — Analysis graph](../munera/open/007-analysis-graph/scope.md) has [requirements](../munera/open/007-analysis-graph/requirements.md) ready for review. Task 008 no longer blocks it. The user chose detailed labels by default, a shorter differences view, and optional result summaries. Both views show when the requested and effective settings differ. See [display decisions](../munera/open/007-analysis-graph/task-decisions.md).
 
-Task [006 — Analysis provenance](../munera/open/006-analysis-provenance/steps.md) is implemented and verified, open for review. See the checklist and implementation evidence.
+Task [006 — Analysis provenance](../munera/open/006-analysis-provenance/steps.md) is implemented. Its implementation review is complete at `19c16930`: all 17 authorised corrections are verified. One Mechanical finding (TS-10, loop assertions in `provenance_test.clj` that do not name the failed analysis) waits for the user to authorise or reject it. Knowledge extraction was not run.
 
 Task [005 — Adopt the shared project tooling setup](../munera/closed/005-adopt-project-tooling-setup/design.md) is closed at the user's request. All 14 slices are done, and the final reviews found no remaining actionable issues. Knowledge extraction completed in `bbbd117` and `9b0d3da`.
 
