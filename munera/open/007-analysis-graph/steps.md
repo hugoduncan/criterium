@@ -81,7 +81,10 @@ needs `dot` on the path. Commit after each step.
   and render its output with Graphviz.
 - [ ] 7b. Install Graphviz in the `tests` job of `tests.yml` (Ubuntu and
   macOS), before "Validation tests". Describe the `:graphviz` suite in
-  `.claude/CLAUDE.md`. Do not change `release.yml`. Review the workflow diff;
+  `.claude/CLAUDE.md` ("Testing" command block and "Validation Tests") and in
+  `bases/criterium/validation/README.md`. Correct the text there that says
+  that `clojure -M:validation` needs only R or that all its tests skip, as
+  plan slice 7 states. Do not change `release.yml`. Review the workflow diff;
   record in `implementation.md` that the workflow did not run.
 - [ ] 7c. Run the final checks of plan slice 7 on the final code, including
   the `:graphviz` suite, and `:all` with `dot` not on the path. Confirm

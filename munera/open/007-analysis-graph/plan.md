@@ -15,7 +15,8 @@ not repeat them.
 | `validation-tests.edn` | New suite `:graphviz`. |
 | `README.ALPHA.md` | Usage, after the provenance text of the Analysis section. |
 | `.github/workflows/tests.yml` | Install Graphviz before the "Validation tests" step. |
-| `.claude/CLAUDE.md` | Name Graphviz as a requirement of the `:graphviz` suite, and give its command. |
+| `.claude/CLAUDE.md` | Name Graphviz as a requirement of the `:graphviz` suite, and give its command, in "Validation Tests" and in the "Testing" command block. |
+| `bases/criterium/validation/README.md` | Correct "Prerequisites" and "Running Validation Tests" for the two suites. |
 
 No other production namespace changes. The namespace requires only
 `clojure.string`. It does not require `criterium.analyse`, the views or a
@@ -326,6 +327,15 @@ Outcome: a user can find and use the export, and CI runs the Graphviz test.
 - `.claude/CLAUDE.md`, "Validation Tests": give the `:graphviz` command, and
   state that this suite needs Graphviz (`dot` on the path) and not R, and
   fails without it. Do not add Graphviz to "Necessary tools".
+- `.claude/CLAUDE.md`, both places that give `clojure -M:validation` (the
+  "Testing" command block and "Validation Tests"), and
+  `bases/criterium/validation/README.md`, "Prerequisites" and "Running
+  Validation Tests". These now say that the command needs only R, or that all
+  its tests skip. Correct them to state that:
+  - `clojure -M:validation` with no suite name also runs `:graphviz`, which
+    needs `dot` and fails without it.
+  - Only the R tests skip, when R or Rserve is not available.
+  - `clojure -M:validation :validation` runs only the R suite.
 - Final checks, all on the final code:
   - `clojure -M:kaocha:dev:test :all --reporter dots`, also with `dot` not on
     the path
@@ -360,7 +370,7 @@ Outcome: a user can find and use the export, and CI runs the Graphviz test.
 | No estimates or confidence intervals | 5 |
 | Existing views and their output preserved | 7 |
 | Task decisions: C default, B optional, counts on the source, summaries separate | 3, 4, 5 |
-| Project decision: own `:graphviz` suite that fails without `dot`; `tests.yml` and `.claude/CLAUDE.md`; `:all` and `release.yml` do not need it | 6, 7 |
+| Project decision: own `:graphviz` suite that fails without `dot`; `tests.yml`, `.claude/CLAUDE.md` and the validation README; `:all` and `release.yml` do not need it | 6, 7 |
 | Design failure policy: bad arguments, wrong shapes, cycles, large values | 1, 2, 3, 4, 5 |
 | Validation policy: no Malli in production code | 1 (plain checks only) |
 
