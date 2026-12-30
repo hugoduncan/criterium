@@ -12,7 +12,8 @@
                                   "components/optimisation/src"
                                   "components/random/src"
                                   "components/r-validation/src"]
-           :test-paths           ["components/stats/validation"
+           :test-paths           ["bases/criterium/validation"
+                                  "components/stats/validation"
                                   "components/optimisation/validation"
                                   "components/r-validation/test"]}
           ;; Needs Graphviz, and not R.
