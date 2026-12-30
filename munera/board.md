@@ -10,4 +10,8 @@
 
 ## Plan
 
+## Implement
+
+- [ ] [009 Reliable checks](open/009-reliable-checks/scope.md)
+
 ## Review
