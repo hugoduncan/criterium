@@ -28,7 +28,7 @@ Task [008 — Digest outlier counts, filtering and printing](../munera/closed/00
 
 Task [007 — Analysis graph](../munera/open/007-analysis-graph/scope.md) has [requirements](../munera/open/007-analysis-graph/requirements.md) ready for review. Task 008 no longer blocks it. The user chose detailed labels by default, a shorter differences view, and optional result summaries. Both views show when the requested and effective settings differ. See [display decisions](../munera/open/007-analysis-graph/task-decisions.md).
 
-Task [006 — Analysis provenance](../munera/open/006-analysis-provenance/steps.md) is implemented. Its implementation review is complete at `19c16930`: all 17 authorised corrections are verified. One Mechanical finding (TS-10, loop assertions in `provenance_test.clj` that do not name the failed analysis) waits for the user to authorise or reject it. Knowledge extraction was not run.
+Task [006 — Analysis provenance](../munera/open/006-analysis-provenance/steps.md) is implemented. Its implementation review is complete at `19c16930`: all 17 authorised corrections are verified. The held finding TS-10 was authorised by the user and corrected. Next: knowledge extraction, then closure. The user approved this order: close 006, correct the three known defects in one maintenance task with a commit for each, then resume 007.
 
 Task [005 — Adopt the shared project tooling setup](../munera/closed/005-adopt-project-tooling-setup/design.md) is closed at the user's request. All 14 slices are done, and the final reviews found no remaining actionable issues. Knowledge extraction completed in `bbbd117` and `9b0d3da`.
 

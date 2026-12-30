@@ -19,3 +19,5 @@
 - A1 to A13: Kaocha `:all` passed (1135 tests, 13499 assertions), as did lint, format, link lint and `check-warnings`. In-memory changes to the code, one for each fault class that the assessment names, all caused failures in the provenance or bootstrap suites. Outlier, stats, histogram, tail, seeded bootstrap, regression, log-log and comparison values equalled those of the `f0b6fd66` source on raw and digest fixtures.
 - Obstacle: the assessment does not mention TS-10. It is held in steps.md.
 - M1 to M4: Kaocha `:all` passed again (1135 tests, 13499 assertions), as did lint, format, link lint and `check-warnings`. No caller of the deleted function exists. The value comparison with `f0b6fd66` is still equal. Only TS-10 is held.
+
+- TS-10, after the review: each of the nine loops has a `testing` context with the entry ID. With a wrong expected value in each loop of a temporary copy, all 23 failures named their entry. The provenance suite has 94 assertions before and after. The full `:all` suite passed (1135 tests, 13499 assertions). Lint, format and `check-warnings` found no errors or warnings. No finding is held.

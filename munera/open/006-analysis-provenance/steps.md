@@ -28,11 +28,7 @@ verified. `RTI` is `review-task-implementation`, `TTR` is `task-test-review`,
 - [x] M2 (Mechanical; CS-7). Remove the redundant outlier ID guards in `kde` and `modes`.
 - [x] M3 (Mechanical; CS-8). Use one default idiom in `modes-for-metric`.
 - [x] M4 (Mechanical; RTI-7, CS-9). Wrap the listed lines that are longer than 80 characters.
-- [ ] HELD TS-10 (Mechanical). Loop assertions in
-  `bases/criterium/test/criterium/analyse/provenance_test.clj` do not name the
-  analysis that failed. The `doseq` forms over entry IDs are in
-  `correlation-and-tail-test` (two), `seeded-plan-test`, `nested-trace-test`,
-  `call-tree-test`, `domain-test` (three) and `domain-fits-test`. The proposed
-  correction adds a `testing` context or an `is` message that contains the ID.
-  The review assessment did not authorise or reject this finding. Action: a
-  person must authorise or reject it.
+- [x] TS-10 (Mechanical). Name the entry in the failures of the nine `doseq`
+  loops over entry IDs in `provenance_test.clj`. The review held this finding.
+  The user authorised it: add a `testing` context to each loop, and do not
+  change the assertions, test data, helpers or production code.

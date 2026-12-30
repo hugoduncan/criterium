@@ -118,9 +118,11 @@
                              :autocorrelation-classification
                              :tail-analysis :event-stats])))
     (doseq [id [:effective-sample-size :autocorrelation-classification]]
-      (is (= {:autocorrelation [:acf]} (get-in data [id :provenance :inputs]))))
+      (testing (str id)
+        (is (= {:autocorrelation [:acf]} (get-in data [id :provenance :inputs])))))
     (doseq [id [:acf :tail-analysis :event-stats]]
-      (is (= {:samples [:samples]} (get-in data [id :provenance :inputs]))))
+      (testing (str id)
+        (is (= {:samples [:samples]} (get-in data [id :provenance :inputs])))))
     (is (= 0.9 (get-in data [:tail-analysis :provenance :options :by-metric
                              [:elapsed-time] :threshold-quantile])))
     (is (= [0.99 0.999 0.9999]
@@ -177,10 +179,11 @@
            (operations a [:kde :modes :distribution-fit :kde-stats])))
     (is (seq (get-in a [:modes :modes [:elapsed-time] :modes])))
     (doseq [[id key] [[:kde :kdes] [:modes :modes] [:distribution-fit :fits]]]
-      (is (= 42 (get-in a [id :provenance :options :seed])))
-      (is (seq (get-in a [id key [:elapsed-time]])))
-      (is (= (get-in a [id key]) (get-in b [id key])))
-      (is (not= (get-in a [id key]) (get-in other [id key]))))
+      (testing (str id)
+        (is (= 42 (get-in a [id :provenance :options :seed])))
+        (is (seq (get-in a [id key [:elapsed-time]])))
+        (is (= (get-in a [id key]) (get-in b [id key])))
+        (is (not= (get-in a [id key]) (get-in other [id key])))))
     (is (= 80 (get-in a [:distribution-fit :provenance :options :by-metric
                          [:elapsed-time] :bootstrap-size])))
     (is (seq (get-in a [:distribution-fit :fits [:elapsed-time] :parameter-cis])))
@@ -199,7 +202,8 @@
     (is (= (into {} (map (fn [[id options]] [id [id options]])) plan)
            (operations data (map first plan))))
     (doseq [[id] plan]
-      (is (= {:trace path} (get-in data [id :provenance :inputs]))))
+      (testing (str id)
+        (is (= {:trace path} (get-in data [id :provenance :inputs])))))
     (is (= {:limit 10 :order-by :bytes}
            (get-in data [:allocation-hotspots :provenance :options])))
     (is (= {:group-by :class→line→type :size-by :bytes :filter-by :all}
@@ -214,7 +218,8 @@
             :filtered [:filter-calls {:call-tree-id :calls :max-depth 1}]}
            (operations data [:most-called :filtered])))
     (doseq [id [:most-called :filtered]]
-      (is (= {:call-tree [:calls]} (get-in data [id :provenance :inputs]))))
+      (testing (str id)
+        (is (= {:call-tree [:calls]} (get-in data [id :provenance :inputs])))))
     (is (= {:limit 20} (get-in data [:most-called :provenance :options])))
     (is (= {:max-depth 1} (get-in data [:filtered :provenance :options])))))
 
@@ -236,13 +241,16 @@
             :grouped [:domain-group-by-fn grouped]}
            (operations data [:extract :comparison :grouped])))
     (doseq [id [:comparison :grouped]]
-      (is (= :n (get-in data [id :provenance :options :axis-key]))))
+      (testing (str id)
+        (is (= :n (get-in data [id :provenance :options :axis-key])))))
     (is (= [{:elapsed-time {:value [:stats :stats :elapsed-time :mean]}}]
            (get-in data [:comparison :provenance :options :by-run])))
     (doseq [id [:extract :comparison :grouped]]
-      (is (= {:domain [:runs]} (get-in data [id :provenance :inputs]))))
+      (testing (str id)
+        (is (= {:domain [:runs]} (get-in data [id :provenance :inputs])))))
     (doseq [id [:extract :comparison]]
-      (is (= path (get-in data [id :provenance :options :metric-path]))))))
+      (testing (str id)
+        (is (= path (get-in data [id :provenance :options :metric-path])))))))
 
 (deftest domain-fits-test
   ;; Both fits read a custom extract. The recorded models are the fitted ones.
@@ -264,8 +272,9 @@
             :log-log [:domain-log-log-fn fit]}
            (operations data [:regression :log-log])))
     (doseq [id [:regression :log-log]]
-      (is (= {:extract [:means]} (get-in data [id :provenance :inputs])))
-      (is (= :n (get-in data [id :provenance :options :axis]))))
+      (testing (str id)
+        (is (= {:extract [:means]} (get-in data [id :provenance :inputs])))
+        (is (= :n (get-in data [id :provenance :options :axis])))))
     (is (= :aic (:selection-method options)))
     (is (seq (:models options)))
     (is (= (mapv :id (get-in data [:regression :regressions :elapsed-time
