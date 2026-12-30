@@ -10,17 +10,21 @@ not repeat them.
 | Artifact | Change |
 | --- | --- |
 | `bases/criterium/src/criterium/analysis_graph.clj` | New namespace `criterium.analysis-graph`, alias `analysis-graph`. Public: `graph`, `dot`. All other vars are private. |
-| `bases/criterium/test/criterium/analysis_graph_test.clj` | New namespace `criterium.analysis-graph-test`. |
+| `bases/criterium/test/criterium/analysis_graph_test.clj` | New namespace `criterium.analysis-graph-test`, in `:all`. |
+| `bases/criterium/validation/criterium/validation/analysis_graph_graphviz_test.clj` | New namespace `criterium.validation.analysis-graph-graphviz-test`, with `graphviz-test` only. |
+| `validation-tests.edn` | New suite `:graphviz`. |
 | `README.ALPHA.md` | Usage, after the provenance text of the Analysis section. |
-| `.github/workflows/tests.yml`, `.github/workflows/release.yml` | Install Graphviz in each job that runs the tests. |
-| `.claude/CLAUDE.md` | Name Graphviz as a necessary tool. |
+| `.github/workflows/tests.yml` | Install Graphviz before the "Validation tests" step. |
+| `.claude/CLAUDE.md` | Name Graphviz as a requirement of the `:graphviz` suite, and give its command. |
 
 No other production namespace changes. The namespace requires only
 `clojure.string`. It does not require `criterium.analyse`, the views or a
 viewer. It needs the type hierarchy for `isa?` only. The hierarchy is global,
 and the namespaces that produce the data have already loaded it. `tests.edn`
-needs no change: its paths and the `-test$` pattern already include the new
-files. `CHANGELOG.md` is generated and is not edited.
+needs no change: its paths and the `-test$` pattern already include
+`criterium.analysis-graph-test`, and they do not include
+`bases/criterium/validation`. `release.yml` needs no change. `CHANGELOG.md` is
+generated and is not edited.
 
 ## Plan decisions
 
@@ -36,7 +40,11 @@ The design left these to the plan. None changes the graph or its meaning.
   locales. Do not use the default locale.
 - **Model shape.** `graph` returns `{:nodes [...] :edges [...]}`, both sorted
   as the design states. A node has `:kind`, `:identity` and `:lines`. An edge
-  has `:kind`, `:from`, `:to`, and for an input edge `:role` and `:path`.
+  has `:kind`, `:from`, `:to`, `:lines`, and for an input edge `:role` and
+  `:path`. The `:lines` of an input edge hold the role, with the path when the
+  design requires it. The `:lines` of a version edge hold the phrase "replaced
+  by" or "possible version". `dot` writes the lines of nodes and edges and
+  adds no other label text, and tests read the label text from `:lines`.
   `:from` and `:to` hold the kind and identity of a node. `dot` gives the
   `n0`, `n1` names from the node order. The tests use this shape; it is not a
   public commitment.
@@ -53,7 +61,9 @@ Make the data with the real analyses where they can produce the case:
 `criterium.analyse.digest-samples-test`, as `provenance_test.clj` does. Thus
 the tests fail if a record or a result field changes. Write a record by hand
 only for a case that the analyses cannot produce: a custom step, a wrong
-shape, a missing path, special characters. Each test also asserts that the
+shape, a missing path, special characters. `graphviz-test` is an exception: it
+uses hand-written data maps only, because the `:validation` classpath does not
+have these helpers. Each test also asserts that the
 input data map is `=` to itself before the call and that no entry was added
 (the functions are pure; one such check in slice 1 is sufficient).
 
@@ -62,7 +72,10 @@ analysis that the slice reads, and take the key names from that output. The
 design names some fields (`:num-bins`, `:width`, `:widths`,
 `:outlier-counts`) and describes others in words (bandwidth, grid size, mode
 count, selected model). Known from the source: `:n-modes`, `:best-model`,
-`:classification`, `:n-original`, `:n-effective`, `:n-points`.
+`:classification`. Known from retained results: `:n-original` and
+`:n-effective` are in the inner `:effective-sample-size` map of a metric. The
+grid size of a KDE result is the count of its `:grid`, and `:n-points` is the
+effective option. A raw histogram has `:num-bins` and `:width`.
 
 ## Slices
 
@@ -141,14 +154,15 @@ Outcome: labels print values safely and show the counts on the source.
 - Write the two print functions (complete and bounded) first. Each later
   line uses them.
 - Tests:
-  - `values-test`: a quantile list of more than 8 elements prints in full
-    under `:quantiles` and under a key that ends with `-quantiles`. Another
-    long, deep or wide value is cut and has a mark. An ID, an edge path and
-    a metric path are never cut. Bind `*print-length*` to 1 and
-    `*print-namespace-maps*` to true around the call: the result does not
-    change. Maps and sets with different insertion order give the same
-    lines.
-  - `sample-metadata-test`: 100 samples with batch size 64 give the line
+  - `values-test`: the complete function never cuts. The bounded function
+    cuts a long, deep or wide value and adds a mark. Both print maps and sets
+    with different insertion order as the same text. Through `graph`: an ID
+    and the path in the `:lines` of an edge are never cut, and the result does
+    not change when the caller binds `*print-length*` to 1 and
+    `*print-namespace-maps*` to true. The values of settings are in slice 4,
+    because no settings line exists before it.
+  - `sample-metadata-test`: the helpers record `:eval-count`. Remove it to
+    get the product: 100 samples with batch size 64 then give the line
     with "100 samples × 64 evaluations per sample = 6,400 evaluations" on
     `:samples` only. No line has "observations" for this count. A
     consumer such as `:stats` has no count line. A digest states that it is
@@ -165,8 +179,9 @@ Outcome: labels print values safely and show the counts on the source.
   - `no-observations-test`: put a distinctive number in `:metric->values`,
     in `:metric->digest` and in a viewer output entry. No label contains it.
 - Risk: allocation trace data needs the native agent to collect. Make the
-  trace value by hand with the recorded fields, and take the field names
-  from `criterium.allocation.analysis` and `criterium.collect-plan`.
+  trace value by hand with the fields that
+  `criterium.allocation/with-allocation-trace` records:
+  `:type`, `:records`, `:thread-id`, `:eval-count` and `:elapsed-time`.
 
 ### 4. Settings
 
@@ -181,6 +196,11 @@ Outcome: both detail levels show the settings that the requirements name.
     counts are the same in both cases. Detailed shows the default bootstrap
     quantiles, estimate quantiles and the minimum of 30 samples. Differences
     omits them. Both show the seed, supplied or generated.
+  - `settings-values-test`, through `graph` in both views: request four
+    quantiles that are not defaults, which gives nine effective values. The
+    line shows all nine. The same is true for a key that ends with
+    `-quantiles`. A metric path with more than 8 elements in `:by-metric` is
+    not cut. Another option with a long value is cut and has a mark.
   - `requested-effective-test`: a request for `[0.99]` shows the request and
     the full effective list in both views. The digest case (E) shows
     medcouple requested and Tukey used in both views. A requested key with
@@ -204,7 +224,8 @@ Outcome: both detail levels show the settings that the requirements name.
 
 Outcome: `:summaries? true` adds result lines and changes nothing else.
 
-- Design: Summaries. Depends on the `:samples` source walk of slice 3.
+- Design: Summaries. This slice adds the walk to the origin of `:samples`.
+  Slice 3 follows only the versions of one ID.
 - Write one function that resolves the `:samples` source of a record to its
   origin. The outlier unit and the scale both use it. It keeps the visited
   records and stops when it returns to one.
@@ -236,8 +257,7 @@ Outcome: `:summaries? true` adds result lines and changes nothing else.
   - The grid size of a KDE record (`:n-points` in its effective options) is
     in the detailed settings with summaries off.
 - Risk: the cost of the real analyses. Use small samples and a small
-  `:n-bootstrap`; mark no test `:slow`, because the Graphviz project
-  decision applies to the default suite.
+  `:n-bootstrap`; mark no test `:slow`, so that `:all` runs each test.
 
 ### 6. DOT text and the Graphviz check
 
@@ -251,23 +271,37 @@ Outcome: `dot` returns text that Graphviz accepts and that keeps each label.
     `\N`, a line break, `<b>`, `{a|b}`, `&lt;` and `&`. The text is equal
     for two data maps that differ only in the insertion order of maps.
     The empty graph gives a valid empty `digraph`.
-  - `graphviz-test`: run `dot -Tsvg` on the exported text with
+  - `graphviz-test`, in the `:graphviz` suite: run `dot -Tsvg` on the exported text with
     `clojure.java.shell/sh`, text on standard input. If the program cannot
     start, fail with a message that names Graphviz and `dot`; do not skip.
     Require exit status 0 and empty standard error. Parse the SVG. For each
     `g` of class `node`, the `title` is the generated name and the `text`
     elements are the label lines. For each `g` of class `edge`, the `title`
     is `from->to` and the `text` elements are the label. Compare the node
-    count, the multiset of edges and each line with the model from `graph`.
-    Run it on the special-character record, on the empty graph and on one
-    pipeline with all four option combinations.
+    count, the multiset of edges with their label lines, and each node line
+    with the `:lines` of the model from `graph`. Run it on the
+    special-character record, on the empty graph, and, with all four option
+    combinations, on one hand-written data map that gives each node kind and
+    each edge kind.
+- Suite: add to `validation-tests.edn` a `kaocha.type/clojure.test` suite with
+  the ID `:graphviz`, the pattern `-graphviz-test$`, the test path
+  `bases/criterium/validation` and the source path `bases/criterium/src`.
+  Checked in a trial: it runs without R, loads only the graph test, passes
+  with `dot`, and fails with exit status 1 and a message that names Graphviz
+  without it. The command is
+  `clojure -M:validation :graphviz --reporter dots`.
 - Checked on Graphviz 16.1.2 for this plan: the SVG has that structure and
-  the special characters above return unchanged. Two facts affect the
+  the special characters above return unchanged. Three facts affect the
   comparison:
+  - The model keeps a line break as data, and `dot` shows it as the visible
+    text `\n` or `\r`. The expected line is thus the model line after the line
+    break rule of the design. Write this replacement in the test; do not call
+    the private function of the export. Use the ID `(keyword "a\nb")` as the
+    case, because `pr` already escapes a line break in a string. Do not remove
+    it from the test data. The other two escapes return unchanged.
   - Graphviz writes a second and later space in a run as U+00A0. Replace
-    U+00A0 with a space in the SVG text and, on the model side, compare
-    lines as they are. A label line that has U+00A0 in the data is thus not
-    in the test data.
+    U+00A0 with a space in the SVG text. A label line that has U+00A0 in the
+    data is thus not in the test data.
   - The SVG has a `DOCTYPE` with an external DTD. Configure the parser not
     to load it (`http://apache.org/xml/features/nonvalidating/load-external-dtd`
     false), so that the test needs no network.
@@ -277,29 +311,32 @@ Outcome: `dot` returns text that Graphviz accepts and that keeps each label.
 
 ### 7. Documentation, tools and final checks
 
-Outcome: a user can find and use the export, and CI can run the test.
+Outcome: a user can find and use the export, and CI runs the Graphviz test.
 
 - `README.ALPHA.md`: a short example with
   `(analysis-graph/dot (:data (bench/last-bench)))`, the two options, `spit`
   to a file and `dot -Tsvg graph.dot -o graph.svg`. State that the export
   needs no Graphviz and runs no analysis.
-- `tests.yml`, job `tests`: add an install step before the `test` step,
-  `sudo apt-get update && sudo apt-get install -y graphviz` on Ubuntu and
-  `brew install graphviz` on macOS, with the same `if` form as the R steps.
-  The compiler-blackhole and slow steps are in the same job. `release.yml`,
-  job `test`: the Ubuntu step before "Run tests". The lint job runs no
-  tests and needs no change.
-- `.claude/CLAUDE.md`: name Graphviz (`dot` on the path) under "Necessary
-  tools", and state that the test fails without it.
+- `tests.yml`, job `tests`: install Graphviz next to the R install steps and
+  before "Validation tests", with `sudo apt-get install -y graphviz` on Ubuntu
+  (after the `apt-get update` of the R step) and `brew install graphviz` on
+  macOS, with the same `if` form. "Validation tests" runs
+  `clojure -M:validation` with no suite name, thus it runs `:validation` and
+  `:graphviz` and its command does not change.
+- `.claude/CLAUDE.md`, "Validation Tests": give the `:graphviz` command, and
+  state that this suite needs Graphviz (`dot` on the path) and not R, and
+  fails without it. Do not add Graphviz to "Necessary tools".
 - Final checks, all on the final code:
-  - `clojure -M:kaocha:dev:test :all --reporter dots`
+  - `clojure -M:kaocha:dev:test :all --reporter dots`, also with `dot` not on
+    the path
+  - `clojure -M:validation :graphviz --reporter dots`
   - `bb code-lint`, `bb code-format check`, `bb link-lint`
   - `clojure -M:dev:test:check-warnings` (no reflection or boxed math
     warning from the new namespace)
   - Regression of existing views: no file under `criterium/view.clj` or
     `criterium/viewer` is in the diff of the task, and their tests pass in
     the full run.
-- Limit: the workflows cannot run before a push, which needs the authority of
+- Limit: the changed workflow cannot run before a push, which needs the authority of
   the user. The evidence at implementation is the review of the diff. Record
   this limit in `implementation.md`.
 
@@ -323,11 +360,11 @@ Outcome: a user can find and use the export, and CI can run the test.
 | No estimates or confidence intervals | 5 |
 | Existing views and their output preserved | 7 |
 | Task decisions: C default, B optional, counts on the source, summaries separate | 3, 4, 5 |
-| Project decision: the test fails without `dot`; both workflows and `.claude/CLAUDE.md` | 6, 7 |
+| Project decision: own `:graphviz` suite that fails without `dot`; `tests.yml` and `.claude/CLAUDE.md`; `:all` and `release.yml` do not need it | 6, 7 |
 | Design failure policy: bad arguments, wrong shapes, cycles, large values | 1, 2, 3, 4, 5 |
 | Validation policy: no Malli in production code | 1 (plain checks only) |
 
-Not covered: a CI run of the changed workflows (see slice 7).
+Not covered: a CI run of the changed workflow (see slice 7).
 
 ## Evidence obligations
 

@@ -3,7 +3,8 @@
 Use the checks of the corresponding [plan](plan.md) slice. After each step,
 run the focused tests:
 `clojure -M:kaocha:dev:test --reporter dots --focus criterium.analysis-graph-test`.
-Commit after each step.
+From step 6b, also run `clojure -M:validation :graphviz --reporter dots`, which
+needs `dot` on the path. Commit after each step.
 
 ## 1. Nodes and input edges
 
@@ -29,7 +30,7 @@ Commit after each step.
 - [ ] 3a. Add the complete and bounded print functions with the plan
   bounds and the fixed print settings. Change the sort of step 1b to use
   them, so that the print settings of the caller do not change the order.
-  Pass `values-test`.
+  Pass `values-test`, which checks the functions, IDs and edge paths.
 - [ ] 3b. Add the type line and the sample metadata lines, with the product
   of evaluations and the number format. Pass `sample-metadata-test` and
   `no-observations-test`.
@@ -42,12 +43,13 @@ Commit after each step.
   read, and note the key names in `implementation.md` if they differ from
   the plan.
 - [ ] 4b. Add the detailed settings lines, with `:by-metric` lines by
-  metric, and the "not readable" line for a wrong shape.
+  metric, and the "not readable" line for a wrong shape. Pass the detailed
+  view of `settings-values-test`: complete quantile lists and metric paths.
 - [ ] 4c. Add the requested and effective comparison with its equality
   rules and the ID rule. Pass `requested-effective-test` and
   `equality-test`.
-- [ ] 4d. Add the differences view. Pass `differences-key-test` and
-  `bootstrap-settings-test` in both views.
+- [ ] 4d. Add the differences view. Pass `differences-key-test`, and
+  `settings-values-test` and `bootstrap-settings-test` in both views.
 
 ## 5. Summaries
 
@@ -66,9 +68,11 @@ Commit after each step.
 - [ ] 6a. Add `dot` with generated names, quoted labels and the three
   escape rules. Pass `dot-text-test`, including the empty graph and the
   check that no label line is empty.
-- [ ] 6b. Add `graphviz-test`: render SVG with `dot`, parse it without the
-  external DTD and compare nodes, edges and label lines with the model.
-  Verify the failure message one time with `dot` removed from `PATH`, and
+- [ ] 6b. Add the `:graphviz` suite to `validation-tests.edn` and
+  `graphviz-test` to `criterium.validation.analysis-graph-graphviz-test`:
+  render SVG with `dot`, parse it without the external DTD and compare nodes,
+  edges and label lines with the model, with the line break rule applied.
+  Confirm that `:all` and `:validation` do not select the test. Verify the failure message one time with `dot` removed from `PATH`, and
   record the result in `implementation.md`.
 
 ## 7. Documentation, tools and final checks
@@ -76,9 +80,10 @@ Commit after each step.
 - [ ] 7a. Document `dot` in `README.ALPHA.md`. Run the example in a REPL
   and render its output with Graphviz.
 - [ ] 7b. Install Graphviz in the `tests` job of `tests.yml` (Ubuntu and
-  macOS) and the `test` job of `release.yml`. Name Graphviz in
-  `.claude/CLAUDE.md`. Review the workflow diff; record in
-  `implementation.md` that the workflows did not run.
-- [ ] 7c. Run the final checks of plan slice 7 on the final code. Confirm
+  macOS), before "Validation tests". Describe the `:graphviz` suite in
+  `.claude/CLAUDE.md`. Do not change `release.yml`. Review the workflow diff;
+  record in `implementation.md` that the workflow did not run.
+- [ ] 7c. Run the final checks of plan slice 7 on the final code, including
+  the `:graphviz` suite, and `:all` with `dot` not on the path. Confirm
   that the diff of the task has no file of the views or viewers. Record
   the commands and results in `implementation.md`.

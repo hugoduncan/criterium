@@ -6,7 +6,7 @@ A pure function reads the [provenance records](../../closed/006-analysis-provena
 
 `criterium.analysis-graph` has two public functions.
 
-- `graph` takes the data map and options and returns a graph model: nodes with label lines, and edges with a kind, role and path. The model is plain data. Other formats can use it later. Its shape is not a compatibility commitment.
+- `graph` takes the data map and options and returns a graph model: nodes with label lines, and edges with label lines, a kind, a role and a path. The model is plain data. Other formats can use it later. Its shape is not a compatibility commitment.
 - `dot` takes the same arguments and returns the DOT text of that model.
 
 The options are `:detail` (`:detailed` by default, or `:differences`) and `:summaries?` (false by default). Each option changes label lines only. The nodes and edges are the same for all four combinations.
@@ -102,7 +102,7 @@ Limits:
 
 ## Decisions
 
-Inherited: record paths and roles, requested and effective options ([task 006](../../closed/006-analysis-provenance/task-decisions.md)); display choices ([task decisions](task-decisions.md)); digest counts ([task 008](../../closed/008-digest-outliers/requirements.md)). New for the project: tests need Graphviz ([project decisions](project-decisions.md)).
+Inherited: record paths and roles, requested and effective options ([task 006](../../closed/006-analysis-provenance/task-decisions.md)); display choices ([task decisions](task-decisions.md)); digest counts ([task 008](../../closed/008-digest-outliers/requirements.md)). New for the project: the Graphviz test has its own suite ([project decisions](project-decisions.md)).
 
 | Decision | Alternative | Reason |
 | --- | --- | --- |
@@ -114,14 +114,15 @@ Inherited: record paths and roles, requested and effective options ([task 006](.
 | Evaluation product from recorded fields | Recorded `:eval-count` only | Both factors are recorded. A missing factor gives no product. |
 | Key rule for the differences view | A list of keys for each operation | Custom steps need no registration. Cost: a method key with another name shows only in the detailed view, and `:bootstrap-size` needs a condition because it has two meanings. |
 | Quoted labels | HTML-like labels | Three escapes are sufficient. Cost: no text styles in a label. |
-| Graphviz check fails without `dot` | Skip when absent | A skipped check gives no evidence. The failure names Graphviz. Cost: developers and both CI workflows that run the tests install it. |
+| Graphviz check in its own `:graphviz` suite, which fails without `dot` | In `:all`; or skip when absent | User decision. The external tool does not become a condition of the main tests or the release. A skipped check gives no evidence. Cost: the release workflow does not do this check. |
+| Hand-written data maps in the Graphviz test | Real analyses, with the test helpers on the `:validation` classpath | The suite checks the text, not the analyses. The `:all` tests check the model on real analyses. The classpath of the R tests does not change. |
 
 ## Coverage
 
 | Requirement | Design |
 | --- | --- |
 | Export a retained result; no rerun; input unchanged | Interface; pure functions |
-| Graphviz accepts the text; special characters | DOT text. A test exports special characters, renders SVG with `dot`, and compares the nodes, edges and labels with the model. Do not use the `text` fields of the JSON output: they cut text that has backslashes |
+| Graphviz accepts the text; special characters | DOT text. Tests in `:all` check the exact text and the escapes. A test in the `:graphviz` suite exports special characters, renders SVG with `dot`, and compares the nodes, edges and labels with the model. Do not use the `text` fields of the JSON output: they cut text that has backslashes |
 | Viewer output and observations are not labels; starting entry; empty graph | Shown entry; Labels |
 | Five nodes, seven edges; shared sources; `:q` as `:quantiles` only for outliers | Input edge, rule 3 |
 | `:a/q` and `:b/q`; `[:capture :trace]`; no skipped steps | Identity by ID or full path; rule 5; records only |
@@ -131,6 +132,8 @@ Inherited: record paths and roles, requested and effective options ([task 006](.
 | Views C and B; requested and effective; request without effect; E | Settings |
 | Summaries independent; both views; digest counts; scales | Interface; Summaries |
 | Usage documentation | Interface |
+
+The `:graphviz` suite selects only namespaces that end with `-graphviz-test`, in `bases/criterium/validation`. The `:validation` suite selects `-validation-test`, thus neither suite runs the tests of the other.
 
 Not decided here, and not blocking: the numbers for the print bounds. The plan chooses them.
 
