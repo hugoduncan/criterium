@@ -5,6 +5,7 @@
    [criterium.analyse-test :refer [metrics-samples]]
    [criterium.analyse.digest-samples-test :refer [digest-samples]]
    [criterium.analysis-graph :as analysis-graph]
+   [criterium.array :as arr]
    [criterium.benchmark :as benchmark]))
 
 (def observations {[:elapsed-time] (vec (range 1 101))})
@@ -39,24 +40,28 @@
   {:nodes (node-ids graph)
    :edges (:edges graph)})
 
-(defn- lines
-  "The label lines of the node with this identity, after the title."
-  [graph identity]
+(defn- all-lines
+  "The label lines of the node with this kind and identity."
+  [graph [kind identity]]
   (->> (:nodes graph)
-       (filter #(= identity (:identity %)))
+       (filter #(= [kind identity] [(:kind %) (:identity %)]))
        first
-       :lines
-       rest
-       vec))
+       :lines))
+
+(defn- title
+  "The first label line of the node with this kind and identity."
+  [graph node]
+  (first (all-lines graph node)))
+
+(defn- lines
+  "The label lines of the node with this kind and identity, after the title."
+  [graph node]
+  (vec (rest (all-lines graph node))))
 
 (defn- label
-  "The label text of the node with this identity."
-  [graph identity]
-  (->> (:nodes graph)
-       (filter #(= identity (:identity %)))
-       first
-       :lines
-       (str/join "\n")))
+  "The label text of the node with this kind and identity."
+  [graph node]
+  (str/join "\n" (all-lines graph node)))
 
 (deftest arguments-test
   ;; The caller must learn of a bad argument before any work, and the options
@@ -80,21 +85,30 @@
             (is (= expected
                    (select-keys (ex-data thrown) (keys expected))))))))
     (testing "has the same nodes and edges for all options"
-      (let [data (analyse [:transform-log
-                           :quantiles
-                           :outliers
-                           :histogram
-                           :stats
-                           [:bootstrap-stats {:seed 42 :bootstrap-size 50}]]
-                          (metrics-samples observations 64))
-            expected (structure (analysis-graph/graph data))]
-        (is (seq (:nodes expected)))
-        (doseq [detail [:detailed :differences]
-                summaries? [false true]
-                :let [options {:detail detail :summaries? summaries?}]]
-          (testing (pr-str options)
-            (is (= expected
-                   (structure (analysis-graph/graph data options))))))))))
+      (doseq [[case-name data]
+              {"real analyses"
+               (analyse [:transform-log
+                         :quantiles
+                         :outliers
+                         :histogram
+                         :stats
+                         [:bootstrap-stats {:seed 42 :bootstrap-size 50}]]
+                        (metrics-samples observations 64))
+               "a replaced ID, a path source and a missing source"
+               {:q       {:provenance {:previous {}}}
+                :capture {:trace {:records []}}
+                :reader  {:provenance {:inputs {:quantiles [:q]
+                                                :trace     [:capture :trace]
+                                                :removed   [:removed]}}}}}
+              :let [expected (structure (analysis-graph/graph data))]]
+        (testing case-name
+          (is (seq (:nodes expected)))
+          (doseq [detail [:detailed :differences]
+                  summaries? [false true]
+                  :let [options {:detail detail :summaries? summaries?}]]
+            (testing (pr-str options)
+              (is (= expected
+                     (structure (analysis-graph/graph data options)))))))))))
 
 (deftest shown-entry-test
   ;; Only the starting entries and the entries with provenance are analyses.
@@ -105,19 +119,24 @@
         (testing id
           (let [graph (analysis-graph/graph {id {}})]
             (is (= [[:entry id]] (node-ids graph)))
-            (is (str/includes? (label graph id) (pr-str id)))))))
+            (is (str/includes? (label graph [:entry id]) (pr-str id)))))))
     (testing "shows an analysis with its ID and operation"
       (let [graph (analysis-graph/graph
                    (analyse [[:quantiles {:id :q}]]
                             (metrics-samples observations 1)))]
         (is (= [[:entry :q] [:entry :samples]] (node-ids graph)))
-        (is (str/includes? (label graph :q) ":q"))
-        (is (str/includes? (label graph :q) ":quantiles"))))
+        (is (= [":q (entry)" "operation :quantiles"]
+               (take 2 (all-lines graph [:entry :q]))))))
     (testing "ignores other entries"
       (let [ignored {:viewer-output  [:table "text"]
                      :metric->values {[:elapsed-time] [1 2]}
                      :result         {:type :custom}
-                     :note           nil}]
+                     :note           nil
+                     ;; A lookup in these can throw for a key of another type.
+                     :by-name        (sorted-map "a" 1)
+                     :by-path        (sorted-map [:elapsed-time] 1)
+                     :names          (sorted-set "a")
+                     :java-map       (java.util.TreeMap. {"a" 1})}]
         (is (= {:nodes [] :edges []} (analysis-graph/graph ignored)))
         (is (= [[:entry :samples]]
                (node-ids (analysis-graph/graph
@@ -143,6 +162,12 @@
                          :stats
                          [:bootstrap-stats {:seed 42 :n-bootstrap 50}]]
                         (metrics-samples observations 1))
+          values-of (fn [result]
+                      (update-vals (get-in result [:samples :metric->values])
+                                   #(arr/fold % conj [])))
+          before (into {} data)
+          ;; The two data maps share the arrays that hold the observations.
+          values (values-of data)
           graph (analysis-graph/graph data)]
       (testing "shows each entry of a pipeline one time"
         (is (= [[:entry :bootstrap-stats]
@@ -165,9 +190,8 @@
                 [":samples"] [":samples"] [":samples"]]
                (mapv :lines (:edges graph)))))
       (testing "leaves the data map unchanged"
-        (let [before (into {} data)]
-          (analysis-graph/graph data)
-          (is (= before data)))))))
+        (is (= before data))
+        (is (= values (values-of data)))))))
 
 (deftest identity-test
   ;; Sources with similar names must stay distinct, and a shared source must
@@ -192,10 +216,17 @@
                     :sites   {:provenance
                               {:inputs {:trace [:capture :trace]}}}})]
         (is (= [[:entry :flow] [:entry :sites] trace] (node-ids graph)))
-        (is (str/includes? (label graph [:capture :trace])
-                           "[:capture :trace]"))
+        (is (= "[:capture :trace] (path)" (title graph trace)))
         (is (= [[trace [:entry :flow] :trace] [trace [:entry :sites] :trace]]
                (input-edges graph)))))
+    (testing "keeps a path source that is a sorted map"
+      (let [trace [:path-source [:capture :trace]]
+            graph (analysis-graph/graph
+                   {:capture {:trace (sorted-map "a" 1)}
+                    :flow    {:provenance
+                              {:inputs {:trace [:capture :trace]}}}})]
+        (is (= [[:entry :flow] trace] (node-ids graph)))
+        (is (= [[trace [:entry :flow] :trace]] (input-edges graph)))))
     (testing "draws an edge for each role, with a path inside an entry"
       (let [graph (analysis-graph/graph
                    {:samples {:allocation-trace {:records []}}
@@ -224,10 +255,10 @@
         (is (= [[[:entry :samples] [:entry :outliers] :samples]
                 [missing [:entry :outliers] :quantiles]]
                (input-edges graph)))
-        (is (str/includes? (label graph [:quantiles]) "[:quantiles]"))
-        (is (str/includes? (label graph [:quantiles]) "missing source"))))
+        (is (str/includes? (label graph missing) "[:quantiles]"))
+        (is (str/includes? (label graph missing) "missing source"))))
     (testing "keeps the full path of a value that is false or absent"
-      (doseq [samples [{} {:allocation-trace false}]]
+      (doseq [samples [{} {:allocation-trace false} (sorted-map "a" 1)]]
         (testing (pr-str samples)
           (is (= [[[:missing-source [:samples :allocation-trace]]
                    [:entry :flow]
@@ -265,8 +296,8 @@
                (version-edges graph :replaced-by)))
         (is (= [["replaced by"]]
                (mapv :lines (edges-of graph :replaced-by))))
-        (is (str/includes? (label graph [:stats 1]) ":stats"))
-        (is (str/includes? (label graph [:stats 1]) "earlier version"))))
+        (is (str/starts-with? (title graph earlier)
+                              ":stats (earlier version"))))
     (testing "follows the versions of a step that reads its own ID"
       (let [own     {:inputs {:value [:x]}}
             graph   (analysis-graph/graph
@@ -280,7 +311,29 @@
         (is (= [[earlier [:entry :x]]
                 [first-value earlier]]
                (version-edges graph :replaced-by)))
-        (is (str/includes? (label graph :x) ":x"))))
+        (is (= ":x (earlier value, not recorded)"
+               (title graph first-value)))))
+    (testing "links each earlier version to the next one"
+      (let [own         {:inputs {:value [:x]}}
+            graph       (analysis-graph/graph
+                         {:x {:provenance
+                              (assoc own :previous (assoc own :previous own))}})
+            second-last [:earlier-version [:x 1]]
+            third-last  [:earlier-version [:x 2]]
+            first-value [:unrecorded-value :x]]
+        (is (= [second-last third-last [:entry :x] first-value]
+               (node-ids graph)))
+        (is (= [[second-last [:entry :x] :value]
+                [third-last second-last :value]
+                [first-value third-last :value]]
+               (input-edges graph)))
+        (is (= [[second-last [:entry :x]]
+                [third-last second-last]
+                [first-value third-last]]
+               (version-edges graph :replaced-by)))
+        (is (= ["1" "2"]
+               (map #(re-find #"\d+" (title graph %))
+                    [second-last third-last])))))
     (testing "shows the path that a step read inside its own ID"
       (is (= [[":value [:x :part]"]]
              (mapv :lines
@@ -305,7 +358,8 @@
                (version-edges graph :possible-version)))
         (is (= #{["possible version"]}
                (set (map :lines (edges-of graph :possible-version)))))
-        (is (= 1 (count (filter #{unknown} (node-ids graph)))))))
+        (is (= 1 (count (filter #{unknown} (node-ids graph)))))
+        (is (= ":q (version not recorded)" (title graph unknown)))))
     (testing "counts an earlier value without a record as a version"
       (let [graph   (analysis-graph/graph
                      {:x      {:provenance {:inputs {:value [:x]}}}
@@ -357,15 +411,24 @@
                                              :x       {:provenance record}})]
             (is (= [[:entry :samples] [:entry :x]] (node-ids graph)))
             (is (= [] (:edges graph)))
-            (is (str/includes? (label graph :x) expected))))))
+            (is (str/includes? (label graph [:entry :x]) expected))))))
+    (testing "keeps the node of a record that is a sorted map"
+      (doseq [record [(sorted-map "a" 1)
+                      {:previous (sorted-map "a" 1)}]]
+        (testing (pr-str record)
+          (is (some #{[:entry :x]}
+                    (node-ids (analysis-graph/graph
+                               {:x {:provenance record}})))))))
     (testing "keeps the readable inputs of the same record"
       (let [graph (analysis-graph/graph
                    {:samples {}
-                    :x       {:provenance {:inputs {:bad     5
-                                                    :samples [:samples]}}}})]
+                    :x       {:provenance {:options 5
+                                           :inputs  {:bad     5
+                                                     :samples [:samples]}}}})]
         (is (= [[[:entry :samples] [:entry :x] :samples]]
                (input-edges graph)))
-        (is (str/includes? (label graph :x) "input :bad not readable"))))
+        (is (= ["input :bad not readable" "options not readable"]
+               (lines graph [:entry :x])))))
     (testing "ends the chain at a previous version that is not readable"
       (let [graph   (analysis-graph/graph
                      {:x      {:provenance
@@ -379,7 +442,7 @@
         (is (= #{earlier [:entry :x] [:entry :reader] [:unrecorded-value :x]
                  [:version-not-recorded :x]}
                (set (node-ids graph))))
-        (is (str/includes? (label graph [:x 1])
+        (is (str/includes? (label graph earlier)
                            "previous version not readable"))))
     (testing "treats an ID with an unreadable previous version as replaced"
       (is (= [[[:version-not-recorded :x] [:entry :reader] :value]]
@@ -395,7 +458,8 @@
         (testing (pr-str record)
           (let [graph (analysis-graph/graph {:x {:provenance record}})]
             (is (= [] (:edges graph)))
-            (is (not (str/includes? (label graph :x) "not readable")))))))))
+            (is (not (str/includes? (label graph [:entry :x])
+                                    "not readable")))))))))
 
 (deftest values-test
   ;; An ID or a path must be complete to identify a value, and no label can
@@ -405,11 +469,14 @@
           path    (into [:samples] (map #(keyword (str "k" %))) (range 20))
           data    {:samples (assoc-in {} (rest path) 1)
                    long-id  {:provenance {:inputs {:value path}}}
-                   :a/b     {:provenance {:analysis {:x/y 1 :x/z [1 2 3]}
-                                          :inputs   {:own [long-id]}}}}
-          graph   (analysis-graph/graph data)]
+                   :a/b     {:provenance
+                             {:analysis {:x/y 1
+                                         :x/z ["s" (with-meta 'sym {:m 1})]}
+                              :inputs   {:own [long-id]}}}}
+          graph   (binding [*print-namespace-maps* false]
+                    (analysis-graph/graph data))]
       (testing "shows a complete ID and a complete edge path"
-        (is (str/includes? (label graph long-id) (pr-str long-id)))
+        (is (str/includes? (label graph [:entry long-id]) (pr-str long-id)))
         (is (= #{[":own"] [(str ":value " (pr-str path))]}
                (set (map :lines (:edges graph))))))
       (testing "does not depend on the print settings of the caller"
@@ -417,6 +484,8 @@
                (binding [*print-length*         1
                          *print-level*          1
                          *print-readably*       false
+                         *print-dup*            true
+                         *print-meta*           true
                          *print-namespace-maps* true]
                  (analysis-graph/graph data))))))))
 
@@ -430,9 +499,10 @@
         (let [graph (analysis-graph/graph
                      (analyse [:stats] (dissoc samples :eval-count)))]
           (is (= ["type :criterium/metrics-samples" product]
-                 (lines graph :samples)))
-          (is (not (str/includes? (label graph :stats) "100")))
-          (is (not (str/includes? (label graph :stats) "evaluation")))))
+                 (lines graph [:entry :samples])))
+          (is (not (str/includes? (label graph [:entry :stats]) "100")))
+          (is (not (str/includes? (label graph [:entry :stats])
+                                  "evaluation")))))
       (testing "shows a recorded evaluation count without a calculation"
         (is (= ["type :criterium/metrics-samples"
                 "100 samples"
@@ -440,20 +510,20 @@
                 "6,401 evaluations"]
                (lines (analysis-graph/graph
                        {:samples (assoc samples :eval-count 6401)})
-                      :samples))))
+                      [:entry :samples]))))
       (testing "names a digest, and omits the fields that it does not have"
         (is (= ["type :criterium/digest" "100 samples"]
                (lines (analysis-graph/graph
                        {:samples (dissoc (digest-samples observations 64)
                                          :batch-size
                                          :eval-count)})
-                      :samples))))
+                      [:entry :samples]))))
       (testing "recognises a type that derives from metric samples"
         (is (= ["type :criterium/collected-metrics-samples" "1 sample"]
                (lines (analysis-graph/graph
                        {:samples {:type :criterium/collected-metrics-samples
                                   :num-samples 1}})
-                      :samples))))
+                      [:entry :samples]))))
       (testing "names a count that is not a number"
         (is (= ["type :criterium/metrics-samples"
                 ":num-samples not readable"
@@ -462,7 +532,11 @@
                        {:samples {:type        :criterium/metrics-samples
                                   :num-samples "100"
                                   :batch-size  64}})
-                      :samples))))
+                      [:entry :samples]))))
+      (testing "keeps the node of samples in a sorted map"
+        (is (= [[:entry :samples]]
+               (node-ids (analysis-graph/graph
+                          {:samples (sorted-map "a" 1)})))))
       (testing "shows a large count in full, in all locales"
         (let [locale (java.util.Locale/getDefault)]
           (try
@@ -472,7 +546,7 @@
                          {:samples {:type        :criterium/metrics-samples
                                     :num-samples Long/MAX_VALUE
                                     :batch-size  10}})
-                        :samples)
+                        [:entry :samples])
                  " = 92,233,720,368,547,758,070 evaluations"))
             (finally
               (java.util.Locale/setDefault locale)))))
@@ -480,7 +554,8 @@
         (doseq [value [{:type :custom :num-samples 100} '(1) 5]]
           (testing (pr-str value)
             (is (not (str/includes?
-                      (label (analysis-graph/graph {:domain value}) :domain)
+                      (label (analysis-graph/graph {:domain value})
+                             [:entry :domain])
                       "sample")))))))))
 
 (deftest no-observations-test
@@ -488,12 +563,23 @@
   (testing "graph"
     (testing "shows no observation and no viewer output"
       (let [observation 987654321
-            data        {[:elapsed-time] (vec (repeat 100 observation))}]
-        (doseq [samples [(metrics-samples data 1) (digest-samples data 1)]]
-          (testing (:type samples)
-            (let [graph (analysis-graph/graph
-                         (assoc (analyse [:quantiles :transform-log] samples)
-                                :viewer-output [observation]))]
+            values      {[:elapsed-time] (vec (repeat 100 observation))}]
+        (doseq [[field samples]
+                {:metric->values (metrics-samples values 1)
+                 :metric->digest (digest-samples values 1)}
+                summaries? [false true]]
+          (testing (pr-str field {:summaries? summaries?})
+            (let [;; The real values do not print this number: an array prints
+                  ;; no elements, and a derived value is a logarithm.
+                  retain (fn [data id]
+                           (assert (get-in data [id field]))
+                           (assoc-in data [id field] {[:a] observation}))
+                  graph  (-> (analyse [:quantiles :transform-log] samples)
+                             (retain :samples)
+                             (retain :log-samples)
+                             (assoc :viewer-output [observation])
+                             (analysis-graph/graph
+                              {:summaries? summaries?}))]
               (is (= [[:entry :log-samples] [:entry :quantiles]
                       [:entry :samples]]
                      (node-ids graph)))
@@ -512,7 +598,7 @@
         log-lines (fn [data id]
                     (rest (lines (analysis-graph/graph data
                                                        {:detail :differences})
-                                 id)))]
+                                 [:entry id])))]
     (testing "graph"
       (testing "shows only the type of samples whose source shows the counts"
         (is (= [type-line]
@@ -562,11 +648,11 @@
                  (lines (analysis-graph/graph {:samples samples
                                                :flow    (reading path)
                                                :sites   (reading path)})
-                        :samples)))
+                        [:entry :samples])))
           (testing "and not a trace that no analysis read"
             (is (not (str/includes?
                       (label (analysis-graph/graph {:samples samples})
-                             :samples)
+                             [:entry :samples])
                       "allocation trace"))))))
       (testing "states what it can read of the evaluation count"
         (doseq [[eval-count expected]
@@ -577,13 +663,13 @@
                          {:samples {:allocation-trace
                                     (assoc trace :eval-count eval-count)}
                           :flow    (reading [:samples :allocation-trace])})
-                        :samples)))))
+                        [:entry :samples])))))
       (testing "shows the counts of a trace outside the entries"
         (is (= ["type :criterium/allocation-trace" "1,500 evaluations"]
                (lines (analysis-graph/graph
                        {:capture {:trace trace}
                         :flow    (reading [:capture :trace])})
-                      [:capture :trace])))))))
+                      [:path-source [:capture :trace]])))))))
 
 (deftest dot-text-test
   ;; Graphviz gives a meaning to some characters. A name in the data must not
@@ -627,7 +713,9 @@
               (testing place
                 (is (str/includes? text expected))))))))
     (testing "does not depend on the order of maps"
-      (let [ids     (map #(keyword (str "k" %)) (range 20))
+      ;; A map with more than 8 keys has the same order for each insertion
+      ;; order of these keys.
+      (let [ids     (map #(keyword (str "k" %)) (range 5))
             data-of (fn [ordered-ids]
                       (into {}
                             (map (fn [id]

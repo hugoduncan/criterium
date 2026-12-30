@@ -18,7 +18,7 @@
 
   A digest counts the weights of centroids, which estimate observations."
   [sources]
-  (let [value-type (:type (some :value sources))]
+  (let [value-type (values/lookup (some :value sources) :type)]
     (cond
       (isa? value-type :criterium/digest)          "estimated observation"
       (isa? value-type :criterium/metrics-samples) "sample")))
@@ -28,8 +28,8 @@
   [{:keys [record value]}]
   (when (and (some? value)
              (nil? record)
-             (nil? (:provenance value)))
-    (let [batch-size (:batch-size value)]
+             (nil? (values/lookup value :provenance)))
+    (let [batch-size (values/lookup value :batch-size)]
       (cond
         (nil? batch-size)          "sample scale, batch size not recorded"
         (not (number? batch-size)) nil
@@ -46,14 +46,6 @@
     "scale not determined"))
 
 ;;; Fields
-
-(defn- field-text
-  "The text of a field, or nil if result does not have the field."
-  [result field readable? text-fn]
-  (when-some [value (get result field)]
-    (if (readable? value)
-      (text-fn value)
-      (str (values/print-bounded field) " not readable"))))
 
 (defn- numbers?
   [value]
@@ -74,56 +66,59 @@
                                ", unit not determined"))
                         (when (seq positive)
                           (str " " (values/print-bounded positive)))))))]
-    [(field-text result
-                 :outlier-counts
-                 #(and (map? %)
-                       (every? (some-fn nil? number?) (vals %)))
-                 text)]))
+    [(values/field-text result
+                        :outlier-counts
+                        #(and (map? %)
+                              (every? (some-fn nil? number?) (vals %)))
+                        text)]))
 
 (defn- histogram-texts
   [result sources]
   (let [width-text #(str "bin width " (values/print-bounded %)
                          " (" (scale sources) ")")]
-    [(field-text result :num-bins number? #(values/quantity % "bin"))
+    [(values/field-text result :num-bins number? #(values/quantity % "bin"))
      (if (some? (:width result))
-       (field-text result :width number? width-text)
-       (field-text result :widths numbers?
-                   (fn [widths]
-                     (when (and (seq widths) (apply == widths))
-                       (width-text (first widths))))))]))
+       (values/field-text result :width number? width-text)
+       (values/field-text result :widths numbers?
+                          (fn [widths]
+                            (when (and (seq widths) (apply == widths))
+                              (width-text (first widths))))))]))
 
 (defn- kde-texts
   [result sources]
-  [(field-text result :bandwidth number?
-               #(str "bandwidth " (values/print-bounded %)
-                     " (" (scale sources) ")"))
-   (field-text result :grid sequential?
-               #(str "grid size " (values/quantity (count %) "point")))])
+  [(values/field-text result :bandwidth number?
+                      #(str "bandwidth " (values/print-bounded %)
+                            " (" (scale sources) ")"))
+   (values/field-text result :grid sequential?
+                      #(str "grid size " (values/quantity (count %) "point")))])
 
 (defn- modes-texts
   [result _sources]
-  [(field-text result :n-modes number? #(values/quantity % "mode"))])
+  [(values/field-text result :n-modes number? #(values/quantity % "mode"))])
 
 (defn- classification-texts
   [result _sources]
-  [(field-text result :classification keyword?
-               #(str "classification " (values/print-bounded %)))])
+  [(values/field-text result :classification keyword?
+                      #(str "classification " (values/print-bounded %)))])
 
 (defn- effective-sample-size-texts
   [result _sources]
   (let [field  :effective-sample-size
         sizes  (get result field)]
     (if (map? sizes)
-      [(field-text sizes :n-effective number?
-                   #(str "effective sample size " (values/print-bounded %)))
-       (field-text sizes :n-original number?
-                   #(str "calculated from " (values/quantity % "sample")))]
-      [(field-text result field map? identity)])))
+      [(values/field-text sizes :n-effective number?
+                          #(str "effective sample size "
+                                (values/print-bounded %)))
+       (values/field-text sizes :n-original number?
+                          #(str "calculated from "
+                                (values/quantity % "sample")))]
+      [(values/field-text result field map? identity)])))
 
 (defn- distribution-texts
   [result _sources]
-  [(field-text result :best-model keyword?
-               #(str "selected distribution " (values/print-bounded %)))])
+  [(values/field-text result :best-model keyword?
+                      #(str "selected distribution "
+                            (values/print-bounded %)))])
 
 ;;; Metrics
 
@@ -185,8 +180,9 @@
   A value of another type gives no lines."
   [value sources]
   (when-some [{:keys [field by-metric texts]
-               :or   {by-metric identity}} (summaries (:type value))]
-    (let [results (get value field)]
+               :or   {by-metric identity}}
+              (summaries (values/lookup value :type))]
+    (let [results (values/lookup value field)]
       (cond
         (nil? results)
         []

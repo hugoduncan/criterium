@@ -31,12 +31,26 @@
                                    "print-bounded"  values/print-bounded}]
       (testing fn-name
         (testing "sorts maps and sets at each depth"
-          (let [ks (map #(keyword (str "k" %)) (range 10 40))]
-            (doseq [[a b] [[(zipmap ks ks) (zipmap (reverse ks) (reverse ks))]
+          (let [ks       (map #(keyword (str "k" %)) (range 10 40))
+                ;; These differ only after the cut of a bounded value.
+                long-a   [1 2 3 4 5 6 7 8 :a]
+                long-b   [1 2 3 4 5 6 7 8 :b]]
+            (doseq [[a b] [[(apply array-map (interleave ks ks))
+                            (apply array-map
+                                   (interleave (reverse ks) (reverse ks)))]
+                           [(array-map long-a 1 long-b 2)
+                            (array-map long-b 2 long-a 1)]
                            [(apply array-map [:b 1 :a 2]) {:a 2 :b 1}]
                            [[(array-map :b 1 :a 2)] [{:a 2 :b 1}]]
                            [(list (array-map :b 1 :a 2)) '({:a 2 :b 1})]
                            [{(array-map :b 1 :a 2) 1} {{:a 2 :b 1} 1}]]]
               (is (= (print-value a) (print-value b)))))
           (is (= "{:a #{1 2 :b}, [:b] nil}"
-                 (print-value {[:b] nil :a #{:b 2 1}}))))))))
+                 (print-value {[:b] nil :a #{:b 2 1}}))))))
+    (testing "sort-by-text"
+      (testing "compares values after the cut of a bounded value"
+        (let [prefix (apply str (repeat 120 "x"))
+              sorted [(str prefix "a") (str prefix "b")]]
+          (is (= sorted
+                 (values/sort-by-text vector sorted)
+                 (values/sort-by-text vector (reverse sorted)))))))))

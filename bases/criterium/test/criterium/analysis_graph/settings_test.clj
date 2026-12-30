@@ -21,15 +21,14 @@
 
 (defn- lines
   "The label lines of the current entry with this ID, after the title."
-  ([data id detail] (lines data id detail false))
-  ([data id detail summaries?]
-   (->> (analysis-graph/graph data {:detail detail :summaries? summaries?})
-        :nodes
-        (filter #(= [:entry id] [(:kind %) (:identity %)]))
-        first
-        :lines
-        rest
-        vec)))
+  [data id detail]
+  (->> (analysis-graph/graph data {:detail detail})
+       :nodes
+       (filter #(= [:entry id] [(:kind %) (:identity %)]))
+       first
+       :lines
+       rest
+       vec))
 
 (defn- record-lines
   "The label lines of an entry that a custom step wrote with this record."
@@ -103,8 +102,11 @@
   ;; be large.
   (testing "graph"
     (let [many        (vec (range 100 200))
+          requested   (vec (range 10))
           metric-path (mapv #(keyword (str "k" %)) (range 20))
-          record      {:requested {:x-quantiles many :limits many}
+          record      {:requested {:x-quantiles requested
+                                   :y-quantiles requested
+                                   :limits      many}
                        :options   {:x-quantiles many
                                    :limits      many
                                    :by-metric   {metric-path {:seed 1}}}}]
@@ -119,7 +121,10 @@
                      (line-of (lines data :quantiles detail) ":quantiles")))))
           (testing "sorts the lines, and cuts neither quantiles nor a path"
             (is (= [":limits [100 101 102 103 104 105 106 107 ...]"
-                    (str ":x-quantiles " (pr-str many))
+                    (str ":x-quantiles requested " (pr-str requested)
+                         ", used " (pr-str many))
+                    (str ":y-quantiles requested " (pr-str requested)
+                         ", effective value not recorded")
                     (str "metric " (pr-str metric-path) ": :seed 1")]
                    (record-lines record detail)))))))
     (testing "shows the settings of one metric in a stable order"
@@ -137,13 +142,7 @@
              (record-lines {:requested {:seed 1} :options 5} :detailed))))
     (testing "accepts a sorted map with other keys"
       (is (= ["\"x\" 1"]
-             (record-lines {:options (sorted-map "x" 1)} :detailed))))
-    (testing "does not change the settings when it adds summaries"
-      (let [data (analyse [[:quantiles {:quantiles [0.99]}]]
-                          (metrics-samples observations 1))]
-        (doseq [detail details]
-          (is (= (lines data :quantiles detail false)
-                 (lines data :quantiles detail true))))))))
+             (record-lines {:options (sorted-map "x" 1)} :detailed))))))
 
 (deftest requested-effective-test
   ;; A request is not evidence of use. A user must see where they differ.
@@ -169,8 +168,8 @@
         (is (= ["metric [:a]: :size requested 5, used 4"
                 "metric [:b]: :size 5"]
                (record-lines {:requested {:size 5}
-                              :options   {:by-metric {[:a] {:size 4}
-                                                      [:b] {:size 5}}}}
+                              :options   {:by-metric {[:b] {:size 5}
+                                                      [:a] {:size 4}}}}
                              detail))))
       (testing "says that a request has no recorded effective value"
         (is (= [":ess-id requested :ess, effective value not recorded"
@@ -229,7 +228,8 @@
                [#{:a} [:a :b]]
                [{:linear {}} [:linear :constant]]
                [nil [:a]]
-               ["50" 50]]]
+               ["50" 50]
+               [{:a 1} (sorted-map "a" 1)]]]
         (testing (pr-str requested effective)
           (is (= [(str ":x requested " (pr-str requested)
                        ", used " (pr-str effective))]

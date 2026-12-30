@@ -13,7 +13,7 @@
 ;;; Arguments
 
 (def ^:private option-values
-  "The permitted values of each option. The first value is the default."
+  "The permitted values of each option."
   {:detail     [:detailed :differences]
    :summaries? [false true]})
 
@@ -48,14 +48,18 @@
 (defn- readable-inputs
   "The [role path] pairs of record that can give an edge."
   [record]
-  (let [inputs (:inputs record)]
+  (let [inputs (values/lookup record :inputs)]
     (when (map? inputs)
       (filterv (fn [[_ path]] (readable-path? path)) inputs))))
 
 (defn- unreadable-lines
   "A label line for each part of record that has the wrong shape."
   [record]
-  (let [{:keys [inputs options previous requested]} (when (map? record) record)
+  (let [part         #(when (map? record) (values/lookup record %))
+        inputs       (part :inputs)
+        previous     (part :previous)
+        requested    (part :requested)
+        options      (part :options)
         wrong-shape? #(and (some? %) (not (map? %)))]
     (cond-> []
       (wrong-shape? record)
@@ -94,7 +98,7 @@
   (into {}
         (filter (fn [[id value]]
                   (or (contains? starting-ids id)
-                      (some? (get value :provenance)))))
+                      (some? (values/lookup value :provenance)))))
         data))
 
 (defn- reads-id?
@@ -115,7 +119,7 @@
                     [:entry id]
                     [:earlier-version [id position]])
    :previous-node (cond
-                    (map? (:previous record))
+                    (map? (values/lookup record :previous))
                     [:earlier-version [id (inc position)]]
 
                     ;; The paths refer to the data before the step, thus the
@@ -127,9 +131,9 @@
   "All recorded versions of an entry, from the current one to the earliest."
   [[id value]]
   (loop [versions []
-         record   (:provenance value)]
+         record   (values/lookup value :provenance)]
     (let [versions (conj versions (version id (count versions) record))
-          previous (:previous record)]
+          previous (values/lookup record :previous)]
       (if (map? previous)
         (recur versions previous)
         versions))))
@@ -143,7 +147,7 @@
         (comp (filter (fn [{:keys [id node record previous-node]}]
                         (and (= [:entry id] node)
                              (or (some? previous-node)
-                                 (some? (:previous record))
+                                 (some? (values/lookup record :previous))
                                  ;; Collection wrote the first value.
                                  (and (contains? starting-ids id)
                                       (some? record))))))
@@ -159,19 +163,19 @@
   [{:keys [data entries replaced]} {:keys [id previous-node]} path]
   (let [source-id (first path)]
     (cond
-      (= id source-id)               previous-node
+      (= id source-id)                   previous-node
       ;; The recorder uses the same test for a present input.
-      (not (get-in data path))       [:missing-source path]
-      (contains? replaced source-id) [:version-not-recorded source-id]
-      (contains? entries source-id)  [:entry source-id]
-      :else                          [:path-source path])))
+      (not (values/lookup-in data path)) [:missing-source path]
+      (contains? replaced source-id)     [:version-not-recorded source-id]
+      (contains? entries source-id)      [:entry source-id]
+      :else                              [:path-source path])))
 
 (defn- retained-value
   "The value that data holds for a node, or nil if it holds none."
   [data [kind identity]]
   (case kind
-    :entry       (get data identity)
-    :path-source (get-in data identity)
+    :entry       (values/lookup data identity)
+    :path-source (values/lookup-in data identity)
     nil))
 
 ;;; Sample metadata
@@ -184,29 +188,26 @@
 
 (defn- sample-value?
   [value]
-  (boolean (some #(isa? (:type value) %) sample-types)))
-
-(defn- count-line
-  "A line for the count in a field, or nil if value does not have the field."
-  [value field line-fn]
-  (when-some [n (get value field)]
-    (if (number? n)
-      (line-fn n)
-      (str (values/print-bounded field) " not readable"))))
+  (let [value-type (values/lookup value :type)]
+    (boolean (some #(isa? value-type %) sample-types))))
 
 (defn- sample-count-lines
   "Lines for the recorded counts of a value that holds measurements."
-  [{:keys [num-samples batch-size eval-count] :as value}]
-  (let [samples    #(values/quantity % "sample")
-        batch      #(str (values/quantity % "evaluation") " per sample")
-        evaluation #(values/quantity % "evaluation")]
+  [value]
+  (let [num-samples (values/lookup value :num-samples)
+        batch-size  (values/lookup value :batch-size)
+        eval-count  (values/lookup value :eval-count)
+        samples     #(values/quantity % "sample")
+        batch       #(str (values/quantity % "evaluation") " per sample")
+        evaluation  #(values/quantity % "evaluation")]
     (if (and (nil? eval-count) (number? num-samples) (number? batch-size))
       [(str (samples num-samples) " × " (batch batch-size) " = "
             ;; The counts are of any number type. A direct call of *' gives a
             ;; boxed math warning.
             (evaluation (apply *' [num-samples batch-size])))]
       (into []
-            (keep (fn [[field line-fn]] (count-line value field line-fn)))
+            (keep (fn [[field line-fn]]
+                    (values/field-text value field number? line-fn)))
             [[:num-samples samples]
              [:batch-size batch]
              [:eval-count evaluation]]))))
@@ -245,7 +246,7 @@
         sources
         (let [sources (conj sources {:record record
                                      :value  (retained-value data source)})]
-          (if (= :transform-log (:analysis record))
+          (if (= :transform-log (values/lookup record :analysis))
             (recur (versions source) (conj visited source) sources)
             sources))))))
 
@@ -256,9 +257,10 @@
         (comp (filter #(= id (first %)))
               (map (fn [path]
                      (str "allocation trace at " (values/print-complete path)
-                          (when-some [line (count-line
-                                            (get-in data path)
+                          (when-some [line (values/field-text
+                                            (values/lookup-in data path)
                                             :eval-count
+                                            number?
                                             #(values/quantity % "evaluation"))]
                             (str ": " line))))))
         trace-paths))
@@ -271,7 +273,7 @@
              (comp (mapcat (comp readable-inputs :record))
                    (map val)
                    (filter next)
-                   (filter #(isa? (:type (get-in data %))
+                   (filter #(isa? (values/lookup-in data (conj (vec %) :type))
                                   :criterium/allocation-trace))
                    (distinct)))
        (values/sort-by-text vector)))
@@ -301,13 +303,13 @@
 
 (defn- type-lines
   [value]
-  (when-some [value-type (:type value)]
+  (when-some [value-type (values/lookup value :type)]
     [(str "type " (values/print-bounded value-type))]))
 
 (defn- version-node
   [{:keys [data detail summaries?] :as context} {:keys [id record] :as version}]
   (let [source    (:node version)
-        operation (:analysis record)
+        operation (values/lookup record :analysis)
         value     (retained-value data source)]
     (node source
           (into []

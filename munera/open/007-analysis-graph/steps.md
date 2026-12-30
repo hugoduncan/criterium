@@ -90,3 +90,22 @@ needs `dot` on the path. Commit after each step.
   the `:graphviz` suite, and `:all` with `dot` not on the path. Confirm
   that the diff of the task has no file of the views or viewers. Record
   the commands and results in `implementation.md`.
+
+## 8. Corrections from the implementation review
+
+The review examined `a6ce6dc3`. ID prefixes: I `review-task-implementation-`,
+T `task-test-review-`, TS `test-shaper-TS-`, D `review-task-docs-`,
+CS `code-shaper-`. No finding was held.
+
+- [x] 8a. Material. I-1, CS-1: a sorted map or set in the data does not stop
+  the export. T1, TS-1: `no-observations-test` detects the observations.
+- [x] 8b. Advisory, tests: T2, I-2, I-3, TS-3, TS-5 (words, ID and operation of
+  a node); T3, TS-7 (two earlier versions); T4, TS-4 (option test); T5, TS-8
+  (print settings); T6 and TS-9 (complete values in sorts); T7, TS-10 (summaries
+  last); T8, TS-11 (requested quantiles); T9, TS-2 (order checks); TS-6
+  (unchanged observations); TS-12 with Mechanical T11 (redundant check); TS-13
+  (edges with unreadable `:options`); TS-14, CS-4 (node lookups).
+- [x] 8c. Advisory, code and documents: CS-2 (`field-text`), CS-3 (docstring),
+  D-1, CS-5 and D-2 (`README.ALPHA.md`), CS-6 with Mechanical I-4
+  (`.claude/CLAUDE.md`).
+- [ ] 8d. Mechanical: I-5, T10, TS-15, CS-7, TS-16 to TS-20, CS-8 to CS-12.

@@ -27,16 +27,22 @@
   [plan samples]
   ((benchmark/->analyse plan) {:samples samples}))
 
+(defn- lines
+  "The label lines of the current entry with this ID."
+  [graph id]
+  (->> (:nodes graph)
+       (filter #(= [:entry id] [(:kind %) (:identity %)]))
+       first
+       :lines))
+
 (defn- results
   "The summary lines of the current entry with this ID."
   ([data id] (results data id :detailed))
   ([data id detail]
-   (->> (analysis-graph/graph data {:detail detail :summaries? true})
-        :nodes
-        (filter #(= [:entry id] [(:kind %) (:identity %)]))
-        first
-        :lines
-        (filterv #(str/starts-with? % "result ")))))
+   (filterv #(str/starts-with? % "result ")
+            (lines (analysis-graph/graph data
+                                         {:detail detail :summaries? true})
+                   id))))
 
 (defn- custom
   "Data in which a custom step wrote value and read the samples at :samples."
@@ -221,16 +227,19 @@
     (testing "names results that are not maps"
       (is (= ["result for metric [:a] not readable"]
              (results (custom (histogram-of 5) {}) :custom)))
-      (is (str/includes?
-           (pr-str (analysis-graph/graph
-                    (custom {:type :criterium/histogram :histograms 5} {})
-                    {:summaries? true}))
-           ":histograms not readable")))
+      (is (some #{":histograms not readable"}
+                (lines (analysis-graph/graph
+                        (custom {:type :criterium/histogram :histograms 5} {})
+                        {:summaries? true})
+                       :custom))))
     (testing "shows no line for an absent result"
       (doseq [value [{:type :criterium/histogram}
                      (histogram-of nil)
                      (histogram-of {})
-                     (histogram-of {:num-bins nil :width nil :widths nil})]]
+                     (histogram-of {:num-bins nil :width nil :widths nil})
+                     {:type :criterium/effective-sample-size
+                      :effective-sample-size-data
+                      {[:a] {:effective-sample-size (sorted-map "a" 1)}}}]]
         (testing (pr-str value)
           (is (= [] (results (custom value {}) :custom))))))))
 
@@ -283,6 +292,9 @@
                  {:samples {:batch-size 1}
                   :x       (merge {:batch-size 1} (reading :samples :custom))
                   :custom  (merge width (reading :x :custom))}
+                 "a source whose record has none of the fields"
+                 {:x      {:provenance (sorted-map "a" 1)}
+                  :custom (merge width (reading :x :custom))}
                  "a source that was removed"
                  {:custom (merge width (reading :samples :custom))}
                  "no source"
@@ -327,6 +339,11 @@
             (testing "changes only the summary lines"
               (is (not= off on))
               (is (= off (without-results off) (without-results on))))
+            (testing "puts the summary lines after all other lines"
+              (is (= (map :lines (:nodes off))
+                     (map #(take (count (:lines %1)) (:lines %2))
+                          (:nodes off)
+                          (:nodes on)))))
             (testing "shows no estimate or confidence interval"
               (let [bootstrap (get-in data [:bootstrap-stats :bootstrap
                                             :elapsed-time])
@@ -347,11 +364,5 @@
                 (doseq [estimate estimates]
                   (is (not (str/includes? text (str estimate))))))))))
       (testing "shows the grid size as a setting without summaries"
-        (let [kde-lines (->> (analysis-graph/graph data)
-                             :nodes
-                             (filter #(= :kde (:identity %)))
-                             first
-                             :lines
-                             set)]
-          (is (contains? kde-lines
-                         ":n-points 64")))))))
+        (is (some #{":n-points 64"}
+                  (lines (analysis-graph/graph data) :kde)))))))

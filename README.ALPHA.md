@@ -190,9 +190,12 @@ provenance, not the old data. Custom analysis functions must record their
 own provenance.
 
 To see how the results were calculated, export the provenance as a graph
-in [Graphviz](https://graphviz.org) DOT text. Each node is an entry of the
-data map, with its operation, sample counts and settings. Each edge goes
-from an input to the analysis that read it, and names the input role.
+in [Graphviz](https://graphviz.org) DOT text. Most nodes are entries of the
+data map, with their operation and settings. Other nodes show a source path, a
+missing source, or an earlier or unrecorded version of an entry. The sample
+counts are normally on the source of the samples. An edge that names an input
+role goes from an input to the analysis that read it. "Replaced by" and
+"possible version" edges show the versions of an ID, not inputs.
 
 ```clojure
 (require '[criterium.analysis-graph :as analysis-graph]
@@ -214,7 +217,8 @@ and does not need Graphviz. An optional second argument is a map of options:
 - `:detail` is `:detailed` (the default) to show all the effective settings,
   or `:differences` to omit the defaults that you did not request. The method,
   the seed and the resample counts always show, and so does each request that
-  differs from the setting that was used.
+  differs from the setting that was used. A request with no recorded effective
+  value also shows, and the label says so.
 - `:summaries?` is `true` to add brief results, such as the number of outliers
   and the bin width of a histogram. The default is `false`.
 

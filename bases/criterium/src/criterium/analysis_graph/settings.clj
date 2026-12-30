@@ -30,7 +30,7 @@
   "True if the effective value is the requested one, in any recorded form."
   [requested effective]
   (cond
-    (= requested effective)
+    (values/same? requested effective)
     true
 
     (and (number? requested) (number? effective))
@@ -111,10 +111,11 @@
   The :differences detail omits the effective options that were not requested,
   except the method, the seed and the resample counts."
   [detail id record input-paths]
-  (let [options        (values/readable-map (:options record))
+  (let [options        (values/readable-map (values/lookup record :options))
         requested      (into {}
                              (remove #(shown-by-graph? id input-paths %))
-                             (values/readable-map (:requested record)))
+                             (values/readable-map
+                              (values/lookup record :requested)))
         by-metric      (:by-metric options)
         metrics        (values/readable-map by-metric)
         effective-keys (into (set (keys options))

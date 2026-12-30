@@ -72,3 +72,13 @@
   | `clojure -M:dev:test:check-warnings` | no warnings |
 
 - The diff of the task contains no file of the views or viewers.
+
+## Implementation review and its corrections
+
+- Reviewed revision: `a6ce6dc3`, with a clean worktree and no uncommitted inputs. Perspectives: implementation, tests, test shape, documentation and code shape. Together they covered all the requirement and design groups and all 20 changed files.
+- Not covered: a CI run of `tests.yml`, Graphviz versions other than 16.1.2 on macOS, and the R comparisons.
+- 50 findings were authorised (4 Material, 31 Advisory, 15 Mechanical), and none was held.
+- `values/lookup`, `lookup-in` and `same?` read data that can hold a sorted map or set. They do not use its comparator. They do not catch the exception, because the coding standard does not permit that for control flow. `lookup` also accepts a Java `SortedMap`, which has the same fault.
+- `same-elements?` in `settings` is unchanged: a comparison of sorted sets gave false and did not throw with Clojure 1.10.3, 1.11.4 and 1.12.4.
+- Not corrected, because the review did not name it: an ID or a path element that is itself a map is compared with `=`. Such a comparison with a sorted map can still throw.
+- Verification of the Material and Advisory corrections: the code was altered in memory for each finding that names an alteration, and the related test failed each time. `:all` (1159 tests), `:graphviz` (1 test), `check-warnings`, `bb code-lint`, `bb code-format check`, `bb link-lint` and `git diff --check` pass. The `:ess-id` line is in both views of the README example.

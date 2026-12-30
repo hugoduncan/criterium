@@ -371,8 +371,9 @@ This suite does not skip: it fails when `dot` is unavailable. Thus `clojure -M:v
 
 **Writing validation tests:**
 - Test files go in `bases/criterium/validation/criterium/validation/`
-- Use `*_validation_test.clj` naming pattern
-- Use `criterium.validation.r` namespace for R interop:
+- Name `:graphviz` tests `*_graphviz_test.clj`. That suite selects no other name.
+- Name `:validation` tests `*_validation_test.clj`
+- In `:validation` tests, use `criterium.validation.r` namespace for R interop:
   - `r-available?` - check if R is available
   - `r-eval` - evaluate R expression, return Clojure data
   - `with-r` - execute body only if R available, skip otherwise
