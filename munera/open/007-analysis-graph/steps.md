@@ -8,7 +8,7 @@ needs `dot` on the path. Commit after each step.
 
 ## 1. Nodes and input edges
 
-- [ ] 1a. Create `criterium.analysis-graph` with `graph`: argument checks,
+- [x] 1a. Create `criterium.analysis-graph` with `graph`: argument checks,
   shown entries, and a first label line and operation line for each node.
   Pass `arguments-test` and `shown-entry-test`.
 - [ ] 1b. Add input edges with rules 2, 3 and 5 and the sort order. Pass
