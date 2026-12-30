@@ -97,6 +97,7 @@ The export changes no state and has no recovery. Production code uses plain chec
 
 Limits:
 
+- Entry IDs and the elements of recorded paths must not be maps, and option values must not contain Java sorted maps. Otherwise the export can throw `ClassCastException`. It then returns no graph. The rule includes the IDs of ignored entries. The analyses of Criterium obey it. The user accepted this limit.
 - The graph reports records. It cannot see a write that left no record, such as a custom step that replaces an entry without provenance.
 - The graph stops at the domain. A domain step records the source paths of each run in its `:by-run` option, not as inputs. The detailed view prints this option as one bounded value, and can cut most of the paths.
 

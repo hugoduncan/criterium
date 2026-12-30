@@ -97,8 +97,9 @@ The review examined `a6ce6dc3`. ID prefixes: I `review-task-implementation-`,
 T `task-test-review-`, TS `test-shaper-TS-`, D `review-task-docs-`,
 CS `code-shaper-`. No finding was held.
 
-- [x] 8a. Material. I-1, CS-1: a sorted map or set in the data does not stop
-  the export. T1, TS-1: `no-observations-test` detects the observations.
+- [x] 8a. Material. I-1, CS-1: the listed reads of a sorted map or set do not
+  stop the export. The [design limits](design.md#data-and-failures) state the
+  data that can still stop it. T1, TS-1: `no-observations-test` detects the observations.
 - [x] 8b. Advisory, tests: T2, I-2, I-3, TS-3, TS-5 (words, ID and operation of
   a node); T3, TS-7 (two earlier versions); T4, TS-4 (option test); T5, TS-8
   (print settings); T6 and TS-9 (complete values in sorts); T7, TS-10 (summaries
