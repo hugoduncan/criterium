@@ -48,3 +48,11 @@
 - `readable-map` and `quantity` moved to `criterium.analysis-graph.values`, because more than one namespace uses them.
 - Real results: classification is in `:classification-data`, effective sample size in `:effective-sample-size-data`. `kde` and `modes` read `:log-samples` by default. `modes` gave 0 modes for 100 unimodal samples, thus the test data has two modes. The cause of the 0 was not examined; it is outside this task.
 - Verification: the focused tests (22 tests), `bb code-lint`, `bb code-format check` and `check-warnings` pass.
+
+## Slice 6: DOT text and the Graphviz check
+
+- The text is written in `criterium.analysis-graph.dot-text`. Line styles: dashed for an earlier version and its "replaced by" edge, dotted for a source that is not known or missing and for a "possible version" edge.
+- `clojure -M:validation :graphviz --reporter dots` with Graphviz 16.1.2: 1 test, 14 assertions, no failures, no R.
+- With `dot` removed from `PATH`: exit status 6, 6 errors. Each has the message "Cannot run the Graphviz program `dot`. Install Graphviz and put `dot` on the path."
+- With the escape of `&` removed from the code, the test failed, as it must. The code was restored.
+- Suite selection: the test plan of `:all` does not contain the Graphviz test. `clojure -M:validation :validation` marks the `:graphviz` suite as skipped and passes (74 tests).

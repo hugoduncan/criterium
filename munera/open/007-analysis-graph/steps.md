@@ -65,10 +65,10 @@ needs `dot` on the path. Commit after each step.
 
 ## 6. DOT text and the Graphviz check
 
-- [ ] 6a. Add `dot` with generated names, quoted labels and the three
+- [x] 6a. Add `dot` with generated names, quoted labels and the three
   escape rules. Pass `dot-text-test`, including the empty graph and the
   check that no label line is empty.
-- [ ] 6b. Add the `:graphviz` suite to `validation-tests.edn` and
+- [x] 6b. Add the `:graphviz` suite to `validation-tests.edn` and
   `graphviz-test` to `criterium.validation.analysis-graph-graphviz-test`:
   render SVG with `dot`, parse it without the external DTD and compare nodes,
   edges and label lines with the model, with the line break rule applied.

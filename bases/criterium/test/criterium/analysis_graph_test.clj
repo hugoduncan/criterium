@@ -584,3 +584,74 @@
                        {:capture {:trace trace}
                         :flow    (reading [:capture :trace])})
                       [:capture :trace])))))))
+
+(deftest dot-text-test
+  ;; Graphviz gives a meaning to some characters. A name in the data must not
+  ;; change the graph or its labels.
+  (testing "dot"
+    (testing "writes the nodes and edges with generated names"
+      (is (= (str "digraph {\n"
+                  "  node [shape=box];\n"
+                  "  n0 [label=\":q (entry)\\loperation :quantiles\\l\","
+                  " style=solid];\n"
+                  "  n1 [label=\":samples (entry)\\l\", style=solid];\n"
+                  "  n1 -> n0 [label=\":samples\\l\", style=solid];\n"
+                  "}\n")
+             (analysis-graph/dot
+              {:samples {}
+               :q       {:provenance {:analysis :quantiles
+                                      :inputs   {:samples [:samples]}}}}))))
+    (testing "writes a valid graph for an empty data map"
+      (is (= "digraph {\n  node [shape=box];\n}\n" (analysis-graph/dot {}))))
+    (testing "keeps special characters as text in each label"
+      (doseq [[character value escaped]
+              [["quote" "\"" "\\\"\\\\\\\"\\\""]
+               ["backslash" "\\" "\\\"\\\\\\\\\\\""]
+               ["label escape" (keyword "\\N") ":\\\\N"]
+               ["line feed" (keyword "a\nb") ":a\\\\nb"]
+               ["carriage return" (keyword "a\rb") ":a\\\\rb"]
+               ["angle brackets" (keyword "<b>") ":<b>"]
+               ["record shape" (keyword "{a|b}") ":{a|b}"]
+               ["entity" (keyword "&lt;") ":&amp;lt;"]
+               ["ampersand" (keyword "a&b") ":a&amp;b"]]]
+        (testing character
+          (let [text (analysis-graph/dot
+                      {value   {:provenance {:options {:x value}}}
+                       :reader {:provenance
+                                {:inputs {value [value :part]}}}})]
+            (doseq [[place expected]
+                    {"ID"     (str "\"" escaped " (entry)\\l")
+                     "option" (str "\\l:x " escaped "\\l\"")
+                     "path"   (str "\"[" escaped " :part] (missing source)")
+                     "role"   (str "[label=\"" escaped "\\l\"")}]
+              (testing place
+                (is (str/includes? text expected))))))))
+    (testing "does not depend on the order of maps"
+      (let [ids     (map #(keyword (str "k" %)) (range 20))
+            data-of (fn [ordered-ids]
+                      (into {}
+                            (map (fn [id]
+                                   [id {:provenance
+                                        {:options (zipmap ordered-ids
+                                                          (repeat 1))
+                                         :inputs  (into {}
+                                                        (map #(vector % [%]))
+                                                        ordered-ids)}}]))
+                            ordered-ids))]
+        (is (= (analysis-graph/dot (data-of ids))
+               (analysis-graph/dot (data-of (reverse ids)))))))
+    (testing "passes the options to the labels"
+      (let [data {:x {:provenance {:options {:alpha 0.05}}}}]
+        (is (str/includes? (analysis-graph/dot data) ":alpha"))
+        (is (not (str/includes? (analysis-graph/dot
+                                 data
+                                 {:detail :differences})
+                                ":alpha")))))
+    (testing "has no empty label line"
+      ;; Graphviz omits an empty line from its output.
+      (let [data  (analyse [:quantiles :outliers :stats :stats :histogram]
+                           (metrics-samples observations 64))
+            graph (analysis-graph/graph data {:summaries? true})]
+        (doseq [{:keys [lines]} (concat (:nodes graph) (:edges graph))]
+          (is (seq lines))
+          (is (not-any? str/blank? lines)))))))

@@ -5,6 +5,7 @@
   map. It reads retained data only, and runs no benchmark, analysis or
   viewer."
   (:require
+   [criterium.analysis-graph.dot-text :as dot-text]
    [criterium.analysis-graph.settings :as settings]
    [criterium.analysis-graph.summaries :as summaries]
    [criterium.analysis-graph.values :as values]))
@@ -439,3 +440,12 @@
                         (source-nodes context edges))]
      {:nodes (values/sort-by-text (juxt :kind :identity) nodes)
       :edges (values/sort-by-text (juxt :kind :from :to :role :path) edges)})))
+
+(defn dot
+  "Return the provenance graph of an analysis data map as Graphviz DOT text.
+
+  The options are those of `graph`. This does not need Graphviz. To render
+  the text, write it to a file and run `dot -Tsvg graph.dot -o graph.svg`."
+  ([data] (dot data {}))
+  ([data options]
+   (dot-text/digraph (graph data options))))
