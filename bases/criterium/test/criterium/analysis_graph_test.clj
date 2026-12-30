@@ -83,6 +83,7 @@
       (let [data (analyse [:transform-log
                            :quantiles
                            :outliers
+                           :histogram
                            :stats
                            [:bootstrap-stats {:seed 42 :bootstrap-size 50}]]
                           (metrics-samples observations 64))

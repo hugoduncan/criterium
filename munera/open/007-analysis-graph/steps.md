@@ -2,7 +2,7 @@
 
 Use the checks of the corresponding [plan](plan.md) slice. After each step,
 run the focused tests:
-`clojure -M:kaocha:dev:test --reporter dots --focus criterium.analysis-graph-test --focus criterium.analysis-graph.settings-test --focus criterium.analysis-graph.values-test`.
+`clojure -M:kaocha:dev:test --reporter dots --focus criterium.analysis-graph-test --focus criterium.analysis-graph.settings-test --focus criterium.analysis-graph.values-test --focus criterium.analysis-graph.summaries-test`.
 From step 6b, also run `clojure -M:validation :graphviz --reporter dots`, which
 needs `dot` on the path. Commit after each step.
 
@@ -53,14 +53,14 @@ needs `dot` on the path. Commit after each step.
 
 ## 5. Summaries
 
-- [ ] 5a. Add the walk from a record to the origin of its `:samples`
+- [x] 5a. Add the walk from a record to the origin of its `:samples`
   source, with the visited set. Add the outlier lines and their unit. Pass
   `outlier-summary-test`.
-- [ ] 5b. Add the lines for histogram, KDE, modes, autocorrelation
+- [x] 5b. Add the lines for histogram, KDE, modes, autocorrelation
   classification, effective sample size and distribution fit, with the
   scale text, and the "not readable" line for a summary field with the
   wrong shape. Pass `result-summary-test` and `scale-test`.
-- [ ] 5c. Pass `independence-test` for both detail levels, and the check
+- [x] 5c. Pass `independence-test` for both detail levels, and the check
   that the KDE grid size is in the detailed settings with summaries off.
 
 ## 6. DOT text and the Graphviz check

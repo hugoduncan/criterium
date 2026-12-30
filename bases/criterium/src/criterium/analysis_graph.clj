@@ -6,9 +6,8 @@
   viewer."
   (:require
    [criterium.analysis-graph.settings :as settings]
-   [criterium.analysis-graph.values :as values])
-  (:import
-   [java.util Locale]))
+   [criterium.analysis-graph.summaries :as summaries]
+   [criterium.analysis-graph.values :as values]))
 
 ;;; Arguments
 
@@ -186,14 +185,6 @@
   [value]
   (boolean (some #(isa? (:type value) %) sample-types)))
 
-(defn- quantity
-  "The text of a count of things, with the same separator in all locales."
-  [n unit]
-  (str (if (integer? n)
-         (String/format Locale/ROOT "%,d" (object-array [(biginteger n)]))
-         (values/print-bounded n))
-       " " unit (when-not (= 1 n) "s")))
-
 (defn- count-line
   "A line for the count in a field, or nil if value does not have the field."
   [value field line-fn]
@@ -205,9 +196,9 @@
 (defn- sample-count-lines
   "Lines for the recorded counts of a value that holds measurements."
   [{:keys [num-samples batch-size eval-count] :as value}]
-  (let [samples    #(quantity % "sample")
-        batch      #(str (quantity % "evaluation") " per sample")
-        evaluation #(quantity % "evaluation")]
+  (let [samples    #(values/quantity % "sample")
+        batch      #(str (values/quantity % "evaluation") " per sample")
+        evaluation #(values/quantity % "evaluation")]
     (if (and (nil? eval-count) (number? num-samples) (number? batch-size))
       [(str (samples num-samples) " × " (batch batch-size) " = "
             ;; The counts are of any number type. A direct call of *' gives a
@@ -238,6 +229,25 @@
         (recur (versions source))
         (sample-value? (retained-value data source))))))
 
+(defn- samples-sources
+  "The source of the samples of a version, then the source of each log
+  transform, to the first source that a log transform did not write.
+
+  Custom records can name each other, thus this stops at a repeated source."
+  [{:keys [data versions] :as context} reader]
+  (loop [reader  reader
+         visited #{}
+         sources []]
+    (let [source (samples-source context reader)
+          record (:record (versions source))]
+      (if (or (nil? source) (visited source))
+        sources
+        (let [sources (conj sources {:record record
+                                     :value  (retained-value data source)})]
+          (if (= :transform-log (:analysis record))
+            (recur (versions source) (conj visited source) sources)
+            sources))))))
+
 (defn- trace-lines
   "Lines for the allocation traces inside an entry that analyses read."
   [{:keys [data trace-paths]} id]
@@ -248,7 +258,7 @@
                           (when-some [line (count-line
                                             (get-in data path)
                                             :eval-count
-                                            #(quantity % "evaluation"))]
+                                            #(values/quantity % "evaluation"))]
                             (str ": " line))))))
         trace-paths))
 
@@ -294,7 +304,7 @@
     [(str "type " (values/print-bounded value-type))]))
 
 (defn- version-node
-  [{:keys [data detail] :as context} {:keys [id record] :as version}]
+  [{:keys [data detail summaries?] :as context} {:keys [id record] :as version}]
   (let [source    (:node version)
         operation (:analysis record)
         value     (retained-value data source)]
@@ -311,7 +321,10 @@
                  (when (= [:entry id] source)
                    (trace-lines context id))
                  (settings/setting-lines
-                  detail id record (map val (readable-inputs record)))]))))
+                  detail id record (map val (readable-inputs record)))
+                 (when summaries?
+                   (summaries/summary-lines
+                    value (samples-sources context version)))]))))
 
 (defn- source-node
   "A node for a source that is not a version with a record."
@@ -411,6 +424,7 @@
          versions (into [] (mapcat entry-versions) entries)
          context  {:data        data
                    :detail      (:detail options :detailed)
+                   :summaries?  (:summaries? options false)
                    :entries     entries
                    :replaced    (replaced-ids versions)
                    :versions    (into {} (map (juxt :node identity)) versions)

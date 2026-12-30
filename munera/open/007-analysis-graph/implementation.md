@@ -38,3 +38,13 @@
 - For slice 5 test data: `autocorrelation` and `kde` of raw `:samples` fail on `[:thread-allocation]` samples, because the helper makes long arrays. Use `[:elapsed-time]` only. No `autocorrelation` result was read; read the ESS and classification results in slice 5.
 - Verification: `:all` (1154 tests), `check-warnings`, `bb code-lint` and `bb code-format check` pass.
 - `arguments-test` now includes a bootstrap step with requested options, so that it covers the settings lines. Add a slice 5 analysis in the same way. A second commit of this slice corrects the format of that test.
+
+## Slice 5: summaries
+
+- Steps 5a to 5c are in one commit, because one table selects the lines of all result types. They are in `criterium.analysis-graph.summaries`. Each line starts with "result for metric", so that it is not confused with a settings line.
+- `samples-sources` in `criterium.analysis-graph` does the walk. It follows only `:transform-log` records and stops at a repeated source. The last source gives the scale.
+- The outlier unit uses the type of the first source in the walk that retains a value. A custom step that writes a digest thus gives "estimated observations", also if it read metric samples.
+- A batch size that is not a number gives "scale not determined", because the source already says that the field is not readable.
+- `readable-map` and `quantity` moved to `criterium.analysis-graph.values`, because more than one namespace uses them.
+- Real results: classification is in `:classification-data`, effective sample size in `:effective-sample-size-data`. `kde` and `modes` read `:log-samples` by default. `modes` gave 0 modes for 100 unimodal samples, thus the test data has two modes. The cause of the 0 was not examined; it is outside this task.
+- Verification: the focused tests (22 tests), `bb code-lint`, `bb code-format check` and `check-warnings` pass.

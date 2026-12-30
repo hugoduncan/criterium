@@ -1,8 +1,17 @@
 (ns criterium.analysis-graph.values
-  "Print and sort the values that the labels of an analysis graph show.
+  "Read, print and sort the values that the labels of an analysis graph show.
 
   The text does not depend on the print settings of the caller, or on the
-  iteration order of maps and sets.")
+  iteration order of maps and sets."
+  (:import
+   [java.util Locale]))
+
+(defn readable-map
+  "Value as a map that accepts a lookup of any key, or {} if it is not a map.
+
+  A sorted map can throw for a key of another type."
+  [value]
+  (if (map? value) (into {} value) {}))
 
 (def ^:private bounded-length "Elements of a collection." 8)
 (def ^:private bounded-level "Nested collections." 3)
@@ -56,6 +65,14 @@
     (if (<= (count text) (long bounded-characters))
       text
       (str (subs text 0 (- (long bounded-characters) (count mark))) mark))))
+
+(defn quantity
+  "The text of a count of things, with the same separator in all locales."
+  [n unit]
+  (str (if (integer? n)
+         (String/format Locale/ROOT "%,d" (object-array [(biginteger n)]))
+         (print-bounded n))
+       " " unit (when-not (= 1 n) "s")))
 
 (defn sort-by-text
   "Sort items by the text of the values that key-fn returns."

@@ -12,8 +12,9 @@ not repeat them.
 | `bases/criterium/src/criterium/analysis_graph.clj` | New namespace `criterium.analysis-graph`, alias `analysis-graph`. Public: `graph`, `dot`. All other vars are private. |
 | `bases/criterium/src/criterium/analysis_graph/values.clj` | New namespace `criterium.analysis-graph.values`: the print and sort functions. Internal. |
 | `bases/criterium/src/criterium/analysis_graph/settings.clj` | New namespace `criterium.analysis-graph.settings`: the settings lines. Internal. |
+| `bases/criterium/src/criterium/analysis_graph/summaries.clj` | New namespace `criterium.analysis-graph.summaries`: the result lines. Internal. |
 | `bases/criterium/test/criterium/analysis_graph_test.clj` | New namespace `criterium.analysis-graph-test`, in `:all`. |
-| `bases/criterium/test/criterium/analysis_graph/` | `values_test.clj` for the print functions, and `settings_test.clj` for slice 4 through `graph`. Both in `:all`. |
+| `bases/criterium/test/criterium/analysis_graph/` | `values_test.clj` for the print functions, `settings_test.clj` for slice 4 and `summaries_test.clj` for slice 5, both through `graph`. All in `:all`. |
 | `bases/criterium/validation/criterium/validation/analysis_graph_graphviz_test.clj` | New namespace `criterium.validation.analysis-graph-graphviz-test`, with `graphviz-test` only. |
 | `validation-tests.edn` | New suite `:graphviz`. |
 | `README.ALPHA.md` | Usage, after the provenance text of the Analysis section. |

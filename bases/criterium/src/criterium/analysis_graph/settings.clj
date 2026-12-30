@@ -11,13 +11,6 @@
   [k suffix]
   (and (keyword? k) (str/ends-with? (name k) suffix)))
 
-(defn- readable-map
-  "Value as a map that accepts a lookup of any key, or {} if it is not a map.
-
-  A sorted map can throw for a key of another type."
-  [value]
-  (if (map? value) (into {} value) {}))
-
 ;;; Requests
 
 (defn- shown-by-graph?
@@ -118,12 +111,12 @@
   The :differences detail omits the effective options that were not requested,
   except the method, the seed and the resample counts."
   [detail id record input-paths]
-  (let [options        (readable-map (:options record))
+  (let [options        (values/readable-map (:options record))
         requested      (into {}
                              (remove #(shown-by-graph? id input-paths %))
-                             (readable-map (:requested record)))
+                             (values/readable-map (:requested record)))
         by-metric      (:by-metric options)
-        metrics        (readable-map by-metric)
+        metrics        (values/readable-map by-metric)
         effective-keys (into (set (keys options))
                              (comp (map val) (filter map?) (mapcat keys))
                              metrics)
