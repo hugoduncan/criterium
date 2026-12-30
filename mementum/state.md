@@ -24,6 +24,7 @@ The check of the model found these problems in the code. They are not corrected,
 
 - `kde-stats` does not divide by the mass of the density on its grid. The grid extends the data range by 10% on each side, thus it cuts the density if the bandwidth is large in comparison. The mean and variance are then wrong: for 14 bimodal values the mass is 0.772, and the mean is 3.98 for a sample mean of 5.19. For 1000 normal values the effect is negligible, and for 1000 bimodal values the mean is 2% low. The R validation test uses the same grid on both sides, thus it cannot show this. See the [evidence](../munera/open/010-test-gaps/implementation.md).
 - `criterium.measured-test/opaque-behaviour-test` failed one time in CI, on `d893f342` (Ubuntu, no agent, compiler blackhole step): the check needs more than 0.176 and measured 0.146. The later runs passed. The cause was not examined.
+- `bb code-lint` reports 3 errors and 19 warnings on `develop` with clj-kondo 2026.12.07, and none with the pinned 2026.04.15. Use the pinned version for local checks. An update of the pin must first correct these findings.
 
 ## Current work
 
