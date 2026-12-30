@@ -62,3 +62,13 @@
 - The README example ran on a real `bench` result: 10 nodes. `dot -Tsvg` rendered the default graph, and the differences view with summaries, with exit status 0.
 - The change to `tests.yml` was reviewed and is valid YAML. The workflow did not run, because a push needs the authority of the user. `release.yml` is unchanged.
 - To check in CI: `graphviz-test` requires empty standard error from `dot`. Only Graphviz 16.1.2 on macOS was used, and the runners can have another version or font setup.
+- Final checks on the code of `175bfce5`:
+
+  | Command | Result |
+  | --- | --- |
+  | `clojure -M:kaocha:dev:test :all --reporter dots` | 1159 tests, 0 failures, with `dot` and with `dot` not on the path |
+  | `clojure -M:validation --reporter dots` (both suites) | 75 tests, 0 failures. It was not checked if R was available or if the R tests skipped. |
+  | `bb code-lint`, `bb code-format check`, `bb link-lint` | no errors |
+  | `clojure -M:dev:test:check-warnings` | no warnings |
+
+- The diff of the task contains no file of the views or viewers.

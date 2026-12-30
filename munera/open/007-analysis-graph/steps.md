@@ -86,7 +86,7 @@ needs `dot` on the path. Commit after each step.
   that `clojure -M:validation` needs only R or that all its tests skip, as
   plan slice 7 states. Do not change `release.yml`. Review the workflow diff;
   record in `implementation.md` that the workflow did not run.
-- [ ] 7c. Run the final checks of plan slice 7 on the final code, including
+- [x] 7c. Run the final checks of plan slice 7 on the final code, including
   the `:graphviz` suite, and `:all` with `dot` not on the path. Confirm
   that the diff of the task has no file of the views or viewers. Record
   the commands and results in `implementation.md`.
