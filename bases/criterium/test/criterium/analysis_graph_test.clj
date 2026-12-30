@@ -373,3 +373,61 @@
           (let [graph (analysis-graph/graph {:x {:provenance record}})]
             (is (= [] (:edges graph)))
             (is (not (str/includes? (label graph :x) "not readable")))))))))
+
+(deftest values-test
+  ;; An ID or a path must be complete to identify a value. Another value can be
+  ;; large, so a label shows a part of it and marks the cut. Neither text can
+  ;; depend on the caller or on the iteration order of a map.
+  (let [print-complete #'analysis-graph/print-complete
+        print-bounded  #'analysis-graph/print-bounded
+        wide           (vec (range 100 200))
+        deep           {:a {:b {:c {:d 1}}}}]
+    (testing "print-complete"
+      (testing "never cuts a value"
+        (doseq [value [wide deep (apply str (repeat 500 "x"))]]
+          (is (= value (read-string (print-complete value)))))))
+    (testing "print-bounded"
+      (testing "marks each cut"
+        (is (= "[100 101 102 103 104 105 106 107 ...]" (print-bounded wide)))
+        (is (= "{:a {:b {:c #}}}" (print-bounded deep)))
+        (let [text (print-bounded (apply str (repeat 500 "x")))]
+          (is (= 120 (count text)))
+          (is (str/ends-with? text "x..."))))
+      (testing "does not cut a value at the limits"
+        (is (= "[1 2 3 4 5 6 7 8]" (print-bounded [1 2 3 4 5 6 7 8])))
+        (is (= "{:a {:b [1]}}" (print-bounded {:a {:b [1]}})))
+        ;; The quotes are two of the 120 characters.
+        (let [longest (apply str (repeat 118 "x"))]
+          (is (= (pr-str longest) (print-bounded longest))))))
+    (doseq [[fn-name print-value] {"print-complete" print-complete
+                                   "print-bounded"  print-bounded}]
+      (testing fn-name
+        (testing "sorts maps and sets at each depth"
+          (let [ks (map #(keyword (str "k" %)) (range 10 40))]
+            (doseq [[a b] [[(zipmap ks ks) (zipmap (reverse ks) (reverse ks))]
+                           [(apply array-map [:b 1 :a 2]) {:a 2 :b 1}]
+                           [[(array-map :b 1 :a 2)] [{:a 2 :b 1}]]
+                           [(list (array-map :b 1 :a 2)) '({:a 2 :b 1})]
+                           [{(array-map :b 1 :a 2) 1} {{:a 2 :b 1} 1}]]]
+              (is (= (print-value a) (print-value b)))))
+          (is (= "{:a #{1 2 :b}, [:b] nil}"
+                 (print-value {[:b] nil :a #{:b 2 1}})))))))
+  (testing "graph"
+    (let [long-id (keyword (apply str (repeat 200 "i")))
+          path    (into [:samples] (map #(keyword (str "k" %))) (range 20))
+          data    {:samples (assoc-in {} (rest path) 1)
+                   long-id  {:provenance {:inputs {:value path}}}
+                   :a/b     {:provenance {:analysis {:x/y 1 :x/z [1 2 3]}
+                                          :inputs   {:own [long-id]}}}}
+          graph   (analysis-graph/graph data)]
+      (testing "shows a complete ID and a complete edge path"
+        (is (str/includes? (label graph long-id) (pr-str long-id)))
+        (is (= #{[":own"] [(str ":value " (pr-str path))]}
+               (set (map :lines (:edges graph))))))
+      (testing "does not depend on the print settings of the caller"
+        (is (= graph
+               (binding [*print-length*         1
+                         *print-level*          1
+                         *print-readably*       false
+                         *print-namespace-maps* true]
+                 (analysis-graph/graph data))))))))

@@ -27,7 +27,7 @@ needs `dot` on the path. Commit after each step.
 
 ## 3. Values and sample metadata
 
-- [ ] 3a. Add the complete and bounded print functions with the plan
+- [x] 3a. Add the complete and bounded print functions with the plan
   bounds and the fixed print settings. Change the sort of step 1b to use
   them, so that the print settings of the caller do not change the order.
   Pass `values-test`, which checks the functions, IDs and edge paths.

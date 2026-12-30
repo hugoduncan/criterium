@@ -31,6 +31,69 @@
                        :value  value
                        :known  (option-values option)})))))
 
+;;; Values
+
+(def ^:private bounded-length "Elements of a collection." 8)
+(def ^:private bounded-level "Nested collections." 3)
+(def ^:private bounded-characters "Characters of the text." 120)
+
+(defn- print-with
+  "The readable text of value, for any print settings of the caller."
+  [length level value]
+  (binding [*print-length*         length
+            *print-level*          level
+            *print-readably*       true
+            *print-dup*            false
+            *print-meta*           false
+            *print-namespace-maps* false]
+    (pr-str value)))
+
+(defn- compare-printed
+  [a b]
+  (compare (print-with nil nil a) (print-with nil nil b)))
+
+(defn- ordered
+  "Value with the elements of its maps and sets in the order of their text.
+
+  Thus equal values print as the same text, and a cut omits the same
+  elements."
+  [value]
+  (let [ordered-entry (fn [[k v]] [(ordered k) (ordered v)])]
+    (cond
+      ;; A record prints its fields in a fixed order.
+      (record? value) (into value (map ordered-entry) value)
+      (map? value)    (into (sorted-map-by compare-printed)
+                            (map ordered-entry)
+                            value)
+      (set? value)    (into (sorted-set-by compare-printed)
+                            (map ordered)
+                            value)
+      (vector? value) (mapv ordered value)
+      (seq? value)    (sequence (map ordered) value)
+      :else           value)))
+
+(defn- print-complete
+  "The full text of value. Use it to identify, compare and sort values."
+  [value]
+  (print-with nil nil (ordered value)))
+
+(defn- print-bounded
+  "The text of value, with a mark at each cut of a large value."
+  [value]
+  (let [text (print-with bounded-length bounded-level (ordered value))
+        mark "..."]
+    (if (<= (count text) (long bounded-characters))
+      text
+      (str (subs text 0 (- (long bounded-characters) (count mark))) mark))))
+
+(defn- sort-by-text
+  "Sort items by the text of the values that key-fn returns."
+  [key-fn items]
+  (->> items
+       (mapv (fn [item] [(mapv print-complete (key-fn item)) item]))
+       (sort-by first)
+       (mapv second)))
+
 ;;; Records
 
 ;; A custom step can record any value. A part that has the wrong shape gives a
@@ -63,8 +126,9 @@
       (into (comp (filter (fn [[_ path]]
                             (and (some? path) (not (readable-path? path)))))
                   (map (fn [[role _]]
-                         (str "input " (pr-str role) " not readable"))))
-            (sort-by (comp pr-str key) inputs))
+                         (str "input " (print-bounded role)
+                              " not readable"))))
+            (sort-by-text (juxt key) inputs))
 
       (wrong-shape? previous)
       (conj "previous version not readable"))))
@@ -144,15 +208,15 @@
   "The first label line of a node."
   [kind identity]
   (case kind
-    :entry                (str (pr-str identity) " (entry)")
+    :entry                (str (print-complete identity) " (entry)")
     :earlier-version      (let [[id position] identity]
-                            (str (pr-str id) " (earlier version, " position
+                            (str (print-complete id) " (earlier version, " position
                                  " before the current version)"))
-    :unrecorded-value     (str (pr-str identity)
+    :unrecorded-value     (str (print-complete identity)
                                " (earlier value, not recorded)")
-    :version-not-recorded (str (pr-str identity) " (version not recorded)")
-    :path-source          (str (pr-str identity) " (path)")
-    :missing-source       (str (pr-str identity) " (missing source)")))
+    :version-not-recorded (str (print-complete identity) " (version not recorded)")
+    :path-source          (str (print-complete identity) " (path)")
+    :missing-source       (str (print-complete identity) " (missing source)")))
 
 (defn- node
   [[kind identity] record]
@@ -161,7 +225,7 @@
      :identity identity
      :lines    (into (cond-> [(title kind identity)]
                        (some? operation)
-                       (conj (str "operation " (pr-str operation))))
+                       (conj (str "operation " (print-bounded operation))))
                      (unreadable-lines record))}))
 
 (defn- source-nodes
@@ -201,8 +265,8 @@
      :to    (:node reader)
      :role  role
      :path  path
-     :lines [(cond-> (pr-str role)
-               show-path? (str " " (pr-str path)))]}))
+     :lines [(cond-> (print-bounded role)
+               show-path? (str " " (print-complete path)))]}))
 
 (defn- input-edges
   [context versions]
@@ -245,15 +309,6 @@
 
 ;;; Graph
 
-(defn- node-order
-  "Sort key that does not depend on the iteration order of maps."
-  [{:keys [kind identity]}]
-  (mapv pr-str [kind identity]))
-
-(defn- edge-order
-  [{:keys [kind from to role path]}]
-  (mapv pr-str [kind from to role path]))
-
 (defn graph
   "Return a model of the provenance graph of an analysis data map.
 
@@ -283,5 +338,5 @@
                          (possible-version-edges versions inputs)])
          nodes    (into (mapv #(node (:node %) (:record %)) versions)
                         (source-nodes edges))]
-     {:nodes (vec (sort-by node-order nodes))
-      :edges (vec (sort-by edge-order edges))})))
+     {:nodes (sort-by-text (juxt :kind :identity) nodes)
+      :edges (sort-by-text (juxt :kind :from :to :role :path) edges)})))
