@@ -125,7 +125,7 @@
    [:stats map?]
    [:metrics-defs map?]
    [:transform transform-map]
-   [:batch-size pos-int?]
+   [:batch-size {:optional true} [:maybe pos-int?]]
    [:source-id keyword?]
    [:outliers-id [:maybe keyword?]]])
 

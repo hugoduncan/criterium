@@ -425,6 +425,11 @@
     (testing "rejects missing stats"
       (is (false? (schema/validate schema/stats-map
                                    (dissoc valid-stats-map :stats)))))
+    (testing "accepts unbatched statistics"
+      (is (true? (schema/validate schema/stats-map
+                                  (dissoc valid-stats-map :batch-size))))
+      (is (true? (schema/validate schema/stats-map
+                                  (assoc valid-stats-map :batch-size nil)))))
     (testing "rejects zero batch-size"
       (is (false? (schema/validate schema/stats-map
                                    (assoc valid-stats-map :batch-size 0)))))))

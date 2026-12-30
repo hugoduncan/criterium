@@ -5,6 +5,8 @@
   criterium.stats.bootstrap. This namespace provides criterium-specific
   integration with metrics and collect plans."
   (:require
+   [criterium.analyse.provenance :as provenance]
+   [criterium.analyse.resampling :as resampling]
    [criterium.array :as arr]
    [criterium.collect-plan :as collect-plan]
    [criterium.metric :as metric]
@@ -130,6 +132,11 @@
   Below this threshold, BCa confidence intervals may be unreliable."
   30)
 
+(defn- effective-quantiles [options]
+  (-> options
+      (update :quantiles #(into [0.1 0.25 0.5 0.75 0.9] %))
+      (update :estimate-quantiles #(into [0.5] %))))
+
 (defn bootstrap-stats-for
   "Compute bootstrap statistics for samples with given options.
 
@@ -164,14 +171,14 @@
                          "sample count (%d) below minimum (%d)."
                          " Results may be unreliable.\n")
                         n min-samples))
-        quantiles    (into [0.1 0.25 0.5 0.75 0.9] (:quantiles opts))
+        {:keys [quantiles estimate-quantiles]} (effective-quantiles opts)
         stats-fn     (stats/stats-fn (stats/stats-fns quantiles))
         stats        (stats/bootstrap-bca
                       vs
                       stats-fn
                       (:bootstrap-size opts n)
-                      (into [0.5] (:estimate-quantiles opts))
-                      random/make-well-rng-1024a)
+                      estimate-quantiles
+                      (or (:rng-factory opts) random/make-well-rng-1024a))
         ks           (keys stats/stats-fn-map)]
     (cond-> (-> (zipmap ks stats)
                 (dissoc :min-val :max-val)
@@ -190,22 +197,27 @@
       (arr/filter-indices darr (set (keys ols)))
       darr)))
 
-(defn bootstrap-stats*
+(defn- bootstrap-results
   "Compute bootstrap stats for all metric paths.
   When outliers is non-nil, removes outlier samples before bootstrap
   resampling."
   [metric->values outliers metric-configs config]
   (reduce
    (fn [res path]
-     (let [values          (get metric->values path)
-           filtered-values (filter-outliers values outliers path)]
-       (if (pos? (arr/length filtered-values))
-         (assoc-in
-          res path
-          (bootstrap-stats-for filtered-values config))
+     (let [values (get metric->values path)
+           filtered (filter-outliers values outliers path)
+           n (arr/length filtered)]
+       (if (pos? n)
+         (let [size (:bootstrap-size config n)]
+           (-> res
+               (assoc-in [:by-metric path] {:bootstrap-size size})
+               (assoc-in (into [:stats] path)
+                         (bootstrap-stats-for
+                          filtered
+                          (assoc config :bootstrap-size size)))))
          res)))
-   {}
-   (map :path metric-configs)))
+   {:stats {} :by-metric {}}
+   (mapv :path metric-configs)))
 
 (defn- inflate-estimate-quantiles
   "Inflate confidence interval bounds using the CI inflation factor.
@@ -313,6 +325,8 @@
                             (default: [0.025 0.975])
       :bootstrap-size     - Number of bootstrap resamples
                             (default: sample count)
+      :seed               - Integer seed for resampling
+                            (default: generated for each invocation)
       :min-samples        - Minimum sample size for reliable results
                             (default: 30).
                             When sample count is below this threshold, a warning
@@ -346,18 +360,28 @@
                                (metric/filter-metrics
                                 (metric/type-pred :quantitative)))
            metric-configs  (metric/all-metric-configs metrics-defs)
-           result          (bootstrap-stats*
-                            (util/metric->values metrics-samples)
-                            outliers
-                            metric-configs
-                            analysis)
+           options         (merge {:quantiles          []
+                                   :estimate-quantiles [0.025 0.975]
+                                   :min-samples        default-min-samples}
+                                  (select-keys analysis
+                                               [:quantiles
+                                                :estimate-quantiles
+                                                :min-samples
+                                                :bootstrap-size])
+                                  {:seed (resampling/seed analysis)})
+           {result    :stats
+            by-metric :by-metric}
+           (bootstrap-results
+            (util/metric->values metrics-samples)
+            outliers
+            metric-configs
+            (resampling/with-rng options))
            ;; Apply ESS-adjusted CIs if effective sample size data is available
            adjusted-result (if ess-data
                              (add-adjusted-cis result ess-data)
                              result)]
-       (assoc
-        data-map
-        id
+       (provenance/assoc-metrics
+        data-map id
         (cond-> {:type         :criterium/bootstrap
                  :bootstrap    adjusted-result
                  :metrics-defs metrics-defs
@@ -365,4 +389,9 @@
                  :batch-size   (:batch-size metrics-samples)
                  :source-id    samples-id
                  :outliers-id  (when outliers-data outliers-id)}
-          ess-id (assoc :ess-id (when ess-data ess-id))))))))
+          ess-id (assoc :ess-id (when ess-data ess-id)))
+        :bootstrap-stats analysis
+        {:samples [samples-id]
+         :outliers [outliers-id]
+         :ess (when ess-data [ess-id])}
+        (assoc (effective-quantiles options) :by-metric by-metric))))))

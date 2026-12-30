@@ -1,13 +1,33 @@
 # Validation Tests
 
-This directory contains validation tests that compare criterium's statistics
-implementations against GNU R as a reference. These tests ensure numerical
-accuracy of the library's statistical algorithms.
+The validation tests check criterium against external programs. There are two
+suites:
+
+- `:validation` compares criterium's statistics implementations against GNU R
+  as a reference. These tests ensure numerical accuracy of the library's
+  statistical algorithms.
+- `:graphviz` checks that Graphviz accepts the DOT text of
+  `criterium.analysis-graph`, and keeps its nodes, edges and labels.
 
 ## Prerequisites
 
-Validation tests require R and the Rserve package. Tests skip gracefully when
-R is unavailable, so this setup is optional for development.
+The `:validation` suite requires R and the Rserve package. Its tests skip
+gracefully when R is unavailable, so this setup is optional for development.
+
+The `:graphviz` suite requires Graphviz, with `dot` on the path, and not R. It
+does not skip: it fails when `dot` is unavailable.
+
+### Installing Graphviz
+
+**macOS** (via Homebrew):
+```bash
+brew install graphviz
+```
+
+**Ubuntu/Debian**:
+```bash
+sudo apt-get install graphviz
+```
 
 ### Installing R
 
@@ -42,7 +62,7 @@ install.packages("multimode")
 
 ### Starting Rserve
 
-Before running validation tests, start Rserve:
+Before running the `:validation` suite, start Rserve:
 
 ```r
 library(Rserve)
@@ -62,15 +82,22 @@ Rserve runs as a background process on port 6311 by default.
 From the project root:
 
 ```bash
+# Both suites
 clojure -M:validation
+
+# Only the R tests
+clojure -M:validation :validation
+
+# Only the Graphviz test
+clojure -M:validation :graphviz --reporter dots
 ```
 
-This runs all validation tests in `bases/criterium/validation/`. Tests
-automatically skip when R/Rserve is unavailable.
+With no suite name, the command also runs `:graphviz`, and thus fails without
+`dot`. Only the R tests skip automatically, when R/Rserve is unavailable.
 
 ## Test Coverage
 
-The validation tests compare the following criterium functions against R:
+The `:validation` tests compare the following criterium functions against R:
 
 | Criterium Function | R Reference |
 |--------------------|-------------|

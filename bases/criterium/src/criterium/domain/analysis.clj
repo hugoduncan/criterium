@@ -4,6 +4,7 @@
   Provides functions for extracting metrics, comparing across dimensions,
   fitting complexity models, and composable analysis pipelines."
   (:require
+   [criterium.analyse.provenance :as provenance]
    [criterium.bench.config :as bench-config]
    [criterium.domain.types :as types]
    [criterium.util.helpers :as helpers]
@@ -407,6 +408,61 @@
 ;; Each takes an options map and returns a function that transforms a data-map,
 ;; following the same pattern as criterium.analyse functions.
 
+(defn- run-metric-paths
+  "Paths relative to a run's data.
+  Values and bounds can fall back independently."
+  [data metric-id {:keys [metric-path with-error-bounds]} comparison?]
+  (let [[stats-id _ value-key] (or metric-path [:stats metric-id :mean])
+        stat [stats-id :stats metric-id]
+        qs [:bootstrap-stats :bootstrap metric-id :quantiles]
+        median (conj qs 0.5 :point-estimate)
+        ci (conj qs 0.5 :estimate-quantiles)
+        stats-path (conj stat value-key)
+        value (cond
+                (and (not metric-path) (get-in data median)) median
+                (get-in data stats-path) stats-path
+                (and (not metric-path)
+                     (helpers/samples-single-value data metric-id))
+                [:samples :metric->values [metric-id]])
+        bounds (when (and value with-error-bounds)
+                 (if (and (not metric-path)
+                          (helpers/bootstrap-quantile-ci data metric-id 0.5))
+                   {:bounds ci}
+                   (let [lower (conj stat :mean-minus-3sigma)
+                         upper (conj stat :mean-plus-3sigma)]
+                     (when (or metric-path
+                               (and (get-in data lower) (get-in data upper)))
+                       (cond-> {}
+                         (get-in data lower) (assoc :lower lower)
+                         (get-in data upper) (assoc :upper upper))))))]
+    (cond-> (or bounds {})
+      value (assoc :value value)
+      (and comparison?
+           (not metric-path)
+           (helpers/bootstrap-box-plot-stats data metric-id))
+      (assoc :box-plot qs))))
+
+(defn- metric-options
+  "Effective options and the source paths of each run. Only a comparison
+  reads box-plot statistics, with or without an axis."
+  [domain result path bounds? comparison?]
+  (let [ids (if path [(second path)] (vec (keys (:metrics result))))
+        options (cond-> {:metric-path path
+                         :metric-ids ids
+                         :with-error-bounds
+                         (boolean (and bounds?
+                                       (or (nil? path)
+                                           (= :mean (last path)))))}
+                  (:axis result) (assoc :axis-key (:axis result)))]
+    (assoc options :by-run
+           (mapv (fn [{:keys [data]}]
+                   (into {}
+                         (map (fn [id]
+                                [id (run-metric-paths
+                                     data id options comparison?)]))
+                         ids))
+                 (types/runs domain)))))
+
 (defn domain-extract-fn
   "Returns a function that extracts metric values from a domain in a data-map.
 
@@ -435,7 +491,7 @@
   (-> {:domain my-domain}
       ((domain-extract-fn {:id :metrics})))"
   ([] (domain-extract-fn {}))
-  ([{:keys [id domain-id metric-path metric-ids with-error-bounds]}]
+  ([{:keys [id domain-id metric-path metric-ids with-error-bounds] :as options}]
    (fn [data-map]
      (let [domain-id (or domain-id :domain)
            id (or id :extract)
@@ -445,7 +501,10 @@
                    metric-path
                    {:with-error-bounds with-error-bounds
                     :metric-ids metric-ids})]
-       (assoc data-map id result)))))
+       (provenance/assoc-result
+        data-map id result
+        :domain-extract-fn options {:domain [domain-id]}
+        (metric-options domain result metric-path with-error-bounds false))))))
 
 (defn domain-group-by-fn
   "Returns a function that groups a domain by axis key in a data-map.
@@ -466,13 +525,16 @@
   ;; => {:domain my-domain
   ;;     :by-impl {:type :criterium/domain-grouped ...}}"
   ([] (domain-group-by-fn {}))
-  ([{:keys [id domain-id axis-key]}]
+  ([{:keys [id domain-id axis-key] :as options}]
    (fn [data-map]
      (let [domain-id (or domain-id :domain)
            id (or id :grouped)
            domain (data-map domain-id)
            result (group-by-axis domain axis-key)]
-       (assoc data-map id result)))))
+       (provenance/assoc-result
+        data-map id result
+        :domain-group-by-fn options {:domain [domain-id]}
+        {:axis-key axis-key})))))
 
 (defn domain-compare-fn
   "Returns a function that compares metric values across an axis in a data-map.
@@ -508,7 +570,8 @@
       ((domain-compare-fn {:id :impl-comparison
                            :axis-key :impl})))"
   ([] (domain-compare-fn {}))
-  ([{:keys [id domain-id axis-key metric-path metric-ids with-error-bounds]}]
+  ([{:keys [id domain-id axis-key metric-path metric-ids with-error-bounds]
+     :as options}]
    (fn [data-map]
      (let [domain-id (or domain-id :domain)
            id (or id :comparison)
@@ -519,7 +582,10 @@
                    metric-path
                    {:metric-ids metric-ids
                     :with-error-bounds with-error-bounds})]
-       (assoc data-map id result)))))
+       (provenance/assoc-result
+        data-map id result
+        :domain-compare-fn options {:domain [domain-id]}
+        (metric-options domain result metric-path with-error-bounds true))))))
 
 ;;; Regression Analysis
 ;;
@@ -1074,17 +1140,24 @@
   ;;     :extract {:type :criterium/domain-extract ...}
   ;;     :scaling {:type :criterium/domain-regression ...}}"
   ([] (domain-regression-fn {}))
-  ([{:keys [id extract-id axis models selection-method]}]
+  ([{:keys [id extract-id axis models selection-method] :as options}]
    (fn [data-map]
      (let [extract-id (or extract-id :extract)
            id (or id :regression)
            extract (data-map extract-id)
+           models (or models default-complexity-models)
+           selection-method (or selection-method :aic)
            result (fit-complexity
                    extract
                    axis
                    {:models models
                     :selection-method selection-method})]
-       (assoc data-map id result)))))
+       (provenance/assoc-result
+        data-map id result
+        :domain-regression-fn options {:extract [extract-id]}
+        {:axis axis
+         :models (vec (keys models))
+         :selection-method selection-method})))))
 
 ;;; Log-Log Regression Analysis
 ;;
@@ -1274,13 +1347,16 @@
   ;;     :extract {:type :criterium/domain-extract ...}
   ;;     :log-log {:type :criterium/domain-log-log-regression ...}}"
   ([] (domain-log-log-fn {}))
-  ([{:keys [id extract-id axis]}]
+  ([{:keys [id extract-id axis] :as options}]
    (fn [data-map]
      (let [extract-id (or extract-id :extract)
            id (or id :log-log)
            extract (data-map extract-id)
            result (fit-log-log extract axis)]
-       (assoc data-map id result)))))
+       (provenance/assoc-result
+        data-map id result
+        :domain-log-log-fn options {:extract [extract-id]}
+        {:axis axis})))))
 
 ;;; Domain Plan Execution
 ;;

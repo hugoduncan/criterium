@@ -103,8 +103,9 @@
                                (t-digest/centroid-means digest)
                                (range))))
         outlier-counts (reduce-kv
-                        (fn [counts _i v]
-                          (update counts v inc))
+                        (fn [counts i severity]
+                          (let [centroid (nth (:centroids digest) i)]
+                            (update counts severity + (long (:weight centroid)))))
                         (outlier-count 0 0 0 0)
                         outliers)]
     {:thresholds thresholds

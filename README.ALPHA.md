@@ -151,6 +151,77 @@ The analysis is based on a set of analysis functions that read and write
 paths in a data map.  Each analysis reads and writes default paths in
 the map, but these can be explicitly specified.
 
+Each built-in analysis adds `:provenance` to its result. `:analysis` names
+the operation. `:inputs` maps each input role to a path in the data map
+before the step ran. For example, use `(get-in data (:samples inputs))`
+to get the samples. Absent optional inputs have no path. A skipped step
+leaves the map unchanged.
+
+`:requested` contains the options passed to the step. `:options` records
+the effective settings, including defaults. Check `:by-metric` for settings
+such as the bootstrap size after outlier removal. For domain extraction and
+comparison, `:by-run` lists source paths relative to each run's `:data`, in
+input order. Each element maps a metric ID to paths by role: `:value`,
+`:lower`, `:upper`, `:bounds` (both bounds from a bootstrap interval) or
+`:box-plot`. Only the roles that apply are present.
+
+To repeat a bootstrap calculation, use the requested options and the
+recorded seed. The effective quantile lists already include the defaults.
+Do not supply them again.
+
+```clojure
+(require '[criterium.bench :as bench]
+         '[criterium.analyse :as analyse])
+
+(bench/bench (reduce + (range 100)) :limit-time-s 0.3)
+(let [data (:data (bench/last-bench))
+      entry (:bootstrap-stats data)
+      {:keys [inputs requested options]} (:provenance entry)
+      replay (analyse/bootstrap-stats (assoc requested :seed (:seed options)))]
+  (prn inputs options)
+  (= (:bootstrap entry) (get-in (replay data) [:bootstrap-stats :bootstrap])))
+```
+
+Bootstrap, KDE, modes and distribution fits accept an integer `:seed`.
+If you omit it, each invocation generates one. Replay requires the same
+inputs, metric order and implementation. Use distinct output IDs to keep
+the inputs available. If a step replaces an entry, `:previous` keeps its
+provenance, not the old data. Custom analysis functions must record their
+own provenance.
+
+To see how the results were calculated, export the provenance as a graph
+in [Graphviz](https://graphviz.org) DOT text. Most nodes are entries of the
+data map, with their operation and settings. Other nodes show a source path, a
+missing source, or an earlier or unrecorded version of an entry. The sample
+counts are normally on the source of the samples. An edge that names an input
+role goes from an input to the analysis that read it. "Replaced by" and
+"possible version" edges show the versions of an ID, not inputs.
+
+```clojure
+(require '[criterium.analysis-graph :as analysis-graph]
+         '[criterium.bench :as bench])
+
+(bench/bench (reduce + (range 100)) :limit-time-s 0.3)
+(spit "graph.dot" (analysis-graph/dot (:data (bench/last-bench))))
+```
+
+Then render the text with Graphviz:
+
+```bash
+dot -Tsvg graph.dot -o graph.svg
+```
+
+The export reads only the retained data. It runs no benchmark or analysis,
+and does not need Graphviz. An optional second argument is a map of options:
+
+- `:detail` is `:detailed` (the default) to show all the effective settings,
+  or `:differences` to omit the defaults that you did not request. The method,
+  the seed and the resample counts always show, and so does each request that
+  differs from the setting that was used. A request with no recorded effective
+  value also shows, and the label says so.
+- `:summaries?` is `true` to add brief results, such as the number of outliers
+  and the bin width of a histogram. The default is `false`.
+
 #### View
 
 Viewing is based on a set of viewing function that read paths from

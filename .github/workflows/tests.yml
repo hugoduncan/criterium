@@ -242,6 +242,16 @@ jobs:
         Rscript -e 'install.packages("Rserve", repos="http://rforge.net")'
         Rscript -e 'install.packages(c("multimode", "e1071", "MASS", "statmod", "goftest", "evd", "ReIns"), repos="https://cloud.r-project.org")'
 
+    - name: Install Graphviz (Ubuntu)
+      if: matrix.os == 'ubuntu-latest'
+      run: |
+        sudo apt-get install -y graphviz
+
+    - name: Install Graphviz (macOS)
+      if: matrix.os == 'macOS-latest'
+      run: |
+        brew install graphviz
+
     - name: Start Rserve
       run: |
         R -e "library(Rserve); Rserve(args='--no-save')"

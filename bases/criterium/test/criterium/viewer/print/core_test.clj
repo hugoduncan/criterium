@@ -3,8 +3,10 @@
    [clojure.string :as str]
    [clojure.test :refer [deftest is testing]]
    [criterium.analyse :as analyse]
+   [criterium.analyse.digest-samples-test :refer [digest-samples]]
    [criterium.analyse.metrics-samples :as metrics-samples]
    [criterium.array :as arr]
+   [criterium.bench :as bench]
    [criterium.collect-plan :as collect-plan]
    [criterium.collector.metrics :as metrics]
    [criterium.test-data :as test-data]
@@ -832,3 +834,61 @@
         ;; Should render (transforms divide by batch-size)
         (is (string? output))
         (is (pos? (count output)))))))
+
+(defmethod view/outlier-counts* ::report
+  [_ options data]
+  (print-core/print-outlier-counts options data))
+
+(defmethod view/flush-viewer ::report
+  [_]
+  (println "End")
+  :done)
+
+(deftest digest-outlier-report-test
+  ;; Checks the printed outlier estimate for digests, from analysis to text.
+  (let [values (concat [-5 -4 -2 -2 -2 -1] (repeat 24 2) (repeat 24 4)
+                       [7 8 8 8 8 10 11 11 11 11])
+        data (bench/analyze [:quantiles [:outliers {:id :bad}]]
+                            {:samples (digest-samples {[:elapsed-time] values} 1)})
+        spec [:outlier-counts {:outliers-id :bad}]
+        text (with-out-str (is (identical? data (bench/view [spec] :print data))))]
+    (testing "prints the total and each class for a custom outliers ID"
+      (is (double? (get-in data [:bad :num-samples])))
+      (is (= ["Elapsed Time: Found 14 outliers in 64 samples (21.9 %) [Tukey boxplot]"
+              "low-severe\t 2 (3.1250 %)"
+              "low-mild\t 3 (4.6875 %)"
+              "high-mild\t 4 (6.2500 %)"
+              "high-severe\t 5 (7.8125 %)"]
+             (trimmed-lines text))))
+    (testing "repeated view and flush"
+      ;; Repeat the report to check that both views precede the single footer.
+      (is (= (str text text "End\n")
+             (with-out-str
+               (is (= :done (bench/view [spec spec] ::report data))))))))
+  (testing "flagged centroids count as the observations they represent"
+    (let [values (into (vec (take 9900 (cycle (range 100 110))))
+                       (repeat 100 10000))
+          samples (digest-samples {[:elapsed-time] values} 1)
+          data (bench/analyze [:quantiles :outliers] {:samples samples})
+          centroids (get-in samples [:metric->digest [:elapsed-time] :centroids])
+          flagged (keys (get-in data [:outliers :outliers :elapsed-time :outliers]))
+          total (long (transduce (map #(:weight (nth centroids %))) + flagged))
+          percent (/ total 100.0)]
+      (is (< (count flagged) total))
+      (is (= [(format "Elapsed Time: Found %d outliers in 10000 samples (%.3g %%) [Tukey boxplot]"
+                      total percent)
+              (format "high-severe\t %d (%2.4f %%)" total percent)]
+             (trimmed-lines
+              (with-out-str (bench/view [:outlier-counts] :print data)))))))
+  (testing "no flags"
+    (let [samples (digest-samples {[:elapsed-time] (conj (vec (repeat 20 2)) 8)} 1)
+          data (bench/analyze [:quantiles :outliers] {:samples samples})]
+      (is (= "" (with-out-str (bench/view [:outlier-counts] :print data))))))
+  (testing "whole double counts and omitted zero rows"
+    (is (= ["Time: Found 2 outliers in 10 samples (20.0 %)"
+            "high-mild\t 2 (20.0000 %)"]
+           (trimmed-lines
+            (with-out-str
+              (print-core/print-outlier-count
+               {:label "Time"} 10.0
+               {:outlier-counts {:low-mild 0.0 :high-mild 2.0}} false)))))))

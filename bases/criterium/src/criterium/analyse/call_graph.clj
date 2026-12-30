@@ -4,7 +4,8 @@
   Provides analysis functions that operate on call tree data collected
   via the method tracing agent."
   (:require
-   [criterium.agent :as agent]))
+   [criterium.agent :as agent]
+   [criterium.analyse.provenance :as provenance]))
 
 ;;; Call Tree Flattening
 
@@ -76,7 +77,7 @@
   ([{:keys [id call-tree-id limit]
      :or {id :most-called
           call-tree-id :call-tree
-          limit 20}}]
+          limit 20} :as options}]
    (fn [data-map]
      (let [call-tree (get data-map call-tree-id)]
        (if-not call-tree
@@ -91,7 +92,10 @@
                        :source-id call-tree-id
                        :limit limit
                        :most-called sorted}]
-           (assoc data-map id result)))))))
+           (provenance/assoc-result
+            data-map id result
+            :most-called options {:call-tree [call-tree-id]}
+            {:limit limit})))))))
 
 ;;; Filter Calls Analysis
 
@@ -141,7 +145,7 @@
   ([] (filter-calls {}))
   ([{:keys [id call-tree-id exclude-packages stop-at-packages max-depth]
      :or {id :filtered
-          call-tree-id :call-tree}}]
+          call-tree-id :call-tree} :as options}]
    (let [filter-opts (cond-> {}
                        exclude-packages (assoc
                                          :exclude-packages
@@ -159,4 +163,7 @@
                          :source-id call-tree-id
                          :filter-opts filter-opts
                          :call-tree filtered-tree}]
-             (assoc data-map id result))))))))
+             (provenance/assoc-result
+              data-map id result
+              :filter-calls options {:call-tree [call-tree-id]}
+              filter-opts))))))))

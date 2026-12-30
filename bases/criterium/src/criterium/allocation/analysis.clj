@@ -6,6 +6,7 @@
   where each takes options and returns a transformer function that
   operates on a data-map."
   (:require
+   [criterium.analyse.provenance :as provenance]
    [criterium.util.helpers :as util]))
 
 ;;; Helper functions
@@ -68,7 +69,7 @@
     :num-freed       - Number of allocations that were freed
     :freed-ratio     - Ratio of bytes freed to bytes allocated (0.0 to 1.0)"
   ([] (summary-fn {}))
-  ([{:keys [id trace-id]}]
+  ([{:keys [id trace-id] :as options}]
    (fn [data-map]
      (let [trace-id (or trace-id [:samples :allocation-trace])
            id (or id :allocation-summary)
@@ -98,7 +99,10 @@
                freed-ratio (if (pos? total-allocated)
                              (/ (double total-freed) (double total-allocated))
                              0.0)]
-           (assoc data-map id (assoc result :freed-ratio freed-ratio))))))))
+           (provenance/assoc-result
+            data-map id (assoc result :freed-ratio freed-ratio)
+            :allocation-summary options {:trace trace-id}
+            {})))))))
 
 (defn hotspots-fn
   "Returns a function that identifies allocation hotspots.
@@ -133,7 +137,7 @@
 
   Note: When call-* fields are empty, alloc-* fields are used as fallback."
   ([] (hotspots-fn {}))
-  ([{:keys [id trace-id limit order-by]}]
+  ([{:keys [id trace-id limit order-by] :as options}]
    (fn [data-map]
      (let [trace-id (or trace-id [:samples :allocation-trace])
            id (or id :allocation-hotspots)
@@ -180,10 +184,13 @@
                              (sort-by sort-key >)
                              (take limit)
                              vec)]
-           (assoc data-map id {:type :criterium/allocation-hotspots
-                               :transform {:sample-> identity
-                                           :->sample identity}
-                               :hotspots hotspots})))))))
+           (provenance/assoc-result
+            data-map id {:type :criterium/allocation-hotspots
+                         :transform {:sample-> identity
+                                     :->sample identity}
+                         :hotspots hotspots}
+            :allocation-hotspots options {:trace trace-id}
+            {:limit limit :order-by sort-key})))))))
 
 (defn by-type-fn
   "Returns a function that groups allocations by object type.
@@ -207,7 +214,7 @@
                                         :freed-count K
                                         :freed-bytes L} ...}"
   ([] (by-type-fn {}))
-  ([{:keys [id trace-id]}]
+  ([{:keys [id trace-id] :as options}]
    (fn [data-map]
      (let [trace-id (or trace-id [:samples :allocation-trace])
            id (or id :allocation-by-type)
@@ -237,10 +244,13 @@
                                                    + size)))))))))
                         {}
                         records)]
-           (assoc data-map id {:type :criterium/allocation-by-type
-                               :transform {:sample-> identity
-                                           :->sample identity}
-                               :by-type by-type})))))))
+           (provenance/assoc-result
+            data-map id {:type :criterium/allocation-by-type
+                         :transform {:sample-> identity
+                                     :->sample identity}
+                         :by-type by-type}
+            :allocation-by-type options {:trace trace-id}
+            {})))))))
 
 ;;; Analysis Pipeline
 
@@ -382,7 +392,7 @@
                 Leaf nodes have no :children key
                 Values at each level are sum of children values"
   ([] (treemap-fn {}))
-  ([{:keys [id trace-id group-by size-by filter-by]}]
+  ([{:keys [id trace-id group-by size-by filter-by] :as options}]
    (fn [data-map]
      (let [trace-id (or trace-id [:samples :allocation-trace])
            id (or id :allocation-treemap)
@@ -396,12 +406,14 @@
                filtered (filter-records records filter-by)
                hierarchy (group-by-hierarchy filtered group-by)
                root (build-treemap-node "allocations" hierarchy size-by)]
-           (assoc data-map id
-                  {:type :criterium/allocation-treemap
-                   :transform {:sample-> identity :->sample identity}
-                   :group-by group-by
-                   :size-by size-by
-                   :root root})))))))
+           (provenance/assoc-result
+            data-map id {:type :criterium/allocation-treemap
+                         :transform {:sample-> identity :->sample identity}
+                         :group-by group-by
+                         :size-by size-by
+                         :root root}
+            :allocation-treemap options {:trace trace-id}
+            {:group-by group-by :size-by size-by :filter-by filter-by})))))))
 
 (defn ->allocation-analyse
   "Creates a composite analysis function from a sequence of analysis specs.

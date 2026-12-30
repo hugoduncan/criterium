@@ -16,9 +16,26 @@ The check of the model found these problems in the code. They are not corrected,
 - The report does not state that a requested allocation trace or the mode check was not done.
 - An unknown `:viewer` fails only after all measurements.
 
+## Pull request 165
+
+[Pull request 165](https://github.com/hugoduncan/criterium/pull/165) from `wip` to `develop` contains tasks 006 to 009. All CI jobs passed on `e85cc82a`, on Ubuntu (Graphviz 14.1.2) and macOS (Graphviz 16.1.2), with and without the native agent. They include the `:slow`, R validation and `:graphviz` suites. The user authorised a squash merge after CI passes on the last commit. After the merge, `wip` and `develop` have different histories with the same content.
+
+## Known defects without a task
+
+- `clojure -M:validation` does not run `bases/criterium/validation/criterium/validation/kde_stats_validation_test.clj`. The `:test-paths` of `validation-tests.edn` omit that directory, and the printed test plan does not contain the namespace. Thus CI does not run it. Its present result is not known. The file moved out of the suite in `24c45d30`. The user approved a separate task for this after pull request 165.
+- The `metrics-samples` test helper gives a `LongArray` for `[:thread-allocation]`, but real collection gives a `DoubleArray`. Some analyses thus fail only on helper data. See the [memory](memories/metrics-samples-helper-array-type.md).
+
 ## Current work
 
-Task [005 — Adopt the shared project tooling setup](../munera/closed/005-adopt-project-tooling-setup/design.md) is closed at the user's request. All 14 slices are done, and the final reviews found no remaining actionable issues. Knowledge extraction completed in `bbbd117` and `9b0d3da`. No task is open.
+Task [009 — Reliable checks](../munera/closed/009-reliable-checks/scope.md) is closed at the user's request, without a separate implementation review. It corrected the digest `compressed?` check (`8004b0c7`), the instrumentation state after `with-clean-instrumentation` (`d4e41beb`) and the lower limit of `sampled-fn-test` (`55e763c1`). See the [evidence](../munera/closed/009-reliable-checks/implementation.md). CI and the native-agent and R validation suites were not run.
+
+Task [008 — Digest outlier counts, filtering and printing](../munera/closed/008-digest-outliers/scope.md) is closed at the user's request. Its [implementation review](../munera/closed/008-digest-outliers/implementation.md#implementation-review) is complete at `d7dd97c2` with no held findings. Knowledge extraction is complete in `e747ee62` to `afcd8f5b`. Decision extraction found no Systura Decisions model (`systura/decisions/` does not exist), so it recorded nothing. The [validation policy](../design/validation.md) holds the one new project-wide decision. Until a model exists, the `extract-task-decisions` stage has the same result for each task. The `:slow` and R validation suites and CI were not run. For a release note, the squash merge needs a `fix:` subject.
+
+Task [007 — Analysis graph](../munera/closed/007-analysis-graph/scope.md) is closed at the user's request. `criterium.analysis-graph/dot` exports the provenance records of a retained result as DOT text, and `graph` returns the model. See the [design](../munera/closed/007-analysis-graph/design.md) and the [evidence](../munera/closed/007-analysis-graph/implementation.md). The user accepted one [limit](../munera/closed/007-analysis-graph/design.md#data-and-failures): maps as entry IDs or path elements, and Java sorted maps in option values, can stop the export. Knowledge extraction is complete in `e0a50cbf` to `5fb026d6`.
+
+Task [006 — Analysis provenance](../munera/closed/006-analysis-provenance/scope.md) is closed at the user's request. All review corrections are verified and no finding is held. Knowledge extraction is complete in `7a966b84` and `84519050`. Decision extraction was not run, because no Decisions model exists. The `:slow`, native-agent and R validation suites and CI were not run on the final code.
+
+Task [005 — Adopt the shared project tooling setup](../munera/closed/005-adopt-project-tooling-setup/design.md) is closed at the user's request. All 14 slices are done, and the final reviews found no remaining actionable issues. Knowledge extraction completed in `bbbd117` and `9b0d3da`.
 
 Work that remains after the closure of task 005:
 

@@ -30,8 +30,13 @@ clojure -M:kaocha:dev:test --reporter dots --focus the.namespace.name
 # Run slow tests (marked with ^:slow metadata, skipped by default)
 clojure -M:kaocha:dev:test :slow --reporter dots
 
-# Run validation tests against R (requires R + Rserve installed)
+# Run all validation tests (the R tests skip without R + Rserve;
+# the Graphviz test fails without `dot` on the path)
 clojure -M:validation
+
+# Run only the R validation tests, or only the Graphviz test
+clojure -M:validation :validation
+clojure -M:validation :graphviz --reporter dots
 ```
 
 ### Building and Packaging
@@ -337,23 +342,38 @@ If you don't have Node.js 18+ installed, Vega-Lite schema validation tests will 
 
 ### Validation Tests
 
-Validation tests compare criterium's statistics implementations against GNU R as a reference. These tests are in `bases/criterium/validation/` and run separately from the main test suite.
+Validation tests check criterium against external programs. They run separately from the main test suite, and `validation-tests.edn` defines two suites:
+- `:validation` compares the statistics implementations against GNU R as a reference.
+- `:graphviz` checks that Graphviz accepts the DOT text of `criterium.analysis-graph` and keeps its nodes, edges and labels. The test is in `bases/criterium/validation/`.
 
 **Running validation tests:**
 ```bash
+# Both suites
 clojure -M:validation
+
+# Only the R tests
+clojure -M:validation :validation
+
+# Only the Graphviz test
+clojure -M:validation :graphviz --reporter dots
 ```
 
-**Requirements:**
+**Requirements of `:validation`:**
 - R installed locally
 - Rserve R package: `install.packages("Rserve",,"http://rforge.net")`
 
-Tests skip gracefully when R/Rserve is unavailable - no test failures occur.
+Only these tests skip gracefully when R/Rserve is unavailable.
+
+**Requirements of `:graphviz`:**
+- Graphviz installed locally, with `dot` on the path. R is not necessary.
+
+This suite does not skip: it fails when `dot` is unavailable. Thus `clojure -M:validation` with no suite name also fails without `dot`.
 
 **Writing validation tests:**
 - Test files go in `bases/criterium/validation/criterium/validation/`
-- Use `*_validation_test.clj` naming pattern
-- Use `criterium.validation.r` namespace for R interop:
+- Name `:graphviz` tests `*_graphviz_test.clj`. That suite selects no other name.
+- Name `:validation` tests `*_validation_test.clj`
+- In `:validation` tests, use `criterium.validation.r` namespace for R interop:
   - `r-available?` - check if R is available
   - `r-eval` - evaluate R expression, return Clojure data
   - `with-r` - execute body only if R available, skip otherwise

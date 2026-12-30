@@ -101,8 +101,13 @@
        map?])
 
 (m/=> criterium.util.helpers/metric->values
-      [:=> [:cat :criterium/generic-metrics-samples-map]
+      [:=> [:cat [:and :criterium/generic-metrics-samples-map
+                  [:map [:batch-size pos-int?]]]]
        map?])
+
+(m/=> criterium.util.helpers/metric->digest
+      [:=> [:cat [:map [:batch-size {:optional true} [:maybe pos-int?]]]]
+       any?])
 
 (m/=> criterium.util.helpers/quantiles
       [:=> [:cat :criterium/quantiles-map]
