@@ -18,7 +18,7 @@ The check of the model found these problems in the code. They are not corrected,
 
 ## Pull request 165
 
-[Pull request 165](https://github.com/hugoduncan/criterium/pull/165) from `wip` to `develop` contains tasks 006 to 009. All CI jobs passed on `e85cc82a`, on Ubuntu (Graphviz 14.1.2) and macOS (Graphviz 16.1.2), with and without the native agent. They include the `:slow`, R validation and `:graphviz` suites. The user authorised a squash merge after CI passes on the last commit. After the merge, `wip` and `develop` have different histories with the same content.
+[Pull request 165](https://github.com/hugoduncan/criterium/pull/165) is merged. It contains tasks 006 to 009, and was squash-merged into `develop` as `4a912baf` on 2026-12-30, with all CI jobs passing on `ff43b5bd`. Local `wip` was then reset to `origin/develop` at the user's request. `origin/wip` is still at `ff43b5bd`, thus the next push of `wip` needs `--force-with-lease=wip:ff43b5bd`. Ask the user first. The commits of tasks 006 to 009 that these records name are in the history of the pull request, not of `develop`.
 
 ## Known defects without a task
 
