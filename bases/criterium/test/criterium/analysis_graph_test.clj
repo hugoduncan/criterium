@@ -273,6 +273,46 @@
                     (analysis-graph/graph
                      {:x {:provenance {:inputs {:value [:x :part]}}}})
                     :input)))))
+    (testing "does not claim which version of a replaced ID was read"
+      (let [graph   (analysis-graph/graph
+                     (analyse [[:quantiles {:id :q}]
+                               [:outliers {:quantiles-id :q}]
+                               [:quantiles {:id :q}]]
+                              (metrics-samples observations 1)))
+            unknown [:version-not-recorded :q]]
+        (is (= [[[:entry :samples] [:earlier-version [:q 1]] :samples]
+                [[:entry :samples] [:entry :outliers] :samples]
+                [[:entry :samples] [:entry :q] :samples]
+                [unknown [:entry :outliers] :quantiles]]
+               (input-edges graph)))
+        (is (= [[[:earlier-version [:q 1]] unknown]
+                [[:entry :q] unknown]]
+               (version-edges graph :possible-version)))
+        (is (= #{["possible version"]}
+               (set (map :lines (edges-of graph :possible-version)))))
+        (is (= 1 (count (filter #{unknown} (node-ids graph)))))))
+    (testing "counts an earlier value without a record as a version"
+      (let [graph   (analysis-graph/graph
+                     {:x      {:provenance {:inputs {:value [:x]}}}
+                      :reader {:provenance {:inputs {:value [:x :part]}}}
+                      :other  {:provenance {:inputs {:value [:x]}}}})
+            unknown [:version-not-recorded :x]]
+        ;; :x has no :part, so that input is missing and not a version.
+        (is (= [[[:missing-source [:x :part]] [:entry :reader] :value]
+                [[:unrecorded-value :x] [:entry :x] :value]
+                [unknown [:entry :other] :value]]
+               (input-edges graph)))
+        (is (= [[[:entry :x] unknown]
+                [[:unrecorded-value :x] unknown]]
+               (version-edges graph :possible-version)))))
+    (testing "treats a starting entry with a record as replaced"
+      (doseq [id [:samples :domain :call-tree]]
+        (testing id
+          (is (= [[[:version-not-recorded id] [:entry :reader] :value]]
+                 (input-edges
+                  (analysis-graph/graph
+                   {id      {:provenance {:analysis :custom}}
+                    :reader {:provenance {:inputs {:value [id]}}}})))))))
     (testing "follows a long chain of versions"
       (let [record (reduce (fn [previous _] {:previous previous})
                            {}

@@ -83,19 +83,37 @@
         (recur versions previous)
         versions))))
 
+(defn- replaced-ids
+  "The IDs whose current value replaced another value.
+
+  A reader of such an ID records no version, thus its source is not known."
+  [versions]
+  (into #{}
+        (comp (filter (fn [{:keys [id node record previous-node]}]
+                        (and (= [:entry id] node)
+                             (or (some? previous-node)
+                                 (some? (:previous record))
+                                 ;; Collection wrote the first value.
+                                 (and (contains? starting-ids id)
+                                      (some? record))))))
+              (map :id))
+        versions))
+
 ;;; Nodes
 
 (defn- title
   "The first label line of a node."
   [kind identity]
   (case kind
-    :entry            (str (pr-str identity) " (entry)")
-    :earlier-version  (let [[id position] identity]
-                        (str (pr-str id) " (earlier version, " position
-                             " before the current version)"))
-    :unrecorded-value (str (pr-str identity) " (earlier value, not recorded)")
-    :path-source      (str (pr-str identity) " (path)")
-    :missing-source   (str (pr-str identity) " (missing source)")))
+    :entry                (str (pr-str identity) " (entry)")
+    :earlier-version      (let [[id position] identity]
+                            (str (pr-str id) " (earlier version, " position
+                                 " before the current version)"))
+    :unrecorded-value     (str (pr-str identity)
+                               " (earlier value, not recorded)")
+    :version-not-recorded (str (pr-str identity) " (version not recorded)")
+    :path-source          (str (pr-str identity) " (path)")
+    :missing-source       (str (pr-str identity) " (missing source)")))
 
 (defn- node
   [[kind identity] record]
@@ -122,18 +140,19 @@
   "The kind and identity of the node that supplied path to a version.
 
   The order of the rules is significant: a path can match more than one."
-  [data entries {:keys [id previous-node]} path]
+  [{:keys [data entries replaced]} {:keys [id previous-node]} path]
   (let [source-id (first path)]
     (cond
-      (= id source-id)                previous-node
+      (= id source-id)               previous-node
       ;; The recorder uses the same test for a present input.
-      (not (get-in data path))        [:missing-source path]
-      (contains? entries source-id)   [:entry source-id]
-      :else                           [:path-source path])))
+      (not (get-in data path))       [:missing-source path]
+      (contains? replaced source-id) [:version-not-recorded source-id]
+      (contains? entries source-id)  [:entry source-id]
+      :else                          [:path-source path])))
 
 (defn- input-edge
-  [data entries reader [role path]]
-  (let [[kind _ :as source] (input-source data entries reader path)
+  [context reader [role path]]
+  (let [[kind _ :as source] (input-source context reader path)
         ;; The nodes of these kinds show the full path.
         show-path? (and (not (#{:path-source :missing-source} kind))
                         (next path))]
@@ -146,10 +165,10 @@
                show-path? (str " " (pr-str path)))]}))
 
 (defn- input-edges
-  [data entries versions]
+  [context versions]
   (into []
         (mapcat (fn [reader]
-                  (map #(input-edge data entries reader %)
+                  (map #(input-edge context reader %)
                        (:inputs (:record reader)))))
         versions))
 
@@ -165,6 +184,24 @@
                      (version-edge :replaced-by "replaced by"
                                    previous-node node))))
         versions))
+
+(defn- possible-version-edges
+  "Edges from each version of an ID to the node that stands for one of them,
+  where an input edge has that node as its source."
+  [versions inputs]
+  (let [used (into #{} (map :from) inputs)]
+    (into []
+          (comp (filter #(used [:version-not-recorded (:id %)]))
+                (mapcat (fn [{:keys [id node previous-node]}]
+                          (map #(vector % [:version-not-recorded id])
+                               (cond-> [node]
+                                 previous-node (conj previous-node)))))
+                ;; An earlier version is also the previous node of the next.
+                (distinct)
+                (map (fn [[from to]]
+                       (version-edge :possible-version "possible version"
+                                     from to))))
+          versions)))
 
 ;;; Graph
 
@@ -195,8 +232,15 @@
    (check-arguments data options)
    (let [entries  (shown-entries data)
          versions (into [] (mapcat entry-versions) entries)
-         edges    (into (input-edges data entries versions)
-                        (replaced-by-edges versions))
+         inputs   (input-edges {:data     data
+                                :entries  entries
+                                :replaced (replaced-ids versions)}
+                               versions)
+         edges    (into []
+                        cat
+                        [inputs
+                         (replaced-by-edges versions)
+                         (possible-version-edges versions inputs)])
          nodes    (into (mapv #(node (:node %) (:record %)) versions)
                         (source-nodes edges))]
      {:nodes (vec (sort-by node-order nodes))
