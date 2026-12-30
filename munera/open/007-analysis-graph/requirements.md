@@ -7,7 +7,7 @@ A benchmark user can trace a statistic back to its measurements and check which 
 Given the analysis data map, return a directed graph in Graphviz DOT text. Document how to use the `:data` of `criterium.bench/last-bench` and how to render the text with Graphviz. Export must work without Graphviz installed. It must not run the benchmark, analysis, transforms or viewers, change the input or alter existing reports.
 
 - Check that Graphviz accepts the exported text. Quotes, backslashes, line breaks and angle brackets in labels must not change the graph or its meaning.
-- Export a result that contains viewer output and raw observations. Neither becomes label content. With only samples, show the source. With no relevant entries, return a valid empty graph.
+- Export a result that contains viewer output and raw observations. Neither becomes label content. Show the starting entry (`:samples`, `:domain` or `:call-tree`), each entry with `:provenance` and its recorded inputs. Ignore other entries. If none remain, return a valid empty graph.
 
 ## Trace actual inputs
 
@@ -26,9 +26,9 @@ In both views, show the representation and available sample count, batch size an
 
 ## Inspect settings
 
-Detailed (C) is the default. Show the recorded effective options, including defaults and metric-specific settings. Differences (B) keeps the selected methods, seed and resample counts but omits other unrequested defaults. In both views, show requested and effective values together wherever they differ. Do not present a request alone as evidence of use.
+Detailed (C) is the default. Show the recorded effective options, including defaults and metric-specific settings. Differences (B) keeps the selected methods, seed and resample counts but omits other unrequested defaults. In both views, show recorded requested and effective values together wherever they differ. If a requested option has no recorded effective value, show the request and say so. Do not do this for an ID that the graph already shows as an output or input. Do not present a request alone as evidence of use.
 
-- C shows the bootstrap quantiles, estimate quantiles and minimum of 30 samples from the example. B omits these defaults. Both show the seed, whether supplied or generated.
+- When the options passed to a bootstrap step omit them, C shows the default bootstrap quantiles, estimate quantiles and minimum of 30 samples. B omits these defaults. Both show the seed, whether supplied or generated.
 - For a request to add `[0.99]`, show that request and the full effective quantile list in both views. For the digest example (E), show medcouple requested and Tukey used.
 
 ## Add result summaries independently
@@ -36,4 +36,4 @@ Detailed (C) is the default. Show the recorded effective options, including defa
 Summaries are off by default. Enabling them in either view adds brief recorded results by metric. It must not change the edges, settings or sample metadata. Leave statistical estimates and confidence intervals to existing reports.
 
 - Verify both views with summaries on and off. With summaries on, show one elapsed time outlier and zero allocation outliers for the example, even with 500 resamples. Do not treat missing counts as zero. For a digest, show the recorded `:outlier-counts` as estimated observations, as [task 008](../../closed/008-digest-outliers/requirements.md) defines them. Do not count the flagged centroid indices in `:outliers`.
-- Where retained, show histogram bin count and width, density bandwidth and grid size, mode count, autocorrelation classification, effective versus observed sample size and the selected distribution. Keep settings such as grid size visible when the selected detail level requires them, even with summaries off.
+- Where retained, show histogram bin count, and bin width when all bins share one, density bandwidth and grid size, mode count, autocorrelation classification, effective sample size versus the sample count used to calculate it, and the selected distribution. State the scale of each width and bandwidth, such as per batch or logarithmic. Keep settings such as grid size visible when the selected detail level requires them, even with summaries off.
