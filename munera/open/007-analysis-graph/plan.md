@@ -139,7 +139,7 @@ Outcome: reuse of an ID never shows a false source.
     replaced, and its consumers read "version not recorded".
   - A removed path under a replaced ID is a missing source (rule 2 before
     rule 4).
-  - Wrong shapes: `:inputs` not a map, a path not sequential, `:previous`
+  - Wrong shapes (`unreadable-record-test`): `:inputs` not a map, a path not sequential, `:previous`
     not a map. The node stays, has a "not readable" line for that part, and
     the part gives no edge. The chain ends at an unreadable `:previous`. A
     nil part gives no line.

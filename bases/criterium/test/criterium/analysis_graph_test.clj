@@ -320,3 +320,56 @@
         (is (= 10001
                (count (:nodes (analysis-graph/graph
                                {:x {:provenance record}})))))))))
+
+(deftest unreadable-record-test
+  ;; A custom step can record any value. The graph must keep what it can read,
+  ;; and say what it cannot.
+  (testing "graph"
+    (testing "keeps the node and names a part with the wrong shape"
+      (doseq [[record expected]
+              [[5 "provenance not readable"]
+               [{:inputs [:samples]} "inputs not readable"]
+               [{:inputs {:value :samples}} "input :value not readable"]
+               [{:inputs {:value []}} "input :value not readable"]
+               [{:previous :stats} "previous version not readable"]]]
+        (testing (pr-str record)
+          (let [graph (analysis-graph/graph {:samples {}
+                                             :x       {:provenance record}})]
+            (is (= [[:entry :samples] [:entry :x]] (node-ids graph)))
+            (is (= [] (:edges graph)))
+            (is (str/includes? (label graph :x) expected))))))
+    (testing "keeps the readable inputs of the same record"
+      (let [graph (analysis-graph/graph
+                   {:samples {}
+                    :x       {:provenance {:inputs {:bad     5
+                                                    :samples [:samples]}}}})]
+        (is (= [[[:entry :samples] [:entry :x] :samples]]
+               (input-edges graph)))
+        (is (str/includes? (label graph :x) "input :bad not readable"))))
+    (testing "ends the chain at a previous version that is not readable"
+      (let [graph   (analysis-graph/graph
+                     {:x      {:provenance
+                               {:previous {:inputs   {:value [:x]}
+                                           :previous 5}}}
+                      :reader {:provenance {:inputs {:value [:x]}}}})
+            earlier [:earlier-version [:x 1]]]
+        (is (= [[earlier [:entry :x]]
+                [[:unrecorded-value :x] earlier]]
+               (version-edges graph :replaced-by)))
+        (is (= #{earlier [:entry :x] [:entry :reader] [:unrecorded-value :x]
+                 [:version-not-recorded :x]}
+               (set (node-ids graph))))
+        (is (str/includes? (label graph [:x 1])
+                           "previous version not readable"))))
+    (testing "treats an ID with an unreadable previous version as replaced"
+      (is (= [[[:version-not-recorded :x] [:entry :reader] :value]]
+             (input-edges
+              (analysis-graph/graph
+               {:x      {:provenance {:previous 5}}
+                :reader {:provenance {:inputs {:value [:x]}}}})))))
+    (testing "treats a nil part as absent"
+      (doseq [record [{:inputs nil :previous nil} {:inputs {:value nil}}]]
+        (testing (pr-str record)
+          (let [graph (analysis-graph/graph {:x {:provenance record}})]
+            (is (= [] (:edges graph)))
+            (is (not (str/includes? (label graph :x) "not readable")))))))))

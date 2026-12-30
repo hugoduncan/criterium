@@ -22,8 +22,8 @@ needs `dot` on the path. Commit after each step.
 - [x] 2b. Add rule 4, the "version not recorded" node and the "possible
   version" edges. Check the rule order with the removed path under a
   replaced ID.
-- [ ] 2c. Add the "not readable" lines for `:inputs`, a path and
-  `:previous`. Pass all cases of `versions-test`.
+- [x] 2c. Add the "not readable" lines for `:inputs`, a path and
+  `:previous`. Pass `versions-test` and `unreadable-record-test`.
 
 ## 3. Values and sample metadata
 

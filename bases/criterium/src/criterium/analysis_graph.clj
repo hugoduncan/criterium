@@ -31,6 +31,44 @@
                        :value  value
                        :known  (option-values option)})))))
 
+;;; Records
+
+;; A custom step can record any value. A part that has the wrong shape gives a
+;; label line and no edge. A nil part is absent.
+
+(defn- readable-path?
+  [path]
+  (and (sequential? path) (boolean (seq path))))
+
+(defn- readable-inputs
+  "The [role path] pairs of record that can give an edge."
+  [record]
+  (let [inputs (:inputs record)]
+    (when (map? inputs)
+      (filterv (fn [[_ path]] (readable-path? path)) inputs))))
+
+(defn- unreadable-lines
+  "A label line for each part of record that has the wrong shape."
+  [record]
+  (let [{:keys [inputs previous]} (when (map? record) record)
+        wrong-shape?              #(and (some? %) (not (map? %)))]
+    (cond-> []
+      (wrong-shape? record)
+      (conj "provenance not readable")
+
+      (wrong-shape? inputs)
+      (conj "inputs not readable")
+
+      (map? inputs)
+      (into (comp (filter (fn [[_ path]]
+                            (and (some? path) (not (readable-path? path)))))
+                  (map (fn [[role _]]
+                         (str "input " (pr-str role) " not readable"))))
+            (sort-by (comp pr-str key) inputs))
+
+      (wrong-shape? previous)
+      (conj "previous version not readable"))))
+
 ;;; Versions
 
 (def ^:private starting-ids
@@ -50,7 +88,8 @@
 (defn- reads-id?
   "True if record has an input path that starts at id."
   [record id]
-  (boolean (some (fn [[_ path]] (= id (first path))) (:inputs record))))
+  (boolean (some (fn [[_ path]] (= id (first path)))
+                 (readable-inputs record))))
 
 (defn- version
   "The record at position in the chain of id, where 0 is the current one.
@@ -120,9 +159,10 @@
   (let [operation (:analysis record)]
     {:kind     kind
      :identity identity
-     :lines    (cond-> [(title kind identity)]
-                 (some? operation)
-                 (conj (str "operation " (pr-str operation))))}))
+     :lines    (into (cond-> [(title kind identity)]
+                       (some? operation)
+                       (conj (str "operation " (pr-str operation))))
+                     (unreadable-lines record))}))
 
 (defn- source-nodes
   "The sources of edges that are not versions with a record."
@@ -169,7 +209,7 @@
   (into []
         (mapcat (fn [reader]
                   (map #(input-edge context reader %)
-                       (:inputs (:record reader)))))
+                       (readable-inputs (:record reader)))))
         versions))
 
 (defn- version-edge
