@@ -15,19 +15,19 @@
 ;;; Helper to run tests with clean instrumentation state
 
 (defmacro with-clean-instrumentation
-  "Ensures instrumentation is disabled before and after body."
+  "Runs body with instrumentation initially disabled, then restores the
+  previous state, even if body changes it or throws."
   [& body]
-  `(do
+  `(let [active?# (inst/instrumented? #'helpers/stats)]
      (inst/unstrument!)
      (try
        ~@body
        (finally
-         (inst/unstrument!)))))
+         (if active?# (inst/instrument!) (inst/unstrument!))))))
 
 (defmacro with-preserved-instrumentation
   "Runs body with instrumentation enabled, then restores the previous state.
-  Unlike with-clean-instrumentation, which always leaves instrumentation
-  disabled, this keeps hooks that were active before body."
+  Unlike with-clean-instrumentation, body starts with instrumentation on."
   [& body]
   `(let [active?# (inst/instrumented? #'helpers/stats)]
      (when-not active?# (inst/instrument!))
@@ -35,6 +35,30 @@
        ~@body
        (finally
          (when-not active?# (inst/unstrument!))))))
+
+;;; Instrumentation helper tests
+
+(deftest with-clean-instrumentation-test
+  ;; The Kaocha hook enables instrumentation once for the whole run, so a test
+  ;; that leaves it disabled removes validation from the tests that follow.
+  (let [active? #(inst/instrumented? #'helpers/stats)
+        initial (active?)]
+    (try
+      (doseq [[state set-state!] [[true inst/instrument!]
+                                  [false inst/unstrument!]]]
+        (testing (str "with instrumentation initially " (if state "on" "off"))
+          (set-state!)
+          (with-clean-instrumentation
+            (is (false? (active?)) "Body should start uninstrumented")
+            (inst/instrument!))
+          (is (= state (active?)) "Should restore the state after the body")
+          (set-state!)
+          (is (thrown? clojure.lang.ExceptionInfo
+                       (with-clean-instrumentation
+                         (throw (ex-info "body" {})))))
+          (is (= state (active?)) "Should restore the state after a throw")))
+      (finally
+        (if initial (inst/instrument!) (inst/unstrument!))))))
 
 ;;; instrument! tests
 
