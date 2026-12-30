@@ -81,10 +81,10 @@
                    (select-keys (ex-data thrown) (keys expected))))))))
     (testing "has the same nodes and edges for all options"
       (let [data (analyse [:transform-log
-                          :quantiles
-                          :outliers
-                          :stats
-                          [:bootstrap-stats {:seed 42 :bootstrap-size 50}]]
+                           :quantiles
+                           :outliers
+                           :stats
+                           [:bootstrap-stats {:seed 42 :bootstrap-size 50}]]
                           (metrics-samples observations 64))
             expected (structure (analysis-graph/graph data))]
         (is (seq (:nodes expected)))

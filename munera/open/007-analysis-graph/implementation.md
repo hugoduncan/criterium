@@ -37,3 +37,4 @@
   - A digest `:log-samples` retains no count and no batch size.
 - For slice 5 test data: `autocorrelation` and `kde` of raw `:samples` fail on `[:thread-allocation]` samples, because the helper makes long arrays. Use `[:elapsed-time]` only. No `autocorrelation` result was read; read the ESS and classification results in slice 5.
 - Verification: `:all` (1154 tests), `check-warnings`, `bb code-lint` and `bb code-format check` pass.
+- `arguments-test` now includes a bootstrap step with requested options, so that it covers the settings lines. Add a slice 5 analysis in the same way. A second commit of this slice corrects the format of that test.
