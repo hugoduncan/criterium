@@ -22,10 +22,12 @@ The check of the model found these problems in the code. They are not corrected,
 
 ## Known defects without a task
 
-- `clojure -M:validation` does not run `bases/criterium/validation/criterium/validation/kde_stats_validation_test.clj`. The `:test-paths` of `validation-tests.edn` omit that directory, and the printed test plan does not contain the namespace. Thus CI does not run it. Its present result is not known. The file moved out of the suite in `24c45d30`. The user approved a separate task for this after pull request 165.
-- The `metrics-samples` test helper gives a `LongArray` for `[:thread-allocation]`, but real collection gives a `DoubleArray`. Some analyses thus fail only on helper data. See the [memory](memories/metrics-samples-helper-array-type.md).
+- `kde-stats` does not divide by the mass of the density on its grid. The grid extends the data range by 10% on each side, thus it cuts the density if the bandwidth is large in comparison. The mean and variance are then wrong: for 14 bimodal values the mass is 0.772, and the mean is 3.98 for a sample mean of 5.19. For 1000 normal values the effect is negligible, and for 1000 bimodal values the mean is 2% low. The R validation test uses the same grid on both sides, thus it cannot show this. See the [evidence](../munera/open/010-test-gaps/implementation.md).
+- `criterium.measured-test/opaque-behaviour-test` failed one time in CI, on `d893f342` (Ubuntu, no agent, compiler blackhole step): the check needs more than 0.176 and measured 0.146. The later runs passed. The cause was not examined.
 
 ## Current work
+
+Task [010 — Test gaps](../munera/open/010-test-gaps/scope.md) is implemented. The `:validation` suite runs the KDE statistics test again (`09203871`), and the `metrics-samples` helper gives the array types of collection. The two R comparisons of the KDE test must still run in CI, because R is not installed here. The [helper memory](memories/metrics-samples-helper-array-type.md) describes the earlier behaviour and needs an update that the user must approve.
 
 Task [009 — Reliable checks](../munera/closed/009-reliable-checks/scope.md) is closed at the user's request, without a separate implementation review. It corrected the digest `compressed?` check (`8004b0c7`), the instrumentation state after `with-clean-instrumentation` (`d4e41beb`) and the lower limit of `sampled-fn-test` (`55e763c1`). See the [evidence](../munera/closed/009-reliable-checks/implementation.md). CI and the native-agent and R validation suites were not run.
 

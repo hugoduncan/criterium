@@ -5,8 +5,10 @@
    [criterium.analyse.methods]
    [criterium.array :as arr]
    [criterium.benchmark :as benchmark]
+   [criterium.collect :as collect]
    [criterium.collect-plan :as collect-plan]
    [criterium.collector.metrics :as metrics]
+   [criterium.metric :as metric]
    [criterium.test-utils :refer [approx=]]
    [criterium.util.helpers :as util])
   (:import
@@ -23,37 +25,53 @@
                  batch-size)
               batch-size))))))
 
-(defn- path->typed-array
-  "Convert a vector to the appropriate typed array for a metric path."
-  [path values]
-  (let [metric-key (first path)]
-    ;; Quantitative metrics: elapsed-time
-    ;; Event metrics: compilation, garbage-collector, class-loader
-    (if (= :elapsed-time metric-key)
-      (arr/->double-array (double-array values))
-      ;; All other metrics (event types) use long arrays
-      (arr/->long-array (long-array values)))))
+(defn- typed-array
+  "Values in the array type that collection uses for a metric type."
+  [metric-type values]
+  (case metric-type
+    :quantitative (arr/->double-array (double-array values))
+    :event        (arr/->long-array (long-array values))
+    :nominal      (arr/->object-array (object-array values))))
 
 (defn metrics-samples
-  [data ^long batch-size]
-  (let [n (count (first (vals data)))
-        typed-data (into {}
-                         (map (fn [[path values]]
-                                [path (path->typed-array path values)]))
-                         data)]
-    {:type :criterium/metrics-samples
-     :metric->values typed-data
-     :transform (if (= batch-size 1)
-                  collect-plan/identity-transforms
-                  (#'collect-plan/batch-transforms batch-size))
-     :num-samples n
-     :batch-size batch-size
-     :eval-count (* n batch-size)
-     :metrics-defs (select-keys
-                    (metrics/metrics)
-                    (mapv first (keys data)))
-     :source-id nil
-     :expr-value (ffirst (vals data))}))
+  "Samples entry for a map from metric path to values.
+
+  Each path must have a definition in metrics-defs."
+  ([data batch-size]
+   (metrics-samples data batch-size
+                    (select-keys (metrics/metrics) (mapv first (keys data)))))
+  ([data ^long batch-size metrics-defs]
+   (let [n (count (first (vals data)))
+         path->type (into {}
+                          (map (juxt :path :type))
+                          (metric/all-metric-configs metrics-defs))]
+     {:type :criterium/metrics-samples
+      :metric->values (into {}
+                            (map (fn [[path values]]
+                                   [path (typed-array (path->type path)
+                                                      values)]))
+                            data)
+      :transform (if (= batch-size 1)
+                   collect-plan/identity-transforms
+                   (#'collect-plan/batch-transforms batch-size))
+      :num-samples n
+      :batch-size batch-size
+      :eval-count (* n batch-size)
+      :metrics-defs metrics-defs
+      :source-id nil
+      :expr-value (ffirst (vals data))})))
+
+(deftest metrics-samples-test
+  ;; Analyses can depend on the array type, thus the helper must agree with
+  ;; real collection for each metric.
+  (let [paths (mapv :path (metric/all-metric-configs (metrics/metrics)))
+        collected (collect/sample-maps->map-of-samples
+                   [(reduce #(assoc-in %1 %2 1) {} paths)]
+                   (metrics/metrics))
+        samples (metrics-samples (zipmap paths (repeat [1])) 1)]
+    (is (seq paths))
+    (is (= (update-vals collected class)
+           (update-vals (:metric->values samples) class)))))
 
 (defn transformed-metric-values
   [data-map id p]

@@ -232,9 +232,9 @@
                               123
                               10.0
                               1.0)}
-        metric-samples (assoc
-                        (metrics-samples samples batch-size)
-                        :metrics-defs
+        metric-samples (metrics-samples
+                        samples
+                        batch-size
                         {:v
                          {:type   :quantitative
                           :values [{:path      [:v]
@@ -275,9 +275,9 @@
             base-samples (sample-values batch-size (- num-samples 2) 123 10.0 1.0)
             outlier-samples (into [1000000.0 1000000.0] base-samples)
             samples {[:v] outlier-samples}
-            metric-samples (assoc
-                            (metrics-samples samples batch-size)
-                            :metrics-defs
+            metric-samples (metrics-samples
+                            samples
+                            batch-size
                             {:v
                              {:type :quantitative
                               :values [{:path [:v]
@@ -361,9 +361,9 @@
             num-samples 50
             ;; Create simple samples
             samples {[:v] (vec (range (* num-samples batch-size) 0 (- batch-size)))}
-            metric-samples (assoc
-                            (metrics-samples samples batch-size)
-                            :metrics-defs
+            metric-samples (metrics-samples
+                            samples
+                            batch-size
                             {:v {:type :quantitative
                                  :values [{:path [:v]
                                            :type :quantitative
