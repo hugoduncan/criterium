@@ -16,6 +16,10 @@ The check of the model found these problems in the code. They are not corrected,
 - The report does not state that a requested allocation trace or the mode check was not done.
 - An unknown `:viewer` fails only after all measurements.
 
+## Known defects without a task
+
+- `clojure -M:validation` does not run `bases/criterium/validation/criterium/validation/kde_stats_validation_test.clj`. The `:test-paths` of `validation-tests.edn` omit that directory, and the printed test plan does not contain the namespace. Thus CI does not run it. Its present result is not known.
+
 ## Current work
 
 Task [009 — Reliable checks](../munera/closed/009-reliable-checks/scope.md) is closed at the user's request, without a separate implementation review. It corrected the digest `compressed?` check (`8004b0c7`), the instrumentation state after `with-clean-instrumentation` (`d4e41beb`) and the lower limit of `sampled-fn-test` (`55e763c1`). See the [evidence](../munera/closed/009-reliable-checks/implementation.md). CI and the native-agent and R validation suites were not run.

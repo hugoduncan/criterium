@@ -27,7 +27,9 @@ Commit after each step.
 ## 3. Values and sample metadata
 
 - [ ] 3a. Add the complete and bounded print functions with the plan
-  bounds and the fixed print settings. Pass `values-test`.
+  bounds and the fixed print settings. Change the sort of step 1b to use
+  them, so that the print settings of the caller do not change the order.
+  Pass `values-test`.
 - [ ] 3b. Add the type line and the sample metadata lines, with the product
   of evaluations and the number format. Pass `sample-metadata-test` and
   `no-observations-test`.
@@ -54,7 +56,8 @@ Commit after each step.
   `outlier-summary-test`.
 - [ ] 5b. Add the lines for histogram, KDE, modes, autocorrelation
   classification, effective sample size and distribution fit, with the
-  scale text. Pass `result-summary-test` and `scale-test`.
+  scale text, and the "not readable" line for a summary field with the
+  wrong shape. Pass `result-summary-test` and `scale-test`.
 - [ ] 5c. Pass `independence-test` for both detail levels, and the check
   that the KDE grid size is in the detailed settings with summaries off.
 

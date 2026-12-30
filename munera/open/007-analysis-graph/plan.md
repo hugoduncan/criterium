@@ -197,10 +197,8 @@ Outcome: both detail levels show the settings that the requirements name.
   - Settings lines are equal with `:summaries?` true and false.
   - `:options` that is not a map gives "not readable" and the node keeps its
     edges.
-- Risk: thread allocation values need two metric paths in `metrics-samples`.
-  If the helper cannot give two metrics with different outlier counts,
-  build the samples map from its output. Do not change the helper for
-  other tests.
+- Checked: `metrics-samples` with two metric paths gives one elapsed time
+  outlier and zero allocation outliers. Do not change the helper.
 
 ### 5. Summaries
 
@@ -222,7 +220,9 @@ Outcome: `:summaries? true` adds result lines and changes nothing else.
     classification, effective sample size and distribution fit from the
     real analyses. Each expected value is read from the retained result in
     the test. Unequal `:widths` give no width. An absent field gives no
-    line.
+    line. A named field with the wrong shape, such as `:outlier-counts` or
+    `:num-bins` that is not a map or a number, gives the "not readable" line,
+    and the node keeps its other lines and edges.
   - `scale-test`: batch 64 gives "per batch of 64 evaluations", batch 1
     gives "per evaluation", no batch size gives the "not recorded" text.
     Through `:transform-log` the text starts with "logarithm of". A replaced
@@ -233,8 +233,8 @@ Outcome: `:summaries? true` adds result lines and changes nothing else.
     lines: same nodes, edges, metadata and settings lines. No label has a
     mean, a variance or a confidence interval; check with distinctive
     values from the stats and bootstrap results.
-  - The grid size of a KDE record is in the detailed settings with summaries
-    off.
+  - The grid size of a KDE record (`:n-points` in its effective options) is
+    in the detailed settings with summaries off.
 - Risk: the cost of the real analyses. Use small samples and a small
   `:n-bootstrap`; mark no test `:slow`, because the Graphviz project
   decision applies to the default suite.
