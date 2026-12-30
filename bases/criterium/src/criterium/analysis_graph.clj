@@ -31,16 +31,11 @@
                        :value  value
                        :known  (option-values option)})))))
 
-;;; Nodes
+;;; Versions
 
 (def ^:private starting-ids
   "Entries that collection writes, without provenance."
   #{:samples :domain :call-tree})
-
-(def ^:private kind-text
-  {:entry          "entry"
-   :path-source    "path"
-   :missing-source "missing source"})
 
 (defn- shown-entries
   "The entries of data that have a node. Viewer output and other data have
@@ -52,61 +47,124 @@
                       (some? (get value :provenance)))))
         data))
 
+(defn- reads-id?
+  "True if record has an input path that starts at id."
+  [record id]
+  (boolean (some (fn [[_ path]] (= id (first path))) (:inputs record))))
+
+(defn- version
+  "The record at position in the chain of id, where 0 is the current one.
+
+  :node is the kind and identity of its node. :previous-node is that of the
+  value that it replaced, or nil if the record shows no such value."
+  [id ^long position record]
+  {:id            id
+   :record        record
+   :node          (if (zero? position)
+                    [:entry id]
+                    [:earlier-version [id position]])
+   :previous-node (cond
+                    (map? (:previous record))
+                    [:earlier-version [id (inc position)]]
+
+                    ;; The paths refer to the data before the step, thus the
+                    ;; step replaced a value that had no record.
+                    (reads-id? record id)
+                    [:unrecorded-value id])})
+
+(defn- entry-versions
+  "All recorded versions of an entry, from the current one to the earliest."
+  [[id value]]
+  (loop [versions []
+         record   (:provenance value)]
+    (let [versions (conj versions (version id (count versions) record))
+          previous (:previous record)]
+      (if (map? previous)
+        (recur versions previous)
+        versions))))
+
+;;; Nodes
+
+(defn- title
+  "The first label line of a node."
+  [kind identity]
+  (case kind
+    :entry            (str (pr-str identity) " (entry)")
+    :earlier-version  (let [[id position] identity]
+                        (str (pr-str id) " (earlier version, " position
+                             " before the current version)"))
+    :unrecorded-value (str (pr-str identity) " (earlier value, not recorded)")
+    :path-source      (str (pr-str identity) " (path)")
+    :missing-source   (str (pr-str identity) " (missing source)")))
+
 (defn- node
-  [kind identity record]
+  [[kind identity] record]
   (let [operation (:analysis record)]
     {:kind     kind
      :identity identity
-     :lines    (cond-> [(str (pr-str identity) " (" (kind-text kind) ")")]
+     :lines    (cond-> [(title kind identity)]
                  (some? operation)
                  (conj (str "operation " (pr-str operation))))}))
 
-(defn- entry-nodes
-  [entries]
-  (mapv (fn [[id value]] (node :entry id (:provenance value))) entries))
+(defn- source-nodes
+  "The sources of edges that are not versions with a record."
+  [edges]
+  (into []
+        (comp (map :from)
+              (remove (fn [[kind _]] (#{:entry :earlier-version} kind)))
+              (distinct)
+              (map #(node % nil)))
+        edges))
 
-;;; Input edges
+;;; Edges
 
 (defn- input-source
-  "The kind and identity of the node that supplied the value at path."
-  [data entries path]
-  (let [id (first path)]
+  "The kind and identity of the node that supplied path to a version.
+
+  The order of the rules is significant: a path can match more than one."
+  [data entries {:keys [id previous-node]} path]
+  (let [source-id (first path)]
     (cond
+      (= id source-id)                previous-node
       ;; The recorder uses the same test for a present input.
-      (not (get-in data path)) [:missing-source path]
-      (contains? entries id)   [:entry id]
-      :else                    [:path-source path])))
+      (not (get-in data path))        [:missing-source path]
+      (contains? entries source-id)   [:entry source-id]
+      :else                           [:path-source path])))
 
 (defn- input-edge
   [data entries reader [role path]]
-  (let [[kind _ :as source] (input-source data entries path)
-        ;; The other kinds show the full path on the node.
-        show-path? (and (= :entry kind) (next path))]
+  (let [[kind _ :as source] (input-source data entries reader path)
+        ;; The nodes of these kinds show the full path.
+        show-path? (and (not (#{:path-source :missing-source} kind))
+                        (next path))]
     {:kind  :input
      :from  source
-     :to    reader
+     :to    (:node reader)
      :role  role
      :path  path
      :lines [(cond-> (pr-str role)
                show-path? (str " " (pr-str path)))]}))
 
 (defn- input-edges
-  [data entries]
+  [data entries versions]
   (into []
-        (mapcat (fn [[id value]]
-                  (map #(input-edge data entries [:entry id] %)
-                       (get-in value [:provenance :inputs]))))
-        entries))
+        (mapcat (fn [reader]
+                  (map #(input-edge data entries reader %)
+                       (:inputs (:record reader)))))
+        versions))
 
-(defn- source-nodes
-  "The sources of edges that are not entries."
-  [edges]
+(defn- version-edge
+  [kind text from to]
+  {:kind kind :from from :to to :lines [text]})
+
+(defn- replaced-by-edges
+  [versions]
   (into []
-        (comp (map :from)
-              (remove (fn [[kind _]] (= :entry kind)))
-              (distinct)
-              (map (fn [[kind path]] (node kind path nil))))
-        edges))
+        (comp (filter :previous-node)
+              (map (fn [{:keys [node previous-node]}]
+                     (version-edge :replaced-by "replaced by"
+                                   previous-node node))))
+        versions))
 
 ;;; Graph
 
@@ -135,8 +193,11 @@
   ([data] (graph data {}))
   ([data options]
    (check-arguments data options)
-   (let [entries (shown-entries data)
-         edges   (input-edges data entries)
-         nodes   (into (entry-nodes entries) (source-nodes edges))]
+   (let [entries  (shown-entries data)
+         versions (into [] (mapcat entry-versions) entries)
+         edges    (into (input-edges data entries versions)
+                        (replaced-by-edges versions))
+         nodes    (into (mapv #(node (:node %) (:record %)) versions)
+                        (source-nodes edges))]
      {:nodes (vec (sort-by node-order nodes))
       :edges (vec (sort-by edge-order edges))})))

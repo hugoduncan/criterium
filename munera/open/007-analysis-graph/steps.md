@@ -17,7 +17,7 @@ needs `dot` on the path. Commit after each step.
 
 ## 2. Versions
 
-- [ ] 2a. Follow `:previous` in a loop. Add earlier versions, replaced IDs,
+- [x] 2a. Follow `:previous` in a loop. Add earlier versions, replaced IDs,
   rule 1, the unrecorded earlier value and the "replaced by" edges.
 - [ ] 2b. Add rule 4, the "version not recorded" node and the "possible
   version" edges. Check the rule order with the removed path under a

@@ -19,10 +19,19 @@
   [graph]
   (mapv (juxt :kind :identity) (:nodes graph)))
 
+(defn- edges-of
+  [graph kind]
+  (filterv #(= kind (:kind %)) (:edges graph)))
+
 (defn- input-edges
-  "The source, reader and role of each edge."
+  "The source, reader and role of each input edge."
   [graph]
-  (mapv (juxt :from :to :role) (:edges graph)))
+  (mapv (juxt :from :to :role) (edges-of graph :input)))
+
+(defn- version-edges
+  "The source and target of each version edge of this kind."
+  [graph kind]
+  (mapv (juxt :from :to) (edges-of graph kind)))
 
 (defn- structure
   "The parts of a graph that no option can change."
@@ -214,3 +223,60 @@
                     :flow    {:provenance
                               {:inputs {:trace [:samples
                                                 :allocation-trace]}}}})))))))))
+
+(deftest versions-test
+  ;; Reuse of an ID must never show a value as the source of an analysis that
+  ;; did not read it.
+  (testing "graph"
+    (testing "gives each recorded version its own node and inputs"
+      (let [graph   (analysis-graph/graph
+                     (analyse [:stats :quantiles :outliers :stats]
+                              (metrics-samples observations 1)))
+            earlier [:earlier-version [:stats 1]]]
+        (is (= [earlier
+                [:entry :outliers]
+                [:entry :quantiles]
+                [:entry :samples]
+                [:entry :stats]]
+               (node-ids graph)))
+        (is (= [[[:entry :outliers] [:entry :stats] :outliers]
+                [[:entry :quantiles] [:entry :outliers] :quantiles]
+                [[:entry :samples] earlier :samples]
+                [[:entry :samples] [:entry :outliers] :samples]
+                [[:entry :samples] [:entry :quantiles] :samples]
+                [[:entry :samples] [:entry :stats] :samples]]
+               (input-edges graph)))
+        (is (= [[earlier [:entry :stats]]]
+               (version-edges graph :replaced-by)))
+        (is (= [["replaced by"]]
+               (mapv :lines (edges-of graph :replaced-by))))
+        (is (str/includes? (label graph [:stats 1]) ":stats"))
+        (is (str/includes? (label graph [:stats 1]) "earlier version"))))
+    (testing "follows the versions of a step that reads its own ID"
+      (let [own     {:inputs {:value [:x]}}
+            graph   (analysis-graph/graph
+                     {:x {:provenance (assoc own :previous own)}})
+            earlier [:earlier-version [:x 1]]
+            first-value [:unrecorded-value :x]]
+        (is (= [earlier [:entry :x] first-value] (node-ids graph)))
+        (is (= [[earlier [:entry :x] :value]
+                [first-value earlier :value]]
+               (input-edges graph)))
+        (is (= [[earlier [:entry :x]]
+                [first-value earlier]]
+               (version-edges graph :replaced-by)))
+        (is (str/includes? (label graph :x) ":x"))))
+    (testing "shows the path that a step read inside its own ID"
+      (is (= [[":value [:x :part]"]]
+             (mapv :lines
+                   (edges-of
+                    (analysis-graph/graph
+                     {:x {:provenance {:inputs {:value [:x :part]}}}})
+                    :input)))))
+    (testing "follows a long chain of versions"
+      (let [record (reduce (fn [previous _] {:previous previous})
+                           {}
+                           (range 10000))]
+        (is (= 10001
+               (count (:nodes (analysis-graph/graph
+                               {:x {:provenance record}})))))))))
