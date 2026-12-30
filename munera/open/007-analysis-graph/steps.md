@@ -77,9 +77,9 @@ needs `dot` on the path. Commit after each step.
 
 ## 7. Documentation, tools and final checks
 
-- [ ] 7a. Document `dot` in `README.ALPHA.md`. Run the example in a REPL
+- [x] 7a. Document `dot` in `README.ALPHA.md`. Run the example in a REPL
   and render its output with Graphviz.
-- [ ] 7b. Install Graphviz in the `tests` job of `tests.yml` (Ubuntu and
+- [x] 7b. Install Graphviz in the `tests` job of `tests.yml` (Ubuntu and
   macOS), before "Validation tests". Describe the `:graphviz` suite in
   `.claude/CLAUDE.md` ("Testing" command block and "Validation Tests") and in
   `bases/criterium/validation/README.md`. Correct the text there that says

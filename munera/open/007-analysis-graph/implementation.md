@@ -56,3 +56,9 @@
 - With `dot` removed from `PATH`: exit status 6, 6 errors. Each has the message "Cannot run the Graphviz program `dot`. Install Graphviz and put `dot` on the path."
 - With the escape of `&` removed from the code, the test failed, as it must. The code was restored.
 - Suite selection: the test plan of `:all` does not contain the Graphviz test. `clojure -M:validation :validation` marks the `:graphviz` suite as skipped and passes (74 tests).
+
+## Slice 7: documentation, tools and final checks
+
+- The README example ran on a real `bench` result: 10 nodes. `dot -Tsvg` rendered the default graph, and the differences view with summaries, with exit status 0.
+- The change to `tests.yml` was reviewed and is valid YAML. The workflow did not run, because a push needs the authority of the user. `release.yml` is unchanged.
+- To check in CI: `graphviz-test` requires empty standard error from `dot`. Only Graphviz 16.1.2 on macOS was used, and the runners can have another version or font setup.

@@ -189,6 +189,35 @@ the inputs available. If a step replaces an entry, `:previous` keeps its
 provenance, not the old data. Custom analysis functions must record their
 own provenance.
 
+To see how the results were calculated, export the provenance as a graph
+in [Graphviz](https://graphviz.org) DOT text. Each node is an entry of the
+data map, with its operation, sample counts and settings. Each edge goes
+from an input to the analysis that read it, and names the input role.
+
+```clojure
+(require '[criterium.analysis-graph :as analysis-graph]
+         '[criterium.bench :as bench])
+
+(bench/bench (reduce + (range 100)) :limit-time-s 0.3)
+(spit "graph.dot" (analysis-graph/dot (:data (bench/last-bench))))
+```
+
+Then render the text with Graphviz:
+
+```bash
+dot -Tsvg graph.dot -o graph.svg
+```
+
+The export reads only the retained data. It runs no benchmark or analysis,
+and does not need Graphviz. An optional second argument is a map of options:
+
+- `:detail` is `:detailed` (the default) to show all the effective settings,
+  or `:differences` to omit the defaults that you did not request. The method,
+  the seed and the resample counts always show, and so does each request that
+  differs from the setting that was used.
+- `:summaries?` is `true` to add brief results, such as the number of outliers
+  and the bin width of a histogram. The default is `false`.
+
 #### View
 
 Viewing is based on a set of viewing function that read paths from
