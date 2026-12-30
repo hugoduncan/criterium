@@ -40,7 +40,7 @@ count. Keep integer counts: Clojure map equality distinguishes `1` from
 14 indices represent 105 high-severe observations; 9,895 remain. Verify against actual
 weights, not a fixed layout or the raw count.
 
-Keep source links and [provenance](../006-analysis-provenance/task-decisions.md)
+Keep source links and [provenance](../../open/006-analysis-provenance/task-decisions.md)
 at publication. For example, quantiles `:q` read `:calls`; outliers `:bad`
 record inputs `:samples [:calls]` and `:quantiles [:q]`. Preserve requested
 `:medcouple`, effective `:tukey` and `:tukey` reported per path, and selected metric IDs.

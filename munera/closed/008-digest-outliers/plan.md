@@ -47,7 +47,7 @@ run quantiles, outliers and stats in order through `bench/analyze`:
 - Use `selected-outlier-paths-test` for two quantitative paths with different tails over the same calls
   and batch size above one. Check nested results, exclusion of unselected
   paths and `W` without batch or evaluation scaling. Follow `:calls` → `:q`
-  → `:bad`. Check source links and [provenance](../006-analysis-provenance/task-decisions.md):
+  → `:bad`. Check source links and [provenance](../../open/006-analysis-provenance/task-decisions.md):
   actual sample and quantile paths, selected IDs, requested `:medcouple`,
   effective and reported `:tukey`. Missing required inputs must still fail.
 

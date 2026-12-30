@@ -21,7 +21,7 @@ The corrections in [scope](scope.md) rely on the following contracts.
   changes values, not weights. The log transform keeps centroid order;
   `bench_plans.clj` illustrates reuse of a classification for log stats.
   No matching of unrelated distributions.
-- Keep [task 006's provenance](../006-analysis-provenance/task-decisions.md)
+- Keep [task 006's provenance](../../open/006-analysis-provenance/task-decisions.md)
   on derived entries. Preserve actual input roles and requested versus
   effective options. Digest classification remains Tukey even for a
   medcouple request (`provenance_test.clj`, `actual-inputs-test`). The
