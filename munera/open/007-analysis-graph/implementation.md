@@ -82,3 +82,4 @@
 - `same-elements?` in `settings` is unchanged: a comparison of sorted sets gave false and did not throw with Clojure 1.10.3, 1.11.4 and 1.12.4.
 - Not corrected, because the review did not name it: an ID or a path element that is itself a map is compared with `=`. Such a comparison with a sorted map can still throw.
 - Verification of the Material and Advisory corrections: the code was altered in memory for each finding that names an alteration, and the related test failed each time. `:all` (1159 tests), `:graphviz` (1 test), `check-warnings`, `bb code-lint`, `bb code-format check`, `bb link-lint` and `git diff --check` pass. The `:ess-id` line is in both views of the README example.
+- Mechanical corrections: all are made. The `contains?` part of CS-10 did not apply, because the TS-14 correction removed that text. With the rule order exchanged in memory, the new rule order case failed. The same final checks pass again on this code.

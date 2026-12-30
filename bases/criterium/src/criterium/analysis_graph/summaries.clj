@@ -103,8 +103,8 @@
 
 (defn- effective-sample-size-texts
   [result _sources]
-  (let [field  :effective-sample-size
-        sizes  (get result field)]
+  (let [field :effective-sample-size
+        sizes (get result field)]
     (if (map? sizes)
       [(values/field-text sizes :n-effective number?
                           #(str "effective sample size "

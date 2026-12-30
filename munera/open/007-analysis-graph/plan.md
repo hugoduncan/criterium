@@ -25,14 +25,13 @@ not repeat them.
 
 No other production namespace changes. The internal namespaces keep each file
 below the 800 lines of the coding standard. The namespaces require only
-`clojure.string` and each other. They do not require `criterium.analyse`, the views or a
-viewer. They need the type hierarchy for `isa?` only. The hierarchy is global,
-and the namespaces that produce the data have already loaded it. `tests.edn`
-needs no change: its paths and the `-test$` pattern already include
+`clojure.string` and each other. They do not require `criterium.analyse`, the
+views or a viewer. They need the type hierarchy for `isa?` only. The hierarchy
+is global, and the namespaces that produce the data have already loaded it.
+`tests.edn` needs no change: its paths and the `-test$` pattern already include
 `criterium.analysis-graph-test` and the tests of the internal namespaces, and
-they do not include
-`bases/criterium/validation`. `release.yml` needs no change. `CHANGELOG.md` is
-generated and is not edited.
+they do not include `bases/criterium/validation`. `release.yml` needs no change.
+`CHANGELOG.md` is generated and is not edited.
 
 ## Plan decisions
 
@@ -146,10 +145,10 @@ Outcome: reuse of an ID never shows a false source.
     replaced, and its consumers read "version not recorded".
   - A removed path under a replaced ID is a missing source (rule 2 before
     rule 4).
-  - Wrong shapes (`unreadable-record-test`): `:inputs` not a map, a path not sequential, `:previous`
-    not a map. The node stays, has a "not readable" line for that part, and
-    the part gives no edge. The chain ends at an unreadable `:previous`. A
-    nil part gives no line.
+  - Wrong shapes (`unreadable-record-test`): `:inputs` not a map, a path not
+    sequential, `:previous` not a map. The node stays, has a "not readable" line
+    for that part, and the part gives no edge. The chain ends at an unreadable
+    `:previous`. A nil part gives no line.
 - Risk: the design does not let the graph give an execution order. Do not
   sort versions of different IDs against each other.
 

@@ -144,8 +144,8 @@
     (testing "has no nodes for an empty data map"
       (is (= {:nodes [] :edges []} (analysis-graph/graph {}))))
     (testing "shows no skipped step and no absent optional input"
-      ;; Density estimation does not support a digest. Without outliers, stats
-      ;; reads the samples only.
+      ;; Without a :kde step in the plan, kde-stats returns the data
+      ;; unchanged. Without outliers, stats reads the samples only.
       (let [graph (analysis-graph/graph
                    (analyse [:kde-stats :stats]
                             (digest-samples observations 1)))]
@@ -160,7 +160,7 @@
     (let [data (analyse [[:quantiles {:id :q}]
                          [:outliers {:quantiles-id :q}]
                          :stats
-                         [:bootstrap-stats {:seed 42 :n-bootstrap 50}]]
+                         [:bootstrap-stats {:seed 42 :bootstrap-size 50}]]
                         (metrics-samples observations 1))
           values-of (fn [result]
                       (update-vals (get-in result [:samples :metric->values])
@@ -363,17 +363,21 @@
     (testing "counts an earlier value without a record as a version"
       (let [graph   (analysis-graph/graph
                      {:x      {:provenance {:inputs {:value [:x]}}}
-                      :reader {:provenance {:inputs {:value [:x :part]}}}
-                      :other  {:provenance {:inputs {:value [:x]}}}})
+                      :reader {:provenance {:inputs {:value [:x]}}}})
             unknown [:version-not-recorded :x]]
-        ;; :x has no :part, so that input is missing and not a version.
-        (is (= [[[:missing-source [:x :part]] [:entry :reader] :value]
-                [[:unrecorded-value :x] [:entry :x] :value]
-                [unknown [:entry :other] :value]]
+        (is (= [[[:unrecorded-value :x] [:entry :x] :value]
+                [unknown [:entry :reader] :value]]
                (input-edges graph)))
         (is (= [[[:entry :x] unknown]
                 [[:unrecorded-value :x] unknown]]
                (version-edges graph :possible-version)))))
+    (testing "applies the missing source rule before the replaced ID rule"
+      (is (= [[[:missing-source [:x :part]] [:entry :reader] :value]
+              [[:unrecorded-value :x] [:entry :x] :value]]
+             (input-edges
+              (analysis-graph/graph
+               {:x      {:provenance {:inputs {:value [:x]}}}
+                :reader {:provenance {:inputs {:value [:x :part]}}}})))))
     (testing "treats a starting entry with a record as replaced"
       (doseq [id [:samples :domain :call-tree]]
         (testing id
@@ -439,9 +443,12 @@
         (is (= [[earlier [:entry :x]]
                 [[:unrecorded-value :x] earlier]]
                (version-edges graph :replaced-by)))
-        (is (= #{earlier [:entry :x] [:entry :reader] [:unrecorded-value :x]
-                 [:version-not-recorded :x]}
-               (set (node-ids graph))))
+        (is (= [earlier
+                [:entry :reader]
+                [:entry :x]
+                [:unrecorded-value :x]
+                [:version-not-recorded :x]]
+               (node-ids graph)))
         (is (str/includes? (label graph earlier)
                            "previous version not readable"))))
     (testing "treats an ID with an unreadable previous version as replaced"

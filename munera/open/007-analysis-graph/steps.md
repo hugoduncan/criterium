@@ -108,4 +108,4 @@ CS `code-shaper-`. No finding was held.
 - [x] 8c. Advisory, code and documents: CS-2 (`field-text`), CS-3 (docstring),
   D-1, CS-5 and D-2 (`README.ALPHA.md`), CS-6 with Mechanical I-4
   (`.claude/CLAUDE.md`).
-- [ ] 8d. Mechanical: I-5, T10, TS-15, CS-7, TS-16 to TS-20, CS-8 to CS-12.
+- [x] 8d. Mechanical: I-5, T10, TS-15, CS-7, TS-16 to TS-20, CS-8 to CS-12.

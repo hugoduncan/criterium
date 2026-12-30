@@ -40,7 +40,7 @@
                                    (interleave (reverse ks) (reverse ks)))]
                            [(array-map long-a 1 long-b 2)
                             (array-map long-b 2 long-a 1)]
-                           [(apply array-map [:b 1 :a 2]) {:a 2 :b 1}]
+                           [(array-map :b 1 :a 2) {:a 2 :b 1}]
                            [[(array-map :b 1 :a 2)] [{:a 2 :b 1}]]
                            [(list (array-map :b 1 :a 2)) '({:a 2 :b 1})]
                            [{(array-map :b 1 :a 2) 1} {{:a 2 :b 1} 1}]]]

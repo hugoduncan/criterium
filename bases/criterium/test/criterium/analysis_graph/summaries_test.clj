@@ -82,24 +82,24 @@
         (is (= [(str "result for metric [:elapsed-time]: outliers: " total
                      " estimated observations {:high-severe " total "}")]
                (results data :outliers)))))
+    (testing "takes the unit through a log transform of the same ID"
+      (is (= [(str "result for metric [:elapsed-time]: outliers: 1 sample"
+                   " {:high-severe 1}")]
+             (results
+              (analyse [[:transform-log {:id :x}]
+                        [:quantiles {:samples-id :x}]
+                        [:outliers {:id           :x
+                                    :samples-id   :x
+                                    :quantiles-id :quantiles}]]
+                       (metrics-samples
+                        {[:elapsed-time] (one-outlier [:elapsed-time])}
+                        1))
+              :x))))
     (let [outliers (fn [result]
                      {:type     :criterium/outliers
                       :outliers {:a {:b result}}})
           counted  (outliers {:outlier-counts {:low-mild 1 :high-mild 2}})
           prefix   "result for metric [:a :b]: "]
-      (testing "takes the unit through a log transform of the same ID"
-        (is (= [(str "result for metric [:elapsed-time]: outliers: 1 sample"
-                     " {:high-severe 1}")]
-               (results
-                (analyse [[:transform-log {:id :x}]
-                          [:quantiles {:samples-id :x}]
-                          [:outliers {:id           :x
-                                      :samples-id   :x
-                                      :quantiles-id :quantiles}]]
-                         (metrics-samples
-                          {[:elapsed-time] (one-outlier [:elapsed-time])}
-                          1))
-                :x))))
       (testing "says that the unit of a custom source is not determined"
         (is (= [(str prefix "outliers: 3, unit not determined"
                      " {:high-mild 2, :low-mild 1}")]

@@ -98,7 +98,7 @@
 ;;; Data
 
 (def ^:private special-characters
-  "An analysis whose names have characters that DOT text can interpret."
+  "A data map whose IDs, roles, paths and options have special characters."
   (let [names  ["quote \" and backslash \\"
                 (keyword "\\N")
                 (keyword "a\nb")

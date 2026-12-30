@@ -308,10 +308,10 @@
 
 (defn- version-node
   [{:keys [data detail summaries?] :as context} {:keys [id record] :as version}]
-  (let [source    (:node version)
+  (let [node-id   (:node version)
         operation (values/lookup record :analysis)
-        value     (retained-value data source)]
-    (node source
+        value     (retained-value data node-id)]
+    (node node-id
           (into []
                 cat
                 [(when (some? operation)
@@ -321,7 +321,7 @@
                  (when (and (sample-value? value)
                             (not (source-shows-counts? context version)))
                    (sample-count-lines value))
-                 (when (= [:entry id] source)
+                 (when (= [:entry id] node-id)
                    (trace-lines context id))
                  (settings/setting-lines
                   detail id record (map val (readable-inputs record)))
@@ -418,8 +418,8 @@
                   :differences omits defaults that were not requested
     :summaries? - when true, add brief results to the labels (default false)
 
-  The options change labels only. Throws ExceptionInfo if data is not a map
-  or an option is unknown."
+  The options change labels only. Throws ExceptionInfo if data or
+  options is not a map, or if an option or its value is unknown."
   ([data] (graph data {}))
   ([data options]
    (check-arguments data options)

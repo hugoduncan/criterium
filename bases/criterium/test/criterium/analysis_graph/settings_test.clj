@@ -9,7 +9,7 @@
 
 (def ^:private details [:detailed :differences])
 
-(def ^:private observations
+(def ^:private one-outlier
   "100 samples of two metrics. Only the elapsed time has an outlier."
   {[:elapsed-time]      (conj (vec (range 100 199)) 10000)
    [:thread-allocation] (vec (range 100 200))})
@@ -46,7 +46,7 @@
   ;; A user sees how many resamples each metric used, and that this count is
   ;; not the count of the samples.
   (testing "graph"
-    (let [samples      (metrics-samples observations 64)
+    (let [samples      (metrics-samples one-outlier 64)
           bootstrap    (fn [options]
                          (analyse [:quantiles
                                    :outliers
@@ -115,7 +115,7 @@
           (testing "shows all the effective quantiles"
             (let [data (analyse [[:quantiles
                                   {:quantiles [0.01 0.05 0.95 0.99]}]]
-                                (metrics-samples observations 1))]
+                                (metrics-samples one-outlier 1))]
               (is (= (str ":quantiles requested [0.01 0.05 0.95 0.99],"
                           " used [0.01 0.05 0.1 0.25 0.5 0.75 0.9 0.95 0.99]")
                      (line-of (lines data :quantiles detail) ":quantiles")))))
@@ -151,7 +151,7 @@
       (testing "shows a request with the full effective list"
         (is (= ":quantiles requested [0.99], used [0.1 0.25 0.5 0.75 0.9 0.99]"
                (line-of (lines (analyse [[:quantiles {:quantiles [0.99]}]]
-                                        (metrics-samples observations 1))
+                                        (metrics-samples one-outlier 1))
                                :quantiles
                                detail)
                         ":quantiles"))))
@@ -160,7 +160,7 @@
                (line-of (lines (analyse [:quantiles
                                          [:outliers
                                           {:outlier-method :medcouple}]]
-                                        (digest-samples observations 1))
+                                        (digest-samples one-outlier 1))
                                :outliers
                                detail)
                         ":outlier-method"))))
@@ -218,7 +218,7 @@
              (filterv #(str/includes? % "metric-ids")
                       (lines (analyse [[:quantiles
                                         {:metric-ids #{:elapsed-time}}]]
-                                      (metrics-samples observations 1))
+                                      (metrics-samples one-outlier 1))
                              :quantiles
                              :differences)))))
     (testing "shows a request that differs"

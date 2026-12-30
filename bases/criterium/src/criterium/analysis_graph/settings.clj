@@ -1,8 +1,9 @@
 (ns criterium.analysis-graph.settings
   "Label lines for the requested and effective options of an analysis.
 
-  A custom step can record any value. A part of a record that has the wrong
-  shape gives no settings."
+  A custom step can record any value. This names an unreadable :by-metric or
+  metric. An unreadable :options or :requested gives no settings here, and the
+  caller names it."
   (:require
    [clojure.string :as str]
    [criterium.analysis-graph.values :as values]))
