@@ -11,5 +11,3 @@
 ## Implement
 
 ## Review
-
-- [ ] [007 Analysis graph](open/007-analysis-graph/scope.md)

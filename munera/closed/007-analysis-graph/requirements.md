@@ -11,7 +11,7 @@ Given the analysis data map, return a directed graph in Graphviz DOT text. Docum
 
 ## Trace actual inputs
 
-Use the [recorded input paths and roles](../../closed/006-analysis-provenance/task-decisions.md), not the plan. Identify each retained analysis by output ID and operation. Draw each input towards its consumer and name its role. Preserve distinct IDs, full paths and shared sources.
+Use the [recorded input paths and roles](../006-analysis-provenance/task-decisions.md), not the plan. Identify each retained analysis by output ID and operation. Draw each input towards its consumer and name its role. Preserve distinct IDs, full paths and shared sources.
 
 - For raw samples, quantiles `:q`, outliers, stats and bootstrap stats, show five nodes and seven input edges. Both statistics use the same samples and outliers. Only the outlier step reads `:q` as `:quantiles`.
 - Keep `:a/q` distinct from `:b/q`. Show a trace at `[:capture :trace]` as that path. Do not add skipped steps or absent optional inputs.
@@ -35,5 +35,5 @@ Detailed (C) is the default. Show the recorded effective options, including defa
 
 Summaries are off by default. Enabling them in either view adds brief recorded results by metric. It must not change the edges, settings or sample metadata. Leave statistical estimates and confidence intervals to existing reports.
 
-- Verify both views with summaries on and off. With summaries on, show one elapsed time outlier and zero allocation outliers for the example, even with 500 resamples. Do not treat missing counts as zero. For a digest, show the recorded `:outlier-counts` as estimated observations, as [task 008](../../closed/008-digest-outliers/requirements.md) defines them. Do not count the flagged centroid indices in `:outliers`.
+- Verify both views with summaries on and off. With summaries on, show one elapsed time outlier and zero allocation outliers for the example, even with 500 resamples. Do not treat missing counts as zero. For a digest, show the recorded `:outlier-counts` as estimated observations, as [task 008](../008-digest-outliers/requirements.md) defines them. Do not count the flagged centroid indices in `:outliers`.
 - Where retained, show histogram bin count, and bin width when all bins share one, density bandwidth and grid size, mode count, autocorrelation classification, effective sample size versus the sample count used to calculate it, and the selected distribution. State the scale of each width and bandwidth, such as per batch or logarithmic. Keep settings such as grid size visible when the selected detail level requires them, even with summaries off.

@@ -16,18 +16,14 @@ The check of the model found these problems in the code. They are not corrected,
 - The report does not state that a requested allocation trace or the mode check was not done.
 - An unknown `:viewer` fails only after all measurements.
 
-## Approved next steps
+## Pull request 165
 
-The user approved these steps, in this order:
-
-1. Done: task 007 finished with its scope unchanged.
-2. When its implementation review passes, push `wip` with `--force-with-lease=wip:c6b2e728` and open a draft pull request to `develop`, so that CI tests tasks 006 to 009 and the Graphviz step. The user authorised both. Do not merge. The force is necessary because `origin/wip` has two commits (`96a36643`, `c6b2e728`) that local `wip` does not have. PR 164 squash-merged them, and the tree of `origin/wip` was equal to `develop`. If `origin/wip` is no longer at `c6b2e728`, stop and ask the user.
-3. Open a separate task for the KDE validation gap below.
-4. When CI passes, choose the subject of the squash merge with the user. Proposal: a `feat:` subject for provenance and the graph, with the digest fix in the message.
+[Pull request 165](https://github.com/hugoduncan/criterium/pull/165) from `wip` to `develop` contains tasks 006 to 009. All CI jobs passed on `e85cc82a`, on Ubuntu (Graphviz 14.1.2) and macOS (Graphviz 16.1.2), with and without the native agent. They include the `:slow`, R validation and `:graphviz` suites. The user authorised a squash merge after CI passes on the last commit. After the merge, `wip` and `develop` have different histories with the same content.
 
 ## Known defects without a task
 
-- `clojure -M:validation` does not run `bases/criterium/validation/criterium/validation/kde_stats_validation_test.clj`. The `:test-paths` of `validation-tests.edn` omit that directory, and the printed test plan does not contain the namespace. Thus CI does not run it. Its present result is not known.
+- `clojure -M:validation` does not run `bases/criterium/validation/criterium/validation/kde_stats_validation_test.clj`. The `:test-paths` of `validation-tests.edn` omit that directory, and the printed test plan does not contain the namespace. Thus CI does not run it. Its present result is not known. The file moved out of the suite in `24c45d30`. The user approved a separate task for this after pull request 165.
+- The `metrics-samples` test helper gives a `LongArray` for `[:thread-allocation]`, but real collection gives a `DoubleArray`. Some analyses thus fail only on helper data. See the [memory](memories/metrics-samples-helper-array-type.md).
 
 ## Current work
 
@@ -35,7 +31,7 @@ Task [009 — Reliable checks](../munera/closed/009-reliable-checks/scope.md) is
 
 Task [008 — Digest outlier counts, filtering and printing](../munera/closed/008-digest-outliers/scope.md) is closed at the user's request. Its [implementation review](../munera/closed/008-digest-outliers/implementation.md#implementation-review) is complete at `d7dd97c2` with no held findings. Knowledge extraction is complete in `e747ee62` to `afcd8f5b`. Decision extraction found no Systura Decisions model (`systura/decisions/` does not exist), so it recorded nothing. The [validation policy](../design/validation.md) holds the one new project-wide decision. Until a model exists, the `extract-task-decisions` stage has the same result for each task. The `:slow` and R validation suites and CI were not run. For a release note, the squash merge needs a `fix:` subject.
 
-Task [007 — Analysis graph](../munera/open/007-analysis-graph/scope.md) is implemented, and its implementation review is complete. `criterium.analysis-graph/dot` exports the provenance records of a retained result as DOT text, and `graph` returns the model. See the [design](../munera/open/007-analysis-graph/design.md) and the [evidence](../munera/open/007-analysis-graph/implementation.md). The user accepted one [limit](../munera/open/007-analysis-graph/design.md#data-and-failures): maps as entry IDs or path elements, and Java sorted maps in option values, can stop the export. The Graphviz test has its own `:graphviz` suite in `validation-tests.edn`, which fails without `dot`. It was run only with Graphviz 16.1.2 on macOS. Next: CI, knowledge extraction and closure.
+Task [007 — Analysis graph](../munera/closed/007-analysis-graph/scope.md) is closed at the user's request. `criterium.analysis-graph/dot` exports the provenance records of a retained result as DOT text, and `graph` returns the model. See the [design](../munera/closed/007-analysis-graph/design.md) and the [evidence](../munera/closed/007-analysis-graph/implementation.md). The user accepted one [limit](../munera/closed/007-analysis-graph/design.md#data-and-failures): maps as entry IDs or path elements, and Java sorted maps in option values, can stop the export. Knowledge extraction is complete in `e0a50cbf` to `5fb026d6`.
 
 Task [006 — Analysis provenance](../munera/closed/006-analysis-provenance/scope.md) is closed at the user's request. All review corrections are verified and no finding is held. Knowledge extraction is complete in `7a966b84` and `84519050`. Decision extraction was not run, because no Decisions model exists. The `:slow`, native-agent and R validation suites and CI were not run on the final code.
 

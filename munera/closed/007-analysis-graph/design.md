@@ -1,6 +1,6 @@
 # Analysis graph design
 
-A pure function reads the [provenance records](../../closed/006-analysis-provenance/task-decisions.md) of a retained data map and returns DOT text. It follows the [requirements](requirements.md) and the [display choices](task-decisions.md). The export is not a view. It does not use the [CRIT-views](../../../systura/entities/criterium/entities/CRIT-views.md) dispatch, a viewer or the plan.
+A pure function reads the [provenance records](../006-analysis-provenance/task-decisions.md) of a retained data map and returns DOT text. It follows the [requirements](requirements.md) and the [display choices](task-decisions.md). The export is not a view. It does not use the [CRIT-views](../../../systura/entities/criterium/entities/CRIT-views.md) dispatch, a viewer or the plan.
 
 ## Interface
 
@@ -103,7 +103,7 @@ Limits:
 
 ## Decisions
 
-Inherited: record paths and roles, requested and effective options ([task 006](../../closed/006-analysis-provenance/task-decisions.md)); display choices ([task decisions](task-decisions.md)); digest counts ([task 008](../../closed/008-digest-outliers/requirements.md)). New for the project: the Graphviz test has its own suite ([project decisions](project-decisions.md)).
+Inherited: record paths and roles, requested and effective options ([task 006](../006-analysis-provenance/task-decisions.md)); display choices ([task decisions](task-decisions.md)); digest counts ([task 008](../008-digest-outliers/requirements.md)). New for the project: the Graphviz test has its own suite ([project decisions](project-decisions.md)).
 
 | Decision | Alternative | Reason |
 | --- | --- | --- |
