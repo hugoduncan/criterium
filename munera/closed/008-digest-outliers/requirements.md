@@ -25,7 +25,7 @@ nor evaluation count scales these numbers.
   105 of 10,000, the total is 105 and `:n` is 9,895.
 - Check distinct results for two paths with the same population. Use
   selected metrics, custom entry IDs and a batch size greater than one.
-  Preserve the source links and [task 006 provenance](../../open/006-analysis-provenance/task-decisions.md):
+  Preserve the source links and [task 006 provenance](../006-analysis-provenance/task-decisions.md):
   check actual sample and quantile inputs, and a requested `:medcouple`
   against effective and reported `:tukey`.
   Missing required samples or quantiles still fail.

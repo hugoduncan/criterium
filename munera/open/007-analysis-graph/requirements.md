@@ -11,7 +11,7 @@ Given the analysis data map, return a directed graph in Graphviz DOT text. Docum
 
 ## Trace actual inputs
 
-Use the [recorded input paths and roles](../006-analysis-provenance/task-decisions.md), not the plan. Identify each retained analysis by output ID and operation. Draw each input towards its consumer and name its role. Preserve distinct IDs, full paths and shared sources.
+Use the [recorded input paths and roles](../../closed/006-analysis-provenance/task-decisions.md), not the plan. Identify each retained analysis by output ID and operation. Draw each input towards its consumer and name its role. Preserve distinct IDs, full paths and shared sources.
 
 - For raw samples, quantiles `:q`, outliers, stats and bootstrap stats, show five nodes and seven input edges. Both statistics use the same samples and outliers. Only the outlier step reads `:q` as `:quantiles`.
 - Keep `:a/q` distinct from `:b/q`. Show a trace at `[:capture :trace]` as that path. Do not add skipped steps or absent optional inputs.
