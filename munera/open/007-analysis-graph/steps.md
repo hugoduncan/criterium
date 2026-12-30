@@ -11,7 +11,7 @@ needs `dot` on the path. Commit after each step.
 - [x] 1a. Create `criterium.analysis-graph` with `graph`: argument checks,
   shown entries, and a first label line and operation line for each node.
   Pass `arguments-test` and `shown-entry-test`.
-- [ ] 1b. Add input edges with rules 2, 3 and 5 and the sort order. Pass
+- [x] 1b. Add input edges with rules 2, 3 and 5 and the sort order. Pass
   `pipeline-test` (five nodes, seven edges), `identity-test` and
   `missing-source-test`. Assert that the input data map is unchanged.
 
