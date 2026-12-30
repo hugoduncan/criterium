@@ -435,6 +435,12 @@
       (is (= (:total-weight digest) (:total-weight transformed)))
       (is (empty? (:temp-centroids transformed)))))
 
+  (testing "rejects buffered points, which it would otherwise drop"
+    (let [digest (md/add-point (md/new-digest) 1.0)]
+      (is (not (md/compressed? digest)))
+      (is (md/compressed? (md/compress digest)))
+      (is (thrown? AssertionError (md/transform digest identity)))))
+
   (testing "empty digest transformation"
     (let [digest      (md/new-digest)
           transformed (md/transform digest (constantly 5.0))]

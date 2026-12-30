@@ -381,7 +381,7 @@
 
 (defn compressed?
   [{:keys [temp-centroids] :as _digest}]
-  (empty temp-centroids))
+  (empty? temp-centroids))
 
 (defn- transform-centroid
   [f ^Centroid centroid]
