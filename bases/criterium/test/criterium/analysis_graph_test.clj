@@ -39,6 +39,16 @@
   {:nodes (node-ids graph)
    :edges (:edges graph)})
 
+(defn- lines
+  "The label lines of the node with this identity, after the title."
+  [graph identity]
+  (->> (:nodes graph)
+       (filter #(= identity (:identity %)))
+       first
+       :lines
+       rest
+       vec))
+
 (defn- label
   "The label text of the node with this identity."
   [graph identity]
@@ -70,8 +80,8 @@
             (is (= expected
                    (select-keys (ex-data thrown) (keys expected))))))))
     (testing "has the same nodes and edges for all options"
-      (let [data (analyse [:quantiles :outliers :stats]
-                          (metrics-samples observations 1))
+      (let [data (analyse [:transform-log :quantiles :outliers :stats]
+                          (metrics-samples observations 64))
             expected (structure (analysis-graph/graph data))]
         (is (seq (:nodes expected)))
         (doseq [detail [:detailed :differences]
@@ -431,3 +441,165 @@
                          *print-readably*       false
                          *print-namespace-maps* true]
                  (analysis-graph/graph data))))))))
+
+(deftest sample-metadata-test
+  ;; Statistics come from samples, and each sample is a batch of evaluations.
+  ;; The source must show both, and must not invent a field.
+  (testing "graph"
+    (let [product "100 samples × 64 evaluations per sample = 6,400 evaluations"
+          samples (metrics-samples observations 64)]
+      (testing "shows the counts on the source and not on its consumers"
+        (let [graph (analysis-graph/graph
+                     (analyse [:stats] (dissoc samples :eval-count)))]
+          (is (= ["type :criterium/metrics-samples" product]
+                 (lines graph :samples)))
+          (is (not (str/includes? (label graph :stats) "100")))
+          (is (not (str/includes? (label graph :stats) "evaluation")))))
+      (testing "shows a recorded evaluation count without a calculation"
+        (is (= ["type :criterium/metrics-samples"
+                "100 samples"
+                "64 evaluations per sample"
+                "6,401 evaluations"]
+               (lines (analysis-graph/graph
+                       {:samples (assoc samples :eval-count 6401)})
+                      :samples))))
+      (testing "names a digest, and omits the fields that it does not have"
+        (is (= ["type :criterium/digest" "100 samples"]
+               (lines (analysis-graph/graph
+                       {:samples (dissoc (digest-samples observations 64)
+                                         :batch-size
+                                         :eval-count)})
+                      :samples))))
+      (testing "recognises a type that derives from metric samples"
+        (is (= ["type :criterium/collected-metrics-samples" "1 sample"]
+               (lines (analysis-graph/graph
+                       {:samples {:type :criterium/collected-metrics-samples
+                                  :num-samples 1}})
+                      :samples))))
+      (testing "names a count that is not a number"
+        (is (= ["type :criterium/metrics-samples"
+                ":num-samples not readable"
+                "64 evaluations per sample"]
+               (lines (analysis-graph/graph
+                       {:samples {:type        :criterium/metrics-samples
+                                  :num-samples "100"
+                                  :batch-size  64}})
+                      :samples))))
+      (testing "shows a large count in full, in all locales"
+        (let [locale (java.util.Locale/getDefault)]
+          (try
+            (java.util.Locale/setDefault java.util.Locale/GERMANY)
+            (is (str/ends-with?
+                 (label (analysis-graph/graph
+                         {:samples {:type        :criterium/metrics-samples
+                                    :num-samples Long/MAX_VALUE
+                                    :batch-size  10}})
+                        :samples)
+                 " = 92,233,720,368,547,758,070 evaluations"))
+            (finally
+              (java.util.Locale/setDefault locale)))))
+      (testing "shows no counts of an entry that holds no measurements"
+        (doseq [value [{:type :custom :num-samples 100} '(1) 5]]
+          (testing (pr-str value)
+            (is (not (str/includes?
+                      (label (analysis-graph/graph {:domain value}) :domain)
+                      "sample")))))))))
+
+(deftest no-observations-test
+  ;; Observations and viewer output can be large or private.
+  (testing "graph"
+    (testing "shows no observation and no viewer output"
+      (let [observation 987654321
+            data        {[:elapsed-time] (vec (repeat 100 observation))}]
+        (doseq [samples [(metrics-samples data 1) (digest-samples data 1)]]
+          (testing (:type samples)
+            (let [graph (analysis-graph/graph
+                         (assoc (analyse [:quantiles :transform-log] samples)
+                                :viewer-output [observation]))]
+              (is (= [[:entry :log-samples] [:entry :quantiles]
+                      [:entry :samples]]
+                     (node-ids graph)))
+              (is (not (str/includes?
+                        (str/replace (pr-str graph) "," "")
+                        (str observation)))))))))))
+
+(deftest derived-samples-test
+  ;; Samples that an analysis derives have the counts of their source. The
+  ;; graph shows the counts one time, on the source where possible.
+  (let [samples   (metrics-samples observations 64)
+        type-line "type :criterium/metrics-samples"
+        retained  (str "100 samples × 64 evaluations per sample"
+                       " = 6,400 evaluations")
+        log-lines (fn [data id]
+                    (rest (lines (analysis-graph/graph data) id)))]
+    (testing "graph"
+      (testing "shows only the type of samples whose source shows the counts"
+        (is (= [type-line]
+               (log-lines (analyse [:transform-log] samples) :log-samples))))
+      (testing "follows an earlier version to its own source"
+        (is (= [type-line]
+               (log-lines (analyse [[:transform-log {:id :logs}]
+                                    [:transform-log {:id         :logs
+                                                     :samples-id :logs}]]
+                                   samples)
+                          :logs))))
+      (testing "shows the retained counts when no source shows them"
+        (doseq [[case-name plan]
+                {"samples replaced in place"
+                 [[:transform-log {:id :samples}]]
+                 "samples replaced in place two times"
+                 [[:transform-log {:id :samples}]
+                  [:transform-log {:id :samples}]]}]
+          (testing case-name
+            (is (= [type-line retained]
+                   (log-lines (analyse plan samples) :samples))))))
+      (testing "shows the retained counts when the source was removed"
+        (is (= [type-line retained]
+               (log-lines (dissoc (analyse [:transform-log] samples) :samples)
+                          :log-samples)))))))
+
+(deftest allocation-trace-test
+  ;; A trace has its own evaluations. They are not those of the samples that
+  ;; can contain it.
+  (testing "graph"
+    (let [trace   {:type         :criterium/allocation-trace
+                   :records      []
+                   :thread-id    1
+                   :eval-count   1500
+                   :elapsed-time 10}
+          reading (fn [path] {:provenance {:inputs {:trace path}}})
+          prefix  "allocation trace at [:samples :allocation-trace]"]
+      (testing "shows a trace that an analysis read inside the samples"
+        (let [samples (assoc (metrics-samples observations 1)
+                             :allocation-trace trace)
+              path    [:samples :allocation-trace]]
+          (is (= ["type :criterium/metrics-samples"
+                  "100 samples"
+                  "1 evaluation per sample"
+                  "100 evaluations"
+                  (str prefix ": 1,500 evaluations")]
+                 (lines (analysis-graph/graph {:samples samples
+                                               :flow    (reading path)
+                                               :sites   (reading path)})
+                        :samples)))
+          (testing "and not a trace that no analysis read"
+            (is (not (str/includes?
+                      (label (analysis-graph/graph {:samples samples})
+                             :samples)
+                      "allocation trace"))))))
+      (testing "states what it can read of the evaluation count"
+        (doseq [[eval-count expected]
+                {nil prefix
+                 "1" (str prefix ": :eval-count not readable")}]
+          (is (= [expected]
+                 (lines (analysis-graph/graph
+                         {:samples {:allocation-trace
+                                    (assoc trace :eval-count eval-count)}
+                          :flow    (reading [:samples :allocation-trace])})
+                        :samples)))))
+      (testing "shows the counts of a trace outside the entries"
+        (is (= ["type :criterium/allocation-trace" "1,500 evaluations"]
+               (lines (analysis-graph/graph
+                       {:capture {:trace trace}
+                        :flow    (reading [:capture :trace])})
+                      [:capture :trace])))))))

@@ -31,10 +31,10 @@ needs `dot` on the path. Commit after each step.
   bounds and the fixed print settings. Change the sort of step 1b to use
   them, so that the print settings of the caller do not change the order.
   Pass `values-test`, which checks the functions, IDs and edge paths.
-- [ ] 3b. Add the type line and the sample metadata lines, with the product
+- [x] 3b. Add the type line and the sample metadata lines, with the product
   of evaluations and the number format. Pass `sample-metadata-test` and
   `no-observations-test`.
-- [ ] 3c. Add the rule for an entry with provenance and the allocation
+- [x] 3c. Add the rule for an entry with provenance and the allocation
   trace line. Pass `derived-samples-test` and `allocation-trace-test`.
 
 ## 4. Settings

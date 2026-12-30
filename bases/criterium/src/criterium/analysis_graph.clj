@@ -3,7 +3,9 @@
 
   The graph shows which analyses produced the entries of an analysis data
   map. It reads retained data only, and runs no benchmark, analysis or
-  viewer.")
+  viewer."
+  (:import
+   [java.util Locale]))
 
 ;;; Arguments
 
@@ -55,8 +57,8 @@
 (defn- ordered
   "Value with the elements of its maps and sets in the order of their text.
 
-  Thus equal values print as the same text, and a cut omits the same
-  elements."
+  Thus the text, and the elements that a cut omits, do not depend on the
+  iteration order."
   [value]
   (let [ordered-entry (fn [[k v]] [(ordered k) (ordered v)])]
     (cond
@@ -202,43 +204,7 @@
               (map :id))
         versions))
 
-;;; Nodes
-
-(defn- title
-  "The first label line of a node."
-  [kind identity]
-  (case kind
-    :entry                (str (print-complete identity) " (entry)")
-    :earlier-version      (let [[id position] identity]
-                            (str (print-complete id) " (earlier version, " position
-                                 " before the current version)"))
-    :unrecorded-value     (str (print-complete identity)
-                               " (earlier value, not recorded)")
-    :version-not-recorded (str (print-complete identity) " (version not recorded)")
-    :path-source          (str (print-complete identity) " (path)")
-    :missing-source       (str (print-complete identity) " (missing source)")))
-
-(defn- node
-  [[kind identity] record]
-  (let [operation (:analysis record)]
-    {:kind     kind
-     :identity identity
-     :lines    (into (cond-> [(title kind identity)]
-                       (some? operation)
-                       (conj (str "operation " (print-bounded operation))))
-                     (unreadable-lines record))}))
-
-(defn- source-nodes
-  "The sources of edges that are not versions with a record."
-  [edges]
-  (into []
-        (comp (map :from)
-              (remove (fn [[kind _]] (#{:entry :earlier-version} kind)))
-              (distinct)
-              (map #(node % nil)))
-        edges))
-
-;;; Edges
+;;; Sources
 
 (defn- input-source
   "The kind and identity of the node that supplied path to a version.
@@ -253,6 +219,174 @@
       (contains? replaced source-id) [:version-not-recorded source-id]
       (contains? entries source-id)  [:entry source-id]
       :else                          [:path-source path])))
+
+(defn- retained-value
+  "The value that data holds for a node, or nil if it holds none."
+  [data [kind identity]]
+  (case kind
+    :entry       (get data identity)
+    :path-source (get-in data identity)
+    nil))
+
+;;; Sample metadata
+
+(def ^:private sample-types
+  "The types of the values that hold measurements."
+  [:criterium/metrics-samples
+   :criterium/digest
+   :criterium/allocation-trace])
+
+(defn- sample-value?
+  [value]
+  (boolean (some #(isa? (:type value) %) sample-types)))
+
+(defn- quantity
+  "The text of a count of things, with the same separator in all locales."
+  [n unit]
+  (str (if (integer? n)
+         (String/format Locale/ROOT "%,d" (object-array [(biginteger n)]))
+         (print-bounded n))
+       " " unit (when-not (= 1 n) "s")))
+
+(defn- count-line
+  "A line for the count in a field, or nil if value does not have the field."
+  [value field line-fn]
+  (when-some [n (get value field)]
+    (if (number? n)
+      (line-fn n)
+      (str (print-bounded field) " not readable"))))
+
+(defn- sample-count-lines
+  "Lines for the recorded counts of a value that holds measurements."
+  [{:keys [num-samples batch-size eval-count] :as value}]
+  (let [samples    #(quantity % "sample")
+        batch      #(str (quantity % "evaluation") " per sample")
+        evaluation #(quantity % "evaluation")]
+    (if (and (nil? eval-count) (number? num-samples) (number? batch-size))
+      [(str (samples num-samples) " × " (batch batch-size) " = "
+            ;; The counts are of any number type. A direct call of *' gives a
+            ;; boxed math warning.
+            (evaluation (apply *' [num-samples batch-size])))]
+      (into []
+            (keep (fn [[field line-fn]] (count-line value field line-fn)))
+            [[:num-samples samples]
+             [:batch-size batch]
+             [:eval-count evaluation]]))))
+
+(defn- samples-source
+  "The node that supplied the :samples input of a version, or nil."
+  [context {:keys [record] :as reader}]
+  (some (fn [[role path]]
+          (when (= :samples role)
+            (input-source context reader path)))
+        (readable-inputs record)))
+
+(defn- source-shows-counts?
+  "True if the counts are on the source of the samples of a version.
+
+  An earlier version retains no result, thus its own source decides."
+  [{:keys [data versions] :as context} reader]
+  (loop [reader reader]
+    (let [[kind _ :as source] (samples-source context reader)]
+      (if (= :earlier-version kind)
+        (recur (versions source))
+        (sample-value? (retained-value data source))))))
+
+(defn- trace-lines
+  "Lines for the allocation traces inside an entry that analyses read."
+  [{:keys [data trace-paths]} id]
+  (into []
+        (comp (filter #(= id (first %)))
+              (map (fn [path]
+                     (str "allocation trace at " (print-complete path)
+                          (when-some [line (count-line
+                                            (get-in data path)
+                                            :eval-count
+                                            #(quantity % "evaluation"))]
+                            (str ": " line))))))
+        trace-paths))
+
+(defn- trace-paths
+  "The distinct input paths of versions that give a trace inside an entry."
+  [data versions]
+  (->> versions
+       (into []
+             (comp (mapcat (comp readable-inputs :record))
+                   (map val)
+                   (filter next)
+                   (filter #(isa? (:type (get-in data %))
+                                  :criterium/allocation-trace))
+                   (distinct)))
+       (sort-by-text vector)))
+
+;;; Nodes
+
+(defn- title
+  "The first label line of a node."
+  [kind identity]
+  (if (= :earlier-version kind)
+    (let [[id position] identity]
+      (str (print-complete id) " (earlier version, " position
+           " before the current version)"))
+    (str (print-complete identity)
+         (case kind
+           :entry                " (entry)"
+           :unrecorded-value     " (earlier value, not recorded)"
+           :version-not-recorded " (version not recorded)"
+           :path-source          " (path)"
+           :missing-source       " (missing source)"))))
+
+(defn- node
+  [[kind identity] lines]
+  {:kind     kind
+   :identity identity
+   :lines    (into [(title kind identity)] lines)})
+
+(defn- type-lines
+  [value]
+  (when-some [value-type (:type value)]
+    [(str "type " (print-bounded value-type))]))
+
+(defn- version-node
+  [{:keys [data] :as context} {:keys [id record] :as version}]
+  (let [source    (:node version)
+        operation (:analysis record)
+        value     (retained-value data source)]
+    (node source
+          (into []
+                cat
+                [(when (some? operation)
+                   [(str "operation " (print-bounded operation))])
+                 (unreadable-lines record)
+                 (type-lines value)
+                 (when (and (sample-value? value)
+                            (not (source-shows-counts? context version)))
+                   (sample-count-lines value))
+                 (when (= [:entry id] source)
+                   (trace-lines context id))]))))
+
+(defn- source-node
+  "A node for a source that is not a version with a record."
+  [{:keys [data]} source]
+  (let [value (retained-value data source)]
+    (node source
+          (into []
+                cat
+                [(type-lines value)
+                 (when (sample-value? value)
+                   (sample-count-lines value))]))))
+
+(defn- source-nodes
+  "The sources of edges that are not versions with a record."
+  [context edges]
+  (into []
+        (comp (map :from)
+              (remove (fn [[kind _]] (#{:entry :earlier-version} kind)))
+              (distinct)
+              (map #(source-node context %)))
+        edges))
+
+;;; Edges
 
 (defn- input-edge
   [context reader [role path]]
@@ -327,16 +461,18 @@
    (check-arguments data options)
    (let [entries  (shown-entries data)
          versions (into [] (mapcat entry-versions) entries)
-         inputs   (input-edges {:data     data
-                                :entries  entries
-                                :replaced (replaced-ids versions)}
-                               versions)
+         context  {:data        data
+                   :entries     entries
+                   :replaced    (replaced-ids versions)
+                   :versions    (into {} (map (juxt :node identity)) versions)
+                   :trace-paths (trace-paths data versions)}
+         inputs   (input-edges context versions)
          edges    (into []
                         cat
                         [inputs
                          (replaced-by-edges versions)
                          (possible-version-edges versions inputs)])
-         nodes    (into (mapv #(node (:node %) (:record %)) versions)
-                        (source-nodes edges))]
+         nodes    (into (mapv #(version-node context %) versions)
+                        (source-nodes context edges))]
      {:nodes (sort-by-text (juxt :kind :identity) nodes)
       :edges (sort-by-text (juxt :kind :from :to :role :path) edges)})))
