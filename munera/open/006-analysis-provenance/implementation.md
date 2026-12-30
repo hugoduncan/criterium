@@ -11,3 +11,10 @@
 - Review: domain extraction and comparison now include paths relative to each run, in domain order. Checked bootstrap, stats and one-shot sources in one domain. The domain and provenance suites passed (39 tests, 443 assertions).
 
 - Final verification: the README.ALPHA example repeated a live bootstrap result exactly. Kaocha :all passed (1123 tests, 13301 assertions). Code lint, formatting, link lint and check-warnings (287 namespaces) passed. Did not run slow or native-agent suites.
+
+## Implementation review
+
+- Reviewed revision: `f0b6fd66`, worktree clean, no uncommitted inputs. Perspectives: implementation, tests, test shape, documentation, code shape. All five reported complete coverage of the obligations and changed files. Not covered: native-agent, blackhole and R validation, and the cause of the `:slow` failure at `sampled_fn_test.clj:24`. The corrections after `f0b6fd66` have no review.
+- Rejected parts: omit digest `:quantiles` (used for the bin width with one centroid); a shared domain source selector; shared constants for the quantile lists, the digest Tukey rule and each default literal.
+- A1 to A13: Kaocha `:all` passed (1135 tests, 13499 assertions), as did lint, format, link lint and `check-warnings`. In-memory changes to the code, one for each fault class that the assessment names, all caused failures in the provenance or bootstrap suites. Outlier, stats, histogram, tail, seeded bootstrap, regression, log-log and comparison values equalled those of the `f0b6fd66` source on raw and digest fixtures.
+- Obstacle: the assessment does not mention TS-10. It is held in steps.md.

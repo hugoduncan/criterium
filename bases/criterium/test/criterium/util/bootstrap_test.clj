@@ -423,7 +423,9 @@
                           :ess-id :effective-sample-size})
                         {:samples metric-samples
                          :effective-sample-size ess-data})]
-            (is (= :effective-sample-size (-> result :bootstrap-stats :ess-id)))))
+            (is (= :effective-sample-size (-> result :bootstrap-stats :ess-id)))
+            (is (= [:effective-sample-size]
+                   (-> result :bootstrap-stats :provenance :inputs :ess)))))
 
         (testing "does not add adjusted CIs when :ess-id not provided"
           (let [result ((bootstrap/bootstrap-stats
@@ -448,7 +450,9 @@
             (is (some? (:estimate-quantiles mean-stats)))
             (is (nil? (:adjusted-estimate-quantiles mean-stats)))
             ;; :ess-id should be nil when no data found
-            (is (nil? (-> result :bootstrap-stats :ess-id)))))
+            (is (nil? (-> result :bootstrap-stats :ess-id)))
+            (is (not (contains? (-> result :bootstrap-stats :provenance :inputs)
+                                :ess)))))
 
         (testing "does not adjust CIs when inflation factor is 1.0"
           (let [no-inflation-ess {:type :criterium/effective-sample-size

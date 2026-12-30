@@ -161,7 +161,9 @@ leaves the map unchanged.
 the effective settings, including defaults. Check `:by-metric` for settings
 such as the bootstrap size after outlier removal. For domain extraction and
 comparison, `:by-run` lists source paths relative to each run's `:data`, in
-input order.
+input order. Each element maps a metric ID to paths by role: `:value`,
+`:lower`, `:upper`, `:bounds` (both bounds from a bootstrap interval) or
+`:box-plot`. Only the roles that apply are present.
 
 To repeat a bootstrap calculation, use the requested options and the
 recorded seed. The effective quantile lists already include the defaults.

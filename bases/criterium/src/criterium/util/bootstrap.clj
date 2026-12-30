@@ -328,6 +328,8 @@
                             (default: [0.025 0.975])
       :bootstrap-size     - Number of bootstrap resamples
                             (default: sample count)
+      :seed               - Integer seed for resampling
+                            (default: generated for each invocation)
       :min-samples        - Minimum sample size for reliable results
                             (default: 30).
                             When sample count is below this threshold, a warning

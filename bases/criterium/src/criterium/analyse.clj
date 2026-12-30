@@ -179,7 +179,8 @@
            metrics-samples (have (data-map samples-id))
            metrics-defs (-> (:metrics-defs all-quantiles)
                             (metric/select-metrics metric-ids))
-           metric-configs (metric/all-metric-configs metrics-defs)]
+           metric-configs (metric/all-metric-configs metrics-defs)
+           raw-method (if (= :tukey outlier-method) :tukey :medcouple)]
        (when-not all-quantiles
          (throw (ex-info
                  "outlier analysis requires quantiles analysis"
@@ -189,7 +190,7 @@
                        metrics-samples
                        all-quantiles
                        metric-configs
-                       {:outlier-method outlier-method})
+                       {:outlier-method raw-method})
              outliers-map (util/->outliers-map
                            (merge
                             {:type :criterium/outliers
@@ -200,9 +201,9 @@
          (provenance/assoc-metrics
           data-map id outliers-map :outliers options
           {:samples [samples-id] :quantiles [quantiles-id]}
-          {:outlier-method (if (or (= :criterium/digest (:type metrics-samples))
-                                   (= :tukey outlier-method))
-                             :tukey :medcouple)}))))))
+          {:outlier-method (if (= :criterium/digest (:type metrics-samples))
+                             :tukey
+                             raw-method)}))))))
 
 (defn stats
   "Calculates comprehensive descriptive statistics for sample measurements.
@@ -366,12 +367,20 @@
                               (metric/filter-metrics
                                (metric/type-pred :quantitative)))
              metric-configs (metric/all-metric-configs metrics-defs)
+             digest? (= :criterium/digest (:type metrics-samples))
+             method (or (:method analysis) :freedman-diaconis)
+             method-options (cond
+                              digest? {}
+                              (= :knuth method)
+                              {:method method
+                               :max-bins (or (:max-bins analysis) 50)}
+                              :else {:method method})
              histogram (methods/histogram
                         metrics-samples
                         quantiles
                         outliers
                         metric-configs
-                        analysis)
+                        (merge analysis method-options))
              histogram-map (util/->histogram-map
                             (merge
                              {:type :criterium/histogram
@@ -382,12 +391,11 @@
                              histogram))]
          (provenance/assoc-metrics
           data-map id histogram-map :histogram analysis
-          {:samples [samples-id] :quantiles [quantiles-id]
-           :outliers [outliers-id]}
-          (if (= :criterium/digest (:type metrics-samples))
-            {}
-            (cond-> {:method (or (:method analysis) :freedman-diaconis)}
-              (= :knuth (:method analysis)) (assoc :max-bins (or (:max-bins analysis) 50))))))))))
+          ;; Digests keep their outliers. Knuth binning does not use the IQR.
+          {:samples [samples-id]
+           :quantiles (when (or digest? (not= :knuth method)) [quantiles-id])
+           :outliers (when-not digest? [outliers-id])}
+          method-options))))))
 
 (defn kde
   "Calculate kernel density estimation for sample measurements.
@@ -404,6 +412,8 @@
       :n-points    - Grid size for density evaluation (default: 512)
       :n-bootstrap - Bootstrap samples for confidence bands (default: 200)
       :alpha       - Confidence level (default: 0.05)
+      :seed        - Integer seed for resampling
+                     (default: generated for each invocation)
 
   The returned function:
   - Takes a sampled data map containing samples
@@ -480,6 +490,8 @@
       :max-modes   - Maximum modes to test (default: 5)
       :n-bootstrap - Bootstrap samples for CIs and test (default: 200)
       :alpha       - Significance level (default: 0.05)
+      :seed        - Integer seed for resampling
+                     (default: generated for each invocation)
       :method      - Test method, :acr (default) or :silverman
                      :acr uses excess mass statistic (better calibrated)
                      :silverman uses bootstrap mode count
@@ -856,6 +868,8 @@
                       Options: :gamma, :lognormal, :inverse-gaussian, :weibull
       :n-bootstrap  - Bootstrap samples for parameter CIs (default: 200)
       :alpha        - Significance level for CIs (default: 0.05)
+      :seed         - Integer seed for resampling
+                      (default: generated for each invocation)
 
   The returned function:
   - Takes a sampled data map containing samples
@@ -983,10 +997,12 @@
                                   (metric/filter-metrics
                                    (metric/type-pred :quantitative)))
                  metric-configs (metric/all-metric-configs metrics-defs)
+                 high-quantiles (or (:high-quantiles options)
+                                    [0.99 0.999 0.9999])
                  tail-result (methods/tail-analysis
                               metrics-samples
                               metric-configs
-                              options)]
+                              (assoc options :high-quantiles high-quantiles))]
              (if tail-result
                (let [tail-map (util/->tail-analysis-map
                                (merge
@@ -998,12 +1014,17 @@
                  (provenance/assoc-metrics
                   data-map id tail-map :tail-analysis options
                   {:samples [samples-id]}
-                  {:high-quantiles (or (:high-quantiles options) [0.99 0.999 0.9999])
-                   :by-metric (update-vals (:tail-analysis tail-map)
-                                           (fn [tail]
-                                             {:threshold (:threshold tail)
-                                              :threshold-quantile (:threshold-quantile tail)
-                                              :k-range (get-in tail [:hill :k-range])}))}))
+                  {:high-quantiles high-quantiles
+                   :by-metric
+                   (update-vals
+                    (:tail-analysis tail-map)
+                    (fn [tail]
+                      (cond-> {:threshold (:threshold tail)
+                               :k-range (get-in tail [:hill :k-range])}
+                        ;; An explicit threshold overrides the quantile.
+                        (not (:threshold options))
+                        (assoc :threshold-quantile
+                               (:threshold-quantile tail)))))}))
                data-map))))))))
 
 (defn autocorrelation
@@ -1229,6 +1250,8 @@
       :estimate-quantiles - Confidence interval bounds (e.g., [0.025 0.975])
       :bootstrap-size     - Number of bootstrap resamples
                             (default: sample count)
+      :seed               - Integer seed for resampling
+                            (default: generated for each invocation)
       :min-samples        - Minimum sample size threshold (default: 30)
 
   The returned function:
