@@ -80,7 +80,11 @@
             (is (= expected
                    (select-keys (ex-data thrown) (keys expected))))))))
     (testing "has the same nodes and edges for all options"
-      (let [data (analyse [:transform-log :quantiles :outliers :stats]
+      (let [data (analyse [:transform-log
+                          :quantiles
+                          :outliers
+                          :stats
+                          [:bootstrap-stats {:seed 42 :bootstrap-size 50}]]
                           (metrics-samples observations 64))
             expected (structure (analysis-graph/graph data))]
         (is (seq (:nodes expected)))
@@ -341,7 +345,12 @@
                [{:inputs [:samples]} "inputs not readable"]
                [{:inputs {:value :samples}} "input :value not readable"]
                [{:inputs {:value []}} "input :value not readable"]
-               [{:previous :stats} "previous version not readable"]]]
+               [{:previous :stats} "previous version not readable"]
+               [{:requested [:seed]} "requested options not readable"]
+               [{:options [:seed]} "options not readable"]
+               [{:options {:by-metric 5}} ":by-metric not readable"]
+               [{:options {:by-metric {[:a] 5}}}
+                "metric [:a] not readable"]]]
         (testing (pr-str record)
           (let [graph (analysis-graph/graph {:samples {}
                                              :x       {:provenance record}})]
@@ -378,50 +387,18 @@
                {:x      {:provenance {:previous 5}}
                 :reader {:provenance {:inputs {:value [:x]}}}})))))
     (testing "treats a nil part as absent"
-      (doseq [record [{:inputs nil :previous nil} {:inputs {:value nil}}]]
+      (doseq [record [{:inputs nil :previous nil :options nil :requested nil}
+                      {:inputs {:value nil}}
+                      {:options {:by-metric nil}}
+                      {:options {:by-metric {[:a] nil}}}]]
         (testing (pr-str record)
           (let [graph (analysis-graph/graph {:x {:provenance record}})]
             (is (= [] (:edges graph)))
             (is (not (str/includes? (label graph :x) "not readable")))))))))
 
 (deftest values-test
-  ;; An ID or a path must be complete to identify a value. Another value can be
-  ;; large, so a label shows a part of it and marks the cut. Neither text can
-  ;; depend on the caller or on the iteration order of a map.
-  (let [print-complete #'analysis-graph/print-complete
-        print-bounded  #'analysis-graph/print-bounded
-        wide           (vec (range 100 200))
-        deep           {:a {:b {:c {:d 1}}}}]
-    (testing "print-complete"
-      (testing "never cuts a value"
-        (doseq [value [wide deep (apply str (repeat 500 "x"))]]
-          (is (= value (read-string (print-complete value)))))))
-    (testing "print-bounded"
-      (testing "marks each cut"
-        (is (= "[100 101 102 103 104 105 106 107 ...]" (print-bounded wide)))
-        (is (= "{:a {:b {:c #}}}" (print-bounded deep)))
-        (let [text (print-bounded (apply str (repeat 500 "x")))]
-          (is (= 120 (count text)))
-          (is (str/ends-with? text "x..."))))
-      (testing "does not cut a value at the limits"
-        (is (= "[1 2 3 4 5 6 7 8]" (print-bounded [1 2 3 4 5 6 7 8])))
-        (is (= "{:a {:b [1]}}" (print-bounded {:a {:b [1]}})))
-        ;; The quotes are two of the 120 characters.
-        (let [longest (apply str (repeat 118 "x"))]
-          (is (= (pr-str longest) (print-bounded longest))))))
-    (doseq [[fn-name print-value] {"print-complete" print-complete
-                                   "print-bounded"  print-bounded}]
-      (testing fn-name
-        (testing "sorts maps and sets at each depth"
-          (let [ks (map #(keyword (str "k" %)) (range 10 40))]
-            (doseq [[a b] [[(zipmap ks ks) (zipmap (reverse ks) (reverse ks))]
-                           [(apply array-map [:b 1 :a 2]) {:a 2 :b 1}]
-                           [[(array-map :b 1 :a 2)] [{:a 2 :b 1}]]
-                           [(list (array-map :b 1 :a 2)) '({:a 2 :b 1})]
-                           [{(array-map :b 1 :a 2) 1} {{:a 2 :b 1} 1}]]]
-              (is (= (print-value a) (print-value b)))))
-          (is (= "{:a #{1 2 :b}, [:b] nil}"
-                 (print-value {[:b] nil :a #{:b 2 1}})))))))
+  ;; An ID or a path must be complete to identify a value, and no label can
+  ;; depend on the caller.
   (testing "graph"
     (let [long-id (keyword (apply str (repeat 200 "i")))
           path    (into [:samples] (map #(keyword (str "k" %))) (range 20))
@@ -530,8 +507,11 @@
         type-line "type :criterium/metrics-samples"
         retained  (str "100 samples × 64 evaluations per sample"
                        " = 6,400 evaluations")
+        ;; The options of these analyses give no lines in this view.
         log-lines (fn [data id]
-                    (rest (lines (analysis-graph/graph data) id)))]
+                    (rest (lines (analysis-graph/graph data
+                                                       {:detail :differences})
+                                 id)))]
     (testing "graph"
       (testing "shows only the type of samples whose source shows the counts"
         (is (= [type-line]

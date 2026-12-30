@@ -2,7 +2,7 @@
 
 Use the checks of the corresponding [plan](plan.md) slice. After each step,
 run the focused tests:
-`clojure -M:kaocha:dev:test --reporter dots --focus criterium.analysis-graph-test`.
+`clojure -M:kaocha:dev:test --reporter dots --focus criterium.analysis-graph-test --focus criterium.analysis-graph.settings-test --focus criterium.analysis-graph.values-test`.
 From step 6b, also run `clojure -M:validation :graphviz --reporter dots`, which
 needs `dot` on the path. Commit after each step.
 
@@ -39,16 +39,16 @@ needs `dot` on the path. Commit after each step.
 
 ## 4. Settings
 
-- [ ] 4a. Print the record and result of each analysis that slices 4 and 5
+- [x] 4a. Print the record and result of each analysis that slices 4 and 5
   read, and note the key names in `implementation.md` if they differ from
   the plan.
-- [ ] 4b. Add the detailed settings lines, with `:by-metric` lines by
+- [x] 4b. Add the detailed settings lines, with `:by-metric` lines by
   metric, and the "not readable" line for a wrong shape. Pass the detailed
   view of `settings-values-test`: complete quantile lists and metric paths.
-- [ ] 4c. Add the requested and effective comparison with its equality
+- [x] 4c. Add the requested and effective comparison with its equality
   rules and the ID rule. Pass `requested-effective-test` and
   `equality-test`.
-- [ ] 4d. Add the differences view. Pass `differences-key-test`, and
+- [x] 4d. Add the differences view. Pass `differences-key-test`, and
   `settings-values-test` and `bootstrap-settings-test` in both views.
 
 ## 5. Summaries

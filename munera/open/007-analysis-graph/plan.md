@@ -10,7 +10,10 @@ not repeat them.
 | Artifact | Change |
 | --- | --- |
 | `bases/criterium/src/criterium/analysis_graph.clj` | New namespace `criterium.analysis-graph`, alias `analysis-graph`. Public: `graph`, `dot`. All other vars are private. |
+| `bases/criterium/src/criterium/analysis_graph/values.clj` | New namespace `criterium.analysis-graph.values`: the print and sort functions. Internal. |
+| `bases/criterium/src/criterium/analysis_graph/settings.clj` | New namespace `criterium.analysis-graph.settings`: the settings lines. Internal. |
 | `bases/criterium/test/criterium/analysis_graph_test.clj` | New namespace `criterium.analysis-graph-test`, in `:all`. |
+| `bases/criterium/test/criterium/analysis_graph/` | `values_test.clj` for the print functions, and `settings_test.clj` for slice 4 through `graph`. Both in `:all`. |
 | `bases/criterium/validation/criterium/validation/analysis_graph_graphviz_test.clj` | New namespace `criterium.validation.analysis-graph-graphviz-test`, with `graphviz-test` only. |
 | `validation-tests.edn` | New suite `:graphviz`. |
 | `README.ALPHA.md` | Usage, after the provenance text of the Analysis section. |
@@ -18,12 +21,14 @@ not repeat them.
 | `.claude/CLAUDE.md` | Name Graphviz as a requirement of the `:graphviz` suite, and give its command, in "Validation Tests" and in the "Testing" command block. |
 | `bases/criterium/validation/README.md` | Correct "Prerequisites" and "Running Validation Tests" for the two suites. |
 
-No other production namespace changes. The namespace requires only
-`clojure.string`. It does not require `criterium.analyse`, the views or a
-viewer. It needs the type hierarchy for `isa?` only. The hierarchy is global,
+No other production namespace changes. The internal namespaces keep each file
+below the 800 lines of the coding standard. The namespaces require only
+`clojure.string` and each other. They do not require `criterium.analyse`, the views or a
+viewer. They need the type hierarchy for `isa?` only. The hierarchy is global,
 and the namespaces that produce the data have already loaded it. `tests.edn`
 needs no change: its paths and the `-test$` pattern already include
-`criterium.analysis-graph-test`, and they do not include
+`criterium.analysis-graph-test` and the tests of the internal namespaces, and
+they do not include
 `bases/criterium/validation`. `release.yml` needs no change. `CHANGELOG.md` is
 generated and is not edited.
 

@@ -4,6 +4,9 @@
   The graph shows which analyses produced the entries of an analysis data
   map. It reads retained data only, and runs no benchmark, analysis or
   viewer."
+  (:require
+   [criterium.analysis-graph.settings :as settings]
+   [criterium.analysis-graph.values :as values])
   (:import
    [java.util Locale]))
 
@@ -33,69 +36,6 @@
                        :value  value
                        :known  (option-values option)})))))
 
-;;; Values
-
-(def ^:private bounded-length "Elements of a collection." 8)
-(def ^:private bounded-level "Nested collections." 3)
-(def ^:private bounded-characters "Characters of the text." 120)
-
-(defn- print-with
-  "The readable text of value, for any print settings of the caller."
-  [length level value]
-  (binding [*print-length*         length
-            *print-level*          level
-            *print-readably*       true
-            *print-dup*            false
-            *print-meta*           false
-            *print-namespace-maps* false]
-    (pr-str value)))
-
-(defn- compare-printed
-  [a b]
-  (compare (print-with nil nil a) (print-with nil nil b)))
-
-(defn- ordered
-  "Value with the elements of its maps and sets in the order of their text.
-
-  Thus the text, and the elements that a cut omits, do not depend on the
-  iteration order."
-  [value]
-  (let [ordered-entry (fn [[k v]] [(ordered k) (ordered v)])]
-    (cond
-      ;; A record prints its fields in a fixed order.
-      (record? value) (into value (map ordered-entry) value)
-      (map? value)    (into (sorted-map-by compare-printed)
-                            (map ordered-entry)
-                            value)
-      (set? value)    (into (sorted-set-by compare-printed)
-                            (map ordered)
-                            value)
-      (vector? value) (mapv ordered value)
-      (seq? value)    (sequence (map ordered) value)
-      :else           value)))
-
-(defn- print-complete
-  "The full text of value. Use it to identify, compare and sort values."
-  [value]
-  (print-with nil nil (ordered value)))
-
-(defn- print-bounded
-  "The text of value, with a mark at each cut of a large value."
-  [value]
-  (let [text (print-with bounded-length bounded-level (ordered value))
-        mark "..."]
-    (if (<= (count text) (long bounded-characters))
-      text
-      (str (subs text 0 (- (long bounded-characters) (count mark))) mark))))
-
-(defn- sort-by-text
-  "Sort items by the text of the values that key-fn returns."
-  [key-fn items]
-  (->> items
-       (mapv (fn [item] [(mapv print-complete (key-fn item)) item]))
-       (sort-by first)
-       (mapv second)))
-
 ;;; Records
 
 ;; A custom step can record any value. A part that has the wrong shape gives a
@@ -115,8 +55,8 @@
 (defn- unreadable-lines
   "A label line for each part of record that has the wrong shape."
   [record]
-  (let [{:keys [inputs previous]} (when (map? record) record)
-        wrong-shape?              #(and (some? %) (not (map? %)))]
+  (let [{:keys [inputs options previous requested]} (when (map? record) record)
+        wrong-shape? #(and (some? %) (not (map? %)))]
     (cond-> []
       (wrong-shape? record)
       (conj "provenance not readable")
@@ -128,12 +68,18 @@
       (into (comp (filter (fn [[_ path]]
                             (and (some? path) (not (readable-path? path)))))
                   (map (fn [[role _]]
-                         (str "input " (print-bounded role)
+                         (str "input " (values/print-bounded role)
                               " not readable"))))
-            (sort-by-text (juxt key) inputs))
+            (values/sort-by-text (juxt key) inputs))
 
       (wrong-shape? previous)
-      (conj "previous version not readable"))))
+      (conj "previous version not readable")
+
+      (wrong-shape? requested)
+      (conj "requested options not readable")
+
+      (wrong-shape? options)
+      (conj "options not readable"))))
 
 ;;; Versions
 
@@ -245,7 +191,7 @@
   [n unit]
   (str (if (integer? n)
          (String/format Locale/ROOT "%,d" (object-array [(biginteger n)]))
-         (print-bounded n))
+         (values/print-bounded n))
        " " unit (when-not (= 1 n) "s")))
 
 (defn- count-line
@@ -254,7 +200,7 @@
   (when-some [n (get value field)]
     (if (number? n)
       (line-fn n)
-      (str (print-bounded field) " not readable"))))
+      (str (values/print-bounded field) " not readable"))))
 
 (defn- sample-count-lines
   "Lines for the recorded counts of a value that holds measurements."
@@ -298,7 +244,7 @@
   (into []
         (comp (filter #(= id (first %)))
               (map (fn [path]
-                     (str "allocation trace at " (print-complete path)
+                     (str "allocation trace at " (values/print-complete path)
                           (when-some [line (count-line
                                             (get-in data path)
                                             :eval-count
@@ -317,7 +263,7 @@
                    (filter #(isa? (:type (get-in data %))
                                   :criterium/allocation-trace))
                    (distinct)))
-       (sort-by-text vector)))
+       (values/sort-by-text vector)))
 
 ;;; Nodes
 
@@ -326,9 +272,9 @@
   [kind identity]
   (if (= :earlier-version kind)
     (let [[id position] identity]
-      (str (print-complete id) " (earlier version, " position
+      (str (values/print-complete id) " (earlier version, " position
            " before the current version)"))
-    (str (print-complete identity)
+    (str (values/print-complete identity)
          (case kind
            :entry                " (entry)"
            :unrecorded-value     " (earlier value, not recorded)"
@@ -345,10 +291,10 @@
 (defn- type-lines
   [value]
   (when-some [value-type (:type value)]
-    [(str "type " (print-bounded value-type))]))
+    [(str "type " (values/print-bounded value-type))]))
 
 (defn- version-node
-  [{:keys [data] :as context} {:keys [id record] :as version}]
+  [{:keys [data detail] :as context} {:keys [id record] :as version}]
   (let [source    (:node version)
         operation (:analysis record)
         value     (retained-value data source)]
@@ -356,14 +302,16 @@
           (into []
                 cat
                 [(when (some? operation)
-                   [(str "operation " (print-bounded operation))])
+                   [(str "operation " (values/print-bounded operation))])
                  (unreadable-lines record)
                  (type-lines value)
                  (when (and (sample-value? value)
                             (not (source-shows-counts? context version)))
                    (sample-count-lines value))
                  (when (= [:entry id] source)
-                   (trace-lines context id))]))))
+                   (trace-lines context id))
+                 (settings/setting-lines
+                  detail id record (map val (readable-inputs record)))]))))
 
 (defn- source-node
   "A node for a source that is not a version with a record."
@@ -399,8 +347,8 @@
      :to    (:node reader)
      :role  role
      :path  path
-     :lines [(cond-> (print-bounded role)
-               show-path? (str " " (print-complete path)))]}))
+     :lines [(cond-> (values/print-bounded role)
+               show-path? (str " " (values/print-complete path)))]}))
 
 (defn- input-edges
   [context versions]
@@ -462,6 +410,7 @@
    (let [entries  (shown-entries data)
          versions (into [] (mapcat entry-versions) entries)
          context  {:data        data
+                   :detail      (:detail options :detailed)
                    :entries     entries
                    :replaced    (replaced-ids versions)
                    :versions    (into {} (map (juxt :node identity)) versions)
@@ -474,5 +423,5 @@
                          (possible-version-edges versions inputs)])
          nodes    (into (mapv #(version-node context %) versions)
                         (source-nodes context edges))]
-     {:nodes (sort-by-text (juxt :kind :identity) nodes)
-      :edges (sort-by-text (juxt :kind :from :to :role :path) edges)})))
+     {:nodes (values/sort-by-text (juxt :kind :identity) nodes)
+      :edges (values/sort-by-text (juxt :kind :from :to :role :path) edges)})))

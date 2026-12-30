@@ -23,3 +23,17 @@
 - The product line replaces the separate sample count and batch size lines.
 - An allocation trace without an evaluation count gives a line with the path only.
 - The project standard limits a file to 800 lines. Check the length of both new files when slices 4 and 5 add to them.
+
+## Slice 4: settings
+
+- Steps 4a to 4d are in one commit, because one function makes the lines of both views.
+- The print functions moved to `criterium.analysis-graph.values`, and the settings are in `criterium.analysis-graph.settings`, because one file would exceed 800 lines. Slice 5 can put the summaries in `criterium.analysis-graph.summaries` in the same way.
+- Option names in the real records: `bootstrap-stats` uses `:bootstrap-size`, not `:n-bootstrap`; `outliers` uses `:outlier-method`. A request with the other name is thus "not recorded".
+- `overridden?` decides if a request differs. A record that has unreadable `:options` shows each request as "not recorded", after the "not readable" line.
+- Result fields for slice 5, read from the retained results:
+  - `:outliers` is nested by metric keyword: `[:outliers :elapsed-time :outlier-counts]`. The digest result also has integer counts there.
+  - `:histograms`, `:kdes`, `:modes` and `:fits` have the metric path as the key. A raw histogram has `:width`, a digest histogram has `:widths`. A KDE has `:bandwidth` and `:grid`. Modes have `:n-modes`.
+  - A `:fits` entry can have no `:best-model`: thread allocation gave none.
+  - A digest `:log-samples` retains no count and no batch size.
+- For slice 5 test data: `autocorrelation` and `kde` of raw `:samples` fail on `[:thread-allocation]` samples, because the helper makes long arrays. Use `[:elapsed-time]` only. No `autocorrelation` result was read; read the ESS and classification results in slice 5.
+- Verification: `:all` (1154 tests), `check-warnings`, `bb code-lint` and `bb code-format check` pass.
