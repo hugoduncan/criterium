@@ -21,7 +21,7 @@ The check of the model found these problems in the code. They are not corrected,
 The user approved these steps, in this order:
 
 1. Let task 007 finish with its scope unchanged.
-2. When its implementation review passes, push `wip`, so that CI tests tasks 006 to 009 and the Graphviz step. The user authorised this push. It does not include a merge.
+2. When its implementation review passes, push `wip`, so that CI tests tasks 006 to 009 and the Graphviz step. The user authorised a push, but not a merge. A plain push is not sufficient: `origin/wip` has two commits (`96a36643`, `c6b2e728`) that local `wip` does not have, thus git rejects it. PR 164 squash-merged them, and the tree of `origin/wip` is equal to `develop`. Also, `tests.yml` runs only for a pull request or a push to `master` or `develop`. Ask the user before a push with `--force-with-lease` and before a draft pull request to `develop`.
 3. Open a separate task for the KDE validation gap below.
 4. When CI passes, choose the subject of the squash merge with the user. Proposal: a `feat:` subject for provenance and the graph, with the digest fix in the message.
 
