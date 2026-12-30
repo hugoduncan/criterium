@@ -16,6 +16,15 @@ The check of the model found these problems in the code. They are not corrected,
 - The report does not state that a requested allocation trace or the mode check was not done.
 - An unknown `:viewer` fails only after all measurements.
 
+## Approved next steps
+
+The user approved these steps, in this order:
+
+1. Let task 007 finish with its scope unchanged.
+2. When its implementation review passes, push `wip`, so that CI tests tasks 006 to 009 and the Graphviz step. The user authorised this push. It does not include a merge.
+3. Open a separate task for the KDE validation gap below.
+4. When CI passes, choose the subject of the squash merge with the user. Proposal: a `feat:` subject for provenance and the graph, with the digest fix in the message.
+
 ## Known defects without a task
 
 - `clojure -M:validation` does not run `bases/criterium/validation/criterium/validation/kde_stats_validation_test.clj`. The `:test-paths` of `validation-tests.edn` omit that directory, and the printed test plan does not contain the namespace. Thus CI does not run it. Its present result is not known.
