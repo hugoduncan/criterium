@@ -20,5 +20,8 @@
       (ten-micros))
 
     (let [samples (sampler/samples-map ten-micros)
-          digest  (get-in samples [:metric->digest [:elapsed-time]])]
-      (is (< 10000 (t-digest/quantile digest 0.5) 11000)))))
+          digest  (get-in samples [:metric->digest [:elapsed-time]])
+          median  (t-digest/quantile digest 0.5)]
+      ;; The wait can end on a clock tick at exactly 10000 ns.
+      (is (<= 10000 median))
+      (is (< median 11000)))))
