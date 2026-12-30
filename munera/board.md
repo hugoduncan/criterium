@@ -4,9 +4,9 @@
 
 ## Requirements
 
-- [ ] [007 Analysis graph](open/007-analysis-graph/scope.md)
-
 ## Design
+
+- [ ] [007 Analysis graph](open/007-analysis-graph/scope.md)
 
 ## Plan
 
