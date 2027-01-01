@@ -18,7 +18,7 @@ The check of the model found these problems in the code. They are not corrected,
 
 ## Pull request 165
 
-[Pull request 165](https://github.com/hugoduncan/criterium/pull/165) is merged. It contains tasks 006 to 009, and was squash-merged into `develop` as `4a912baf` on 2026-12-30, with all CI jobs passing on `ff43b5bd`. Local `wip` was then reset to `origin/develop` at the user's request. `origin/wip` is still at `ff43b5bd`, thus the next push of `wip` needs `--force-with-lease=wip:ff43b5bd`. Ask the user first. The commits of tasks 006 to 009 that these records name are in the history of the pull request, not of `develop`.
+[Pull request 165](https://github.com/hugoduncan/criterium/pull/165) is merged. It contains tasks 006 to 009, and was squash-merged into `develop` as `4a912baf` on 2026-12-30, with all CI jobs passing on `ff43b5bd`. Local `wip` was then reset to `origin/develop` at the user's request. The commits of tasks 006 to 009 that these records name are in the history of the pull request, not of `develop`.
 
 ## Known defects without a task
 
@@ -28,7 +28,7 @@ The check of the model found these problems in the code. They are not corrected,
 
 ## Current work
 
-Task [010 — Test gaps](../munera/open/010-test-gaps/scope.md) is implemented. The `:validation` suite runs the KDE statistics test again (`09203871`), and the `metrics-samples` helper gives the array types of collection. The two R comparisons of the KDE test must still run in CI, because R is not installed here. The [helper memory](memories/metrics-samples-helper-array-type.md) describes the earlier behaviour and needs an update that the user must approve.
+Task [010 — Test gaps](../munera/open/010-test-gaps/scope.md) is implemented. The `:validation` suite runs the KDE statistics test again (`09203871`), and the `metrics-samples` helper gives the array types of collection. The two R comparisons of the KDE test must still run in CI, because R is not installed here.
 
 Task [009 — Reliable checks](../munera/closed/009-reliable-checks/scope.md) is closed at the user's request, without a separate implementation review. It corrected the digest `compressed?` check (`8004b0c7`), the instrumentation state after `with-clean-instrumentation` (`d4e41beb`) and the lower limit of `sampled-fn-test` (`55e763c1`). See the [evidence](../munera/closed/009-reliable-checks/implementation.md). CI and the native-agent and R validation suites were not run.
 
