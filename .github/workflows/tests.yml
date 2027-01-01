@@ -223,7 +223,8 @@ jobs:
       if: matrix.os == 'ubuntu-latest'
       run: |
         sudo apt-get update
-        sudo apt-get install -y r-base
+        # r-base-dev has the BLAS and LAPACK files to build the R packages.
+        sudo apt-get install -y r-base r-base-dev
 
     - name: Install R (macOS)
       if: matrix.os == 'macOS-latest'
