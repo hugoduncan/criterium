@@ -35,7 +35,7 @@ The check of the model found these problems in the code. They are not corrected,
 
 ## Current work
 
-Task [012 — R installation and KDE of a LongArray](../munera/open/012-r-install-and-kde-long-array/scope.md) is implemented and open. The local checks pass. Step 4 remains: the R package steps must pass in CI on Ubuntu and macOS. The commits are not pushed.
+Task [012 — R installation and KDE of a LongArray](../munera/closed/012-r-install-and-kde-long-array/scope.md) is closed at the user's request, with no separate implementation review. The R package steps of `tests.yml` use `scripts/install-r-packages.R`, which stops with the names of the packages that do not load. `kde/kde` accepts a `LongArray`. [Pull request 168](https://github.com/hugoduncan/criterium/pull/168) contains the task, and its CI passed on `4fd428bb`, before the commit that closed the task.
 
 To run Linux workflow steps locally, use [`bb act`](https://github.com/hugoduncan/bb-task-lib#local-github-actions) with a Podman machine. It refuses a linked worktree such as this one, thus use a temporary clone. The pinned `bb-task-lib` of this project does not contain `act`; `f216964e` does.
 
