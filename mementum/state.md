@@ -27,11 +27,12 @@ The check of the model found these problems in the code. They are not corrected,
 ## Known defects without a task
 
 - In `tests.yml`, `install.packages` gives only a warning when an R package does not build. The install step then passes, and the fault shows later as a test error.
-- `kde-stats` does not divide by the mass of the density on its grid. The grid extends the data range by 10% on each side, thus it cuts the density if the bandwidth is large in comparison. The mean and variance are then wrong: for 14 bimodal values the mass is 0.772, and the mean is 3.98 for a sample mean of 5.19. For 1000 normal values the effect is negligible, and for 1000 bimodal values the mean is 2% low. The R validation test uses the same grid on both sides, thus it cannot show this. See the [evidence](../munera/closed/010-test-gaps/implementation.md).
 - `criterium.measured-test/opaque-behaviour-test` failed one time in CI, on `d893f342` (Ubuntu, no agent, compiler blackhole step): the check needs more than 0.176 and measured 0.146. The later runs passed. The cause was not examined.
 - `bb code-lint` reports 3 errors and 19 warnings on `develop` with clj-kondo 2026.12.07, and none with the pinned 2026.04.15. Use the pinned version for local checks. An update of the pin must first correct these findings.
 
 ## Current work
+
+Task [011 — Statistics of the density estimate](../munera/open/011-kde-stats-mass/scope.md) is at Scope, and waits for the [choice of the correction](../munera/open/011-kde-stats-mass/requirements-questions.md). `:kde-stats` assumes that the density on the KDE grid has a mass of 1. In the `histogram` plan the KDE is on the log scale, thus the time that the view shows can be much too low. See the [examples](../munera/open/011-kde-stats-mass/task-decisions.md).
 
 Task [010 — Test gaps](../munera/closed/010-test-gaps/scope.md) is closed at the user's request. The `:validation` suite runs the KDE statistics test again, with the R comparisons in CI, and the `metrics-samples` helper gives the array types of collection. CI also needed `r-base-dev` and no background maintenance of git in `run_staged_test.clj`. No separate implementation review and no knowledge extraction were run.
 
