@@ -883,8 +883,8 @@
             "optimal-bins should respect max-bins limit")))))
 
 ;;; Tests for KDE-based stats computation
-;; Validates that defmethod methods/stats :criterium/kde produces correct
-;; statistics derived from density integration.
+;; Validates that defmethod methods/stats :criterium/kde gives the statistics
+;; that the KDE records for its density.
 
 (deftest kde-stats-test
   (testing "methods/stats :criterium/kde"
@@ -895,6 +895,8 @@
                              {:grid [1.0 2.0 3.0 4.0 5.0]
                               :density [0.1 0.2 0.4 0.2 0.1]
                               :bandwidth 0.5
+                              :mean 3.0
+                              :variance 1.5
                               :n 100}}
                       :transform {:sample-> identity :->sample identity}}
             metric-configs [{:path [:elapsed-time]}]
@@ -914,28 +916,6 @@
           (is (number? (:mean-minus-3sigma s)) "should have :mean-minus-3sigma")
           (is (= 100 (:n s)) "should have :n from KDE metadata"))))
 
-    (testing "computes correct mean for symmetric density"
-      ;; Symmetric density centered at 3.0 should have mean ≈ 3.0
-      ;; Using a uniform density simplifies verification
-      (let [grid [1.0 2.0 3.0 4.0 5.0]
-            ;; Uniform density: f(x) = 0.25 for x in [1,5]
-            ;; ∫f(x)dx from 1 to 5 = 0.25 * 4 = 1.0 (normalized)
-            ;; Mean = ∫x*f(x)dx = 0.25 * ∫x dx from 1 to 5
-            ;;      = 0.25 * [x²/2] from 1 to 5 = 0.25 * (12.5 - 0.5) = 3.0
-            density [0.25 0.25 0.25 0.25 0.25]
-            kde-data {:type :criterium/kde
-                      :kdes {[:elapsed-time]
-                             {:grid grid
-                              :density density
-                              :bandwidth 0.5
-                              :n 50}}
-                      :transform {:sample-> identity :->sample identity}}
-            metric-configs [{:path [:elapsed-time]}]
-            result (criterium.analyse.methods/stats kde-data nil metric-configs {})
-            mean (get-in result [:stats :elapsed-time :mean])]
-        (is (approx= 3.0 mean 0.01)
-            (str "mean of uniform density should be at center, got: " mean))))
-
     (testing "computes correct min/max from grid bounds"
       (let [grid [10.0 20.0 30.0 40.0 50.0]
             kde-data {:type :criterium/kde
@@ -943,6 +923,8 @@
                              {:grid grid
                               :density [0.2 0.2 0.2 0.2 0.2]
                               :bandwidth 1.0
+                              :mean 3.0
+                              :variance 1.5
                               :n 25}}
                       :transform {:sample-> identity :->sample identity}}
             metric-configs [{:path [:elapsed-time]}]
@@ -959,6 +941,8 @@
                              {:grid [0.0 1.0 2.0 3.0 4.0]
                               :density [0.1 0.2 0.4 0.2 0.1]
                               :bandwidth 0.3
+                              :mean 3.0
+                              :variance 1.5
                               :n 30}}
                       :transform {:sample-> identity :->sample identity}}
             metric-configs [{:path [:elapsed-time]}]
@@ -967,6 +951,8 @@
             ^double mean (:mean stats)
             ^double variance (:variance stats)
             expected-3sigma (* 3.0 (Math/sqrt variance))]
+        (is (= 3.0 mean))
+        (is (= 1.5 variance))
         (is (approx= (+ mean expected-3sigma) (:mean-plus-3sigma stats))
             "mean-plus-3sigma should be mean + 3*stddev")
         (is (approx= (- mean expected-3sigma) (:mean-minus-3sigma stats))
@@ -979,6 +965,8 @@
                              {:grid [1.0 2.0 3.0]
                               :density [0.25 0.5 0.25]
                               :bandwidth 0.2
+                              :mean 3.0
+                              :variance 1.5
                               :n 10}}
                       :transform custom-transform}
             metric-configs [{:path [:elapsed-time]}]
@@ -992,11 +980,15 @@
                              {:grid [1.0 2.0 3.0]
                               :density [0.25 0.5 0.25]
                               :bandwidth 0.3
+                              :mean 3.0
+                              :variance 1.5
                               :n 100}
                              [:memory :used]
                              {:grid [100.0 200.0 300.0]
                               :density [0.25 0.5 0.25]
                               :bandwidth 10.0
+                              :mean 3.0
+                              :variance 1.5
                               :n 100}}
                       :transform {:sample-> identity :->sample identity}}
             metric-configs [{:path [:elapsed-time]}
@@ -1013,6 +1005,8 @@
                              {:grid [1.0 2.0 3.0]
                               :density [0.25 0.5 0.25]
                               :bandwidth 0.3
+                              :mean 3.0
+                              :variance 1.5
                               :n 100}}
                       :transform {:sample-> identity :->sample identity}}
             ;; Request stats for a metric that doesn't exist in kdes
@@ -1033,72 +1027,32 @@
       (vec (repeatedly n #(+ 1e6 (* 2e4 (.nextGaussian rng)))))}
      1000)))
 
-(defn- kde-moments
-  "The [mean variance] of a Gaussian KDE of values, from the exact formulas."
-  [values ^double bandwidth]
-  (let [n    (double (count values))
-        mean (/ (double (reduce + values)) n)
-        sum  (reduce (fn [^double sum ^double x]
-                       (let [d (- x mean)] (+ sum (* d d))))
-                     0.0
-                     values)]
-    [mean (+ (/ (double sum) n) (* bandwidth bandwidth))]))
-
-(defn- kde-results
-  "Statistics of the KDE of samples-id, and the exact moments."
-  [samples-id samples]
-  (let [data   ((benchmark/->analyse
-                 [:transform-log
-                  [:kde {:samples-id samples-id :n-bootstrap 2 :seed 1}]
-                  :kde-stats])
-                {:samples samples})
-        kde    (get-in data [:kde :kdes [:elapsed-time]])
-        values (arr/fold (get-in data
-                                 [samples-id :metric->values [:elapsed-time]])
-                         conj
-                         [])]
-    {:data  data
-     :kde   kde
-     :stats (get-in data [:kde-stats :stats :elapsed-time])
-     :exact (kde-moments values (:bandwidth kde))}))
-
-(deftest kde-stats-exact-moments-test
-  ;; The exact moments do not use the grid. Thus they show an error from the
-  ;; part of the density that is not on the grid.
-  (testing "kde-stats"
-    (testing "agrees with the exact moments when the grid has the density"
-      (let [{:keys [stats exact]} (kde-results :samples (normal-samples 1000))
-            [mean variance]       exact]
-        (is (approx= mean (:mean stats) 1e-4))
-        (is (approx= variance (:variance stats) 0.01))))
-
-    (testing "for log samples with a density that the grid cuts"
-      (let [{:keys [data stats exact]} (kde-results :log-samples
-                                                    (normal-samples 30))
-            [mean variance] exact
-            transforms      (util/get-transforms data :kde-stats)
-            time            #(util/transform-sample-> % transforms)]
-        (testing "gives the mean on the time scale"
-          (is (approx= (time mean) (time (:mean stats)) 0.005)))
-        (testing "gives the standard deviation"
-          (is (approx= (Math/sqrt (double variance))
-                       (Math/sqrt (double (:variance stats)))
-                       0.1)))))
-
-    (testing "does not depend on the scale of the density"
-      (let [{:keys [kde stats]} (kde-results :samples (normal-samples 30))
-            scaled (update kde :density
-                           (partial mapv (fn [^double y] (* 0.25 y))))
-            result (methods/stats {:type :criterium/kde
-                                   :kdes {[:elapsed-time] scaled}}
-                                  nil
-                                  [{:path [:elapsed-time]}]
-                                  {})
-            scaled-stats (get-in result [:stats :elapsed-time])]
-        (is (= (set (keys stats)) (set (keys scaled-stats))))
-        (doseq [[k v] stats]
-          (testing (str k)
-            (is (approx= v (k scaled-stats) 1e-9))))))))
+(deftest kde-stats-log-samples-test
+  ;; The view shows the mean on the time scale. A small error of the mean of the
+  ;; logarithms is thus a large error for the user. The grid cuts this density.
+  (testing "kde-stats of log samples"
+    (let [data       ((benchmark/->analyse
+                       [:transform-log
+                        [:stats {:samples-id :log-samples :id :log-stats}]
+                        [:kde {:n-bootstrap 2 :seed 1}]
+                        :kde-stats])
+                      {:samples (normal-samples 30)})
+          moments    #(get-in data [% :stats :elapsed-time])
+          time       #(util/transform-sample->
+                       (:mean (moments %))
+                       (util/get-transforms data %))
+          bandwidth  (double (get-in data [:kde :kdes [:elapsed-time]
+                                           :bandwidth]))
+          n          30.0
+          population (* (double (:variance (moments :log-stats)))
+                        (/ (dec n) n))]
+      (testing "gives the mean of the samples on the time scale"
+        (is (approx= 1000.0 (time :kde-stats) 0.02))
+        (is (approx= (time :log-stats) (time :kde-stats) 1e-9)))
+      (testing "adds the smoothing of the KDE to the variance"
+        (is (approx= (+ population (* bandwidth bandwidth))
+                     (:variance (moments :kde-stats))
+                     1e-9))))))
 
 ;;; Tests for kde-stats analysis function
 ;; Validates the full analysis pipeline from samples through KDE to stats.

@@ -159,61 +159,16 @@
 
 ;;; KDE-based statistics
 
-(defn- trapezoidal-integrate
-  "Numerical integration using the trapezoidal rule.
-  f-values is a sequence of function values at evenly spaced grid points.
-  grid is the x-coordinates of those points.
-  Returns the integral estimate."
-  ^double [grid f-values]
-  (let [n (count grid)]
-    (if (< n 2)
-      0.0
-      (loop [i 1
-             sum 0.0]
-        (if (< i n)
-          (let [x0 (double (nth grid (dec i)))
-                x1 (double (nth grid i))
-                f0 (double (nth f-values (dec i)))
-                f1 (double (nth f-values i))
-                dx (- x1 x0)]
-            (recur (inc i) (+ sum (* 0.5 dx (+ f0 f1)))))
-          sum)))))
-
-(defn- kde-mean
-  "Compute density-weighted mean: ∫ x·f(x) dx / ∫ f(x) dx.
-  mass is the integral of the density over the grid."
-  ^double [grid density ^double mass]
-  (let [xf (mapv * grid density)]
-    (/ (trapezoidal-integrate grid xf) mass)))
-
-(defn- kde-variance
-  "Compute density-weighted variance: ∫ (x-μ)²·f(x) dx / ∫ f(x) dx.
-  Requires mean and mass to be pre-computed."
-  ^double [grid density ^double mean ^double mass]
-  (let [sq-dev (mapv (fn [^double x ^double f]
-                       (let [d (- x mean)]
-                         (* d d f)))
-                     grid density)]
-    (/ (trapezoidal-integrate grid sq-dev) mass)))
-
 (defn- kde-stats-for-metric
-  "Compute standard statistics from a KDE density estimate for a single metric.
-  Returns the same structure as sample-based stats.
-
-  The grid can cut the tails of the density, thus its mass there can be less
-  than 1. The mean and variance are those of the density on the grid."
-  [kde-data]
-  (let [{:keys [grid density n]} kde-data
-        mass (trapezoidal-integrate grid density)
-        mean (kde-mean grid density mass)
-        variance (kde-variance grid density mean mass)
-        min-val (double (first grid))
-        max-val (double (last grid))
-        three-sigma (* 3.0 (Math/sqrt variance))]
+  "Standard statistics of a KDE density estimate for a single metric.
+  Returns the same structure as sample-based stats."
+  [{:keys [grid mean variance n]}]
+  (let [mean        (double mean)
+        three-sigma (* 3.0 (Math/sqrt (double variance)))]
     {:mean mean
      :variance variance
-     :min-val min-val
-     :max-val max-val
+     :min-val (double (first grid))
+     :max-val (double (peek grid))
      :mean-plus-3sigma (+ mean three-sigma)
      :mean-minus-3sigma (- mean three-sigma)
      :n n}))

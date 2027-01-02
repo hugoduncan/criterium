@@ -571,13 +571,9 @@
 (defn kde-stats
   "Calculates descriptive statistics derived from KDE density estimates.
 
-  Returns a function that computes statistics by integrating over the KDE
-  density function. This provides a smoothed view of the underlying distribution
-  compared to sample-based statistics.
-
-  The statistics describe the density f on the KDE grid, divided by its mass
-  there. If the grid cuts the tails of the density, which can occur with few
-  samples or separate modes, the variance is less than that of the full density.
+  The mean and variance are the exact ones of the full density, also if the KDE
+  grid cuts its tails. The mean is the mean of the samples of the KDE. The
+  variance is larger than that of the samples, because the KDE smooths them.
 
   Parameters:
     opts - Optional map with keys:
@@ -590,9 +586,10 @@
   - Returns the map with statistics added under :id key
   - Returns data-map unchanged if KDE data unavailable
   - For each metric, calculates:
-    - mean: density-weighted mean ∫ x·f(x) dx / ∫ f(x) dx
-    - variance: density-weighted variance ∫ (x-μ)²·f(x) dx / ∫ f(x) dx
-    - min-val/max-val: grid bounds (effective support)
+    - mean: mean of the density
+    - variance: variance of the samples (divided by n) plus the square of the
+      bandwidth
+    - min-val/max-val: grid bounds
     - mean ±3σ bounds
     - n: sample count from KDE metadata
 

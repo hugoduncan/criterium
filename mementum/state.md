@@ -26,13 +26,14 @@ The check of the model found these problems in the code. They are not corrected,
 
 ## Known defects without a task
 
+- `criterium.stats.kde/kde` states that it accepts a `LongArray`, but throws `ClassCastException` for it. Real quantitative samples are a `DoubleArray`.
 - In `tests.yml`, `install.packages` gives only a warning when an R package does not build. The install step then passes, and the fault shows later as a test error.
 - `criterium.measured-test/opaque-behaviour-test` failed one time in CI, on `d893f342` (Ubuntu, no agent, compiler blackhole step): the check needs more than 0.176 and measured 0.146. The later runs passed. The cause was not examined.
 - `bb code-lint` reports 3 errors and 19 warnings on `develop` with clj-kondo 2026.12.07, and none with the pinned 2026.04.15. Use the pinned version for local checks. An update of the pin must first correct these findings.
 
 ## Current work
 
-Task [011 — Statistics of the density estimate](../munera/open/011-kde-stats-mass/scope.md) is implemented, with no implementation review. `:kde-stats` now divides the mean and variance by the mass of the density on the KDE grid, as the user [chose](../munera/open/011-kde-stats-mass/requirements-questions.md). Before, the mean of the `histogram` plan could be much too low. The changed R comparison must still run in CI. See the [evidence](../munera/open/011-kde-stats-mass/implementation.md).
+Task [011 — Statistics of the density estimate](../munera/open/011-kde-stats-mass/scope.md) is implemented, with no implementation review. The KDE result records the exact mean and variance of the full density, and `:kde-stats` reads them, as the user [chose](../munera/open/011-kde-stats-mass/requirements-questions.md). Before, it integrated over the grid, which can cut the density, and the mean of the `histogram` plan could be much too low. The [design](../munera/open/011-kde-stats-mass/design.md) tells why the integral was there. The changed R comparison must still run in CI.
 
 Task [010 — Test gaps](../munera/closed/010-test-gaps/scope.md) is closed at the user's request. The `:validation` suite runs the KDE statistics test again, with the R comparisons in CI, and the `metrics-samples` helper gives the array types of collection. CI also needed `r-base-dev` and no background maintenance of git in `run_staged_test.clj`. No separate implementation review and no knowledge extraction were run.
 

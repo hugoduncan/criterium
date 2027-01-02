@@ -1121,6 +1121,12 @@
   - :lower-band: lower confidence band
   - :upper-band: upper confidence band
   - :n: sample size
+  - :mean: mean of the density, which is the sample mean
+  - :variance: variance of the density, which is the variance of the samples
+    (divided by n) plus the square of the bandwidth
+
+  The mean and variance are those of the full density. The grid can cut its
+  tails, thus an integral over the grid can give other values.
 
   Note: Mode detection is now a separate analysis step. Use silverman-test
   and mode-confidence-intervals for statistical mode analysis.
@@ -1163,4 +1169,6 @@
           :density    (vec density)
           :lower-band (vec (:lower bands))
           :upper-band (vec (:upper bands))
-          :n          n})))))
+          :n          n
+          :mean       (core/mean data)
+          :variance   (+ (core/variance data 0) (* h h))})))))
