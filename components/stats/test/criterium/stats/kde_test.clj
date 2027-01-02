@@ -6,7 +6,7 @@
    [clojure.test :refer [deftest is testing]]
    [criterium.array :as arr]
    [criterium.stats.kde :as kde]
-   [criterium.test-utils :as tu]))
+   [criterium.test-utils :as tu :refer [approx=]]))
 
 (defn- darr
   "Create a DoubleArray from a sequence."
@@ -146,6 +146,39 @@
         (is (vector? (:upper-band result)))
         (is (nil? (:modes result)) "modes are computed separately")
         (is (= 100 (:n result)))))
+
+    (testing "gives the mean and variance of the full density"
+      ;; The grid of the result cuts the tails. The integral uses a grid that
+      ;; has the full density.
+      (doseq [[label values] {"one mode"  [4.8 5.1 5.3 5.5 5.9 6.1 6.5 7.0]
+                              "two modes" [1.0 1.2 1.5 1.8 8.0 8.2 8.5 9.3]}]
+        (testing label
+          (let [data     (darr values)
+                {:keys [bandwidth mean variance]}
+                (kde/kde data {:n-bootstrap 2})
+                h        (double bandwidth)
+                low      (- (double (reduce min values)) (* 10.0 h))
+                high     (+ (double (reduce max values)) (* 10.0 h))
+                n        4096
+                dx       (/ (- high low) (dec n))
+                grid     (double-array n)
+                _        (dotimes [i n] (aset grid i (+ low (* dx i))))
+                density  (kde/gaussian-kde-direct data h grid)
+                ;; The density is zero at both ends, thus the sum is equal to
+                ;; the trapezoidal rule.
+                integral (fn [f]
+                           (* dx (double
+                                  (reduce + (map (fn [^double x ^double y]
+                                                   (* (double (f x)) y))
+                                                 grid
+                                                 density)))))
+                centre   (double (integral identity))]
+            (is (approx= 1.0 (integral (constantly 1.0)) 1e-9))
+            (is (approx= centre mean 1e-9))
+            (is (approx= (integral (fn [^double x]
+                                     (let [d (- x centre)] (* d d))))
+                         variance
+                         1e-9))))))
 
     (testing "throws on empty data"
       (is (thrown-with-msg? clojure.lang.ExceptionInfo #"empty"

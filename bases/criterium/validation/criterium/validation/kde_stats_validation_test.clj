@@ -1,11 +1,8 @@
 (ns criterium.validation.kde-stats-validation-test
   "Validation tests for KDE-based statistics integration against R reference.
 
-  Tests validate criterium's trapezoidal integration for computing
-  density-weighted mean and variance by comparing against R's integration
-  on the SAME grid/density data from criterium's KDE.
-
-  This validates the integration math, not the KDE computation itself.
+  R integrates the sum of normal densities that the samples and the bandwidth
+  define. It does not use the grid or the density of criterium.
 
   Tests skip gracefully when R/Rserve is unavailable."
   (:require
@@ -34,42 +31,35 @@
 
 ;;; Helper functions
 
-(defn- r-kde-stats-from-grid
-  "Compute KDE-based statistics in R using trapezoidal integration on provided grid.
-  Takes the grid and density arrays from criterium's KDE output.
-  Returns [mean variance] computed from density-weighted integration."
-  [grid density]
-  (let [;; R code to compute density-weighted mean and variance on provided grid
-        r-code (str
-                "grid <- " (vec->r-str (vec grid)) ";"
-                "dens <- " (vec->r-str (vec density)) ";"
-                "dx <- diff(grid)[1];"
-                ;; Trapezoidal integration for mean: ∫ x·f(x) dx
-                "xf <- grid * dens;"
-                "mean_kde <- sum((xf[-1] + xf[-length(xf)]) * dx / 2);"
-                ;; Trapezoidal integration for variance: ∫ (x-μ)²·f(x) dx
-                "sq_dev <- (grid - mean_kde)^2 * dens;"
-                "var_kde <- sum((sq_dev[-1] + sq_dev[-length(sq_dev)]) * dx / 2);"
-                "c(mean_kde, var_kde)")]
-    (r/r-eval r-code)))
+(defn- r-kde-stats
+  "Compute the mean and variance of a Gaussian KDE in R, by integration.
+  Returns [mean variance]."
+  [data bandwidth]
+  (r/r-eval
+   (str "x <- " (vec->r-str data) ";"
+        "h <- " bandwidth ";"
+        "f <- function(t) sapply(t, function(u) mean(dnorm(u, x, h)));"
+        "int <- function(g) integrate(g, min(x) - 10 * h, max(x) + 10 * h,"
+        " rel.tol=1e-10, subdivisions=2000)$value;"
+        "m <- int(function(t) t * f(t));"
+        "v <- int(function(t) (t - m)^2 * f(t));"
+        "c(m, v)")))
 
 (defn- clj-kde-stats
   "Compute KDE-based statistics using criterium's implementation.
-  Returns map with :mean, :variance, :grid, :density."
+  Returns map with :mean, :variance, :bandwidth."
   [data n-points]
   (let [kde-result (kde/kde (arr/->double-array (double-array data))
                             {:n-points n-points})
         stats (#'metrics-samples/kde-stats-for-metric kde-result)]
     {:mean (:mean stats)
      :variance (:variance stats)
-     :grid (:grid kde-result)
-     :density (:density kde-result)}))
+     :bandwidth (:bandwidth kde-result)}))
 
 ;;; Tests
 
 (deftest kde-stats-mean-validation-test
-  ;; Validates criterium's KDE-based mean integration against R's trapezoidal integration.
-  ;; Both compute ∫ x·f(x) dx using trapezoidal rule over the SAME grid/density.
+  ;; Validates the recorded mean against ∫ x·f(x) dx of the full density in R.
   (testing "kde-stats mean"
     (if-not (r/r-available?)
       (do
@@ -78,32 +68,31 @@
       (let [n-points 512]
         (testing "with simple doubles"
           (let [clj-stats (clj-kde-stats simple-doubles n-points)
-                [r-mean _] (r-kde-stats-from-grid (:grid clj-stats) (:density clj-stats))]
-            ;; Use 0.1% tolerance - should match closely since same grid/density
-            (is (approx= r-mean (:mean clj-stats) 0.001)
+                [r-mean _] (r-kde-stats simple-doubles (:bandwidth clj-stats))]
+            (is (approx= r-mean (:mean clj-stats) 1e-6)
                 (format "mean mismatch: R=%.10f, clj=%.10f" r-mean (:mean clj-stats)))))
 
         (testing "with normal-like distribution"
           (let [clj-stats (clj-kde-stats normal-like n-points)
-                [r-mean _] (r-kde-stats-from-grid (:grid clj-stats) (:density clj-stats))]
-            (is (approx= r-mean (:mean clj-stats) 0.001)
+                [r-mean _] (r-kde-stats normal-like (:bandwidth clj-stats))]
+            (is (approx= r-mean (:mean clj-stats) 1e-6)
                 (format "mean mismatch: R=%.10f, clj=%.10f" r-mean (:mean clj-stats)))))
 
         (testing "with bimodal data"
           (let [clj-stats (clj-kde-stats bimodal-data n-points)
-                [r-mean _] (r-kde-stats-from-grid (:grid clj-stats) (:density clj-stats))]
-            (is (approx= r-mean (:mean clj-stats) 0.001)
+                [r-mean _] (r-kde-stats bimodal-data (:bandwidth clj-stats))]
+            (is (approx= r-mean (:mean clj-stats) 1e-6)
                 (format "mean mismatch: R=%.10f, clj=%.10f" r-mean (:mean clj-stats)))))
 
         (testing "with skewed data"
           (let [clj-stats (clj-kde-stats skewed-data n-points)
-                [r-mean _] (r-kde-stats-from-grid (:grid clj-stats) (:density clj-stats))]
-            (is (approx= r-mean (:mean clj-stats) 0.001)
+                [r-mean _] (r-kde-stats skewed-data (:bandwidth clj-stats))]
+            (is (approx= r-mean (:mean clj-stats) 1e-6)
                 (format "mean mismatch: R=%.10f, clj=%.10f" r-mean (:mean clj-stats)))))))))
 
 (deftest kde-stats-variance-validation-test
-  ;; Validates criterium's KDE-based variance integration against R's trapezoidal integration.
-  ;; Both compute ∫ (x-μ)²·f(x) dx using trapezoidal rule over the SAME grid/density.
+  ;; Validates the recorded variance against ∫ (x-μ)²·f(x) dx of the full
+  ;; density in R.
   (testing "kde-stats variance"
     (if-not (r/r-available?)
       (do
@@ -112,27 +101,26 @@
       (let [n-points 512]
         (testing "with simple doubles"
           (let [clj-stats (clj-kde-stats simple-doubles n-points)
-                [_ r-var] (r-kde-stats-from-grid (:grid clj-stats) (:density clj-stats))]
-            ;; Use 0.1% tolerance - should match closely since same grid/density
-            (is (approx= r-var (:variance clj-stats) 0.001)
+                [_ r-var] (r-kde-stats simple-doubles (:bandwidth clj-stats))]
+            (is (approx= r-var (:variance clj-stats) 1e-6)
                 (format "variance mismatch: R=%.10f, clj=%.10f" r-var (:variance clj-stats)))))
 
         (testing "with normal-like distribution"
           (let [clj-stats (clj-kde-stats normal-like n-points)
-                [_ r-var] (r-kde-stats-from-grid (:grid clj-stats) (:density clj-stats))]
-            (is (approx= r-var (:variance clj-stats) 0.001)
+                [_ r-var] (r-kde-stats normal-like (:bandwidth clj-stats))]
+            (is (approx= r-var (:variance clj-stats) 1e-6)
                 (format "variance mismatch: R=%.10f, clj=%.10f" r-var (:variance clj-stats)))))
 
         (testing "with bimodal data"
           (let [clj-stats (clj-kde-stats bimodal-data n-points)
-                [_ r-var] (r-kde-stats-from-grid (:grid clj-stats) (:density clj-stats))]
-            (is (approx= r-var (:variance clj-stats) 0.001)
+                [_ r-var] (r-kde-stats bimodal-data (:bandwidth clj-stats))]
+            (is (approx= r-var (:variance clj-stats) 1e-6)
                 (format "variance mismatch: R=%.10f, clj=%.10f" r-var (:variance clj-stats)))))
 
         (testing "with skewed data"
           (let [clj-stats (clj-kde-stats skewed-data n-points)
-                [_ r-var] (r-kde-stats-from-grid (:grid clj-stats) (:density clj-stats))]
-            (is (approx= r-var (:variance clj-stats) 0.001)
+                [_ r-var] (r-kde-stats skewed-data (:bandwidth clj-stats))]
+            (is (approx= r-var (:variance clj-stats) 1e-6)
                 (format "variance mismatch: R=%.10f, clj=%.10f" r-var (:variance clj-stats)))))))))
 
 (deftest kde-stats-consistency-test
