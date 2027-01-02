@@ -20,15 +20,20 @@ The check of the model found these problems in the code. They are not corrected,
 
 [Pull request 165](https://github.com/hugoduncan/criterium/pull/165) is merged. It contains tasks 006 to 009, and was squash-merged into `develop` as `4a912baf` on 2026-12-30, with all CI jobs passing on `ff43b5bd`. Local `wip` was then reset to `origin/develop` at the user's request. The commits of tasks 006 to 009 that these records name are in the history of the pull request, not of `develop`.
 
+## Pull request 166
+
+[Pull request 166](https://github.com/hugoduncan/criterium/pull/166) is merged. It contains task 010, and was squash-merged into `develop` as `7a188bf5` on 2027-01-01, with all CI jobs passing on `3aabea89`. The trees of `develop` and `wip` were then equal. Local `wip` was then reset to `origin/develop` at the user's request. `origin/wip` is still at `3aabea89`, thus the next push of `wip` needs `--force-with-lease=wip:3aabea89`. Ask the user first.
+
 ## Known defects without a task
 
-- `kde-stats` does not divide by the mass of the density on its grid. The grid extends the data range by 10% on each side, thus it cuts the density if the bandwidth is large in comparison. The mean and variance are then wrong: for 14 bimodal values the mass is 0.772, and the mean is 3.98 for a sample mean of 5.19. For 1000 normal values the effect is negligible, and for 1000 bimodal values the mean is 2% low. The R validation test uses the same grid on both sides, thus it cannot show this. See the [evidence](../munera/open/010-test-gaps/implementation.md).
+- In `tests.yml`, `install.packages` gives only a warning when an R package does not build. The install step then passes, and the fault shows later as a test error.
+- `kde-stats` does not divide by the mass of the density on its grid. The grid extends the data range by 10% on each side, thus it cuts the density if the bandwidth is large in comparison. The mean and variance are then wrong: for 14 bimodal values the mass is 0.772, and the mean is 3.98 for a sample mean of 5.19. For 1000 normal values the effect is negligible, and for 1000 bimodal values the mean is 2% low. The R validation test uses the same grid on both sides, thus it cannot show this. See the [evidence](../munera/closed/010-test-gaps/implementation.md).
 - `criterium.measured-test/opaque-behaviour-test` failed one time in CI, on `d893f342` (Ubuntu, no agent, compiler blackhole step): the check needs more than 0.176 and measured 0.146. The later runs passed. The cause was not examined.
 - `bb code-lint` reports 3 errors and 19 warnings on `develop` with clj-kondo 2026.12.07, and none with the pinned 2026.04.15. Use the pinned version for local checks. An update of the pin must first correct these findings.
 
 ## Current work
 
-Task [010 — Test gaps](../munera/open/010-test-gaps/scope.md) is implemented. The `:validation` suite runs the KDE statistics test again (`09203871`), and the `metrics-samples` helper gives the array types of collection. The two R comparisons of the KDE test must still run in CI, because R is not installed here.
+Task [010 — Test gaps](../munera/closed/010-test-gaps/scope.md) is closed at the user's request. The `:validation` suite runs the KDE statistics test again, with the R comparisons in CI, and the `metrics-samples` helper gives the array types of collection. CI also needed `r-base-dev` and no background maintenance of git in `run_staged_test.clj`. No separate implementation review and no knowledge extraction were run.
 
 Task [009 — Reliable checks](../munera/closed/009-reliable-checks/scope.md) is closed at the user's request, without a separate implementation review. It corrected the digest `compressed?` check (`8004b0c7`), the instrumentation state after `with-clean-instrumentation` (`d4e41beb`) and the lower limit of `sampled-fn-test` (`55e763c1`). See the [evidence](../munera/closed/009-reliable-checks/implementation.md). CI and the native-agent and R validation suites were not run.
 
