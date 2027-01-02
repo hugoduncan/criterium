@@ -575,6 +575,10 @@
   density function. This provides a smoothed view of the underlying distribution
   compared to sample-based statistics.
 
+  The statistics describe the density f on the KDE grid, divided by its mass
+  there. If the grid cuts the tails of the density, which can occur with few
+  samples or separate modes, the variance is less than that of the full density.
+
   Parameters:
     opts - Optional map with keys:
       :id         - Key for stats in output (default: :kde-stats)
@@ -586,8 +590,8 @@
   - Returns the map with statistics added under :id key
   - Returns data-map unchanged if KDE data unavailable
   - For each metric, calculates:
-    - mean: density-weighted mean ∫ x·f(x) dx
-    - variance: density-weighted variance ∫ (x-μ)²·f(x) dx
+    - mean: density-weighted mean ∫ x·f(x) dx / ∫ f(x) dx
+    - variance: density-weighted variance ∫ (x-μ)²·f(x) dx / ∫ f(x) dx
     - min-val/max-val: grid bounds (effective support)
     - mean ±3σ bounds
     - n: sample count from KDE metadata

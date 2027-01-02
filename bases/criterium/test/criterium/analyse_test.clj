@@ -2,7 +2,7 @@
   (:require
    [clojure.test :refer [deftest is testing]]
    [criterium.analyse :as analyse]
-   [criterium.analyse.methods]
+   [criterium.analyse.methods :as methods]
    [criterium.array :as arr]
    [criterium.benchmark :as benchmark]
    [criterium.collect :as collect]
@@ -12,7 +12,8 @@
    [criterium.test-utils :refer [approx=]]
    [criterium.util.helpers :as util])
   (:import
-   [java.lang Math]))
+   [java.lang Math]
+   [java.util Random]))
 
 (deftest outlier-significance-impl--test
   ;; http://www.ellipticgroup.com/misc/article_supplement.pdf, p22
@@ -1022,6 +1023,82 @@
             "should have elapsed-time stats")
         (is (not (contains? (:stats result) :nonexistent))
             "should not have nonexistent metric")))))
+
+(defn- normal-samples
+  "A samples entry with n values around 1e6, and a spread of 2%."
+  [^long n]
+  (let [rng (Random. 7)]
+    (metrics-samples
+     {[:elapsed-time]
+      (vec (repeatedly n #(+ 1e6 (* 2e4 (.nextGaussian rng)))))}
+     1000)))
+
+(defn- kde-moments
+  "The [mean variance] of a Gaussian KDE of values, from the exact formulas."
+  [values ^double bandwidth]
+  (let [n    (double (count values))
+        mean (/ (double (reduce + values)) n)
+        sum  (reduce (fn [^double sum ^double x]
+                       (let [d (- x mean)] (+ sum (* d d))))
+                     0.0
+                     values)]
+    [mean (+ (/ (double sum) n) (* bandwidth bandwidth))]))
+
+(defn- kde-results
+  "Statistics of the KDE of samples-id, and the exact moments."
+  [samples-id samples]
+  (let [data   ((benchmark/->analyse
+                 [:transform-log
+                  [:kde {:samples-id samples-id :n-bootstrap 2 :seed 1}]
+                  :kde-stats])
+                {:samples samples})
+        kde    (get-in data [:kde :kdes [:elapsed-time]])
+        values (arr/fold (get-in data
+                                 [samples-id :metric->values [:elapsed-time]])
+                         conj
+                         [])]
+    {:data  data
+     :kde   kde
+     :stats (get-in data [:kde-stats :stats :elapsed-time])
+     :exact (kde-moments values (:bandwidth kde))}))
+
+(deftest kde-stats-exact-moments-test
+  ;; The exact moments do not use the grid. Thus they show an error from the
+  ;; part of the density that is not on the grid.
+  (testing "kde-stats"
+    (testing "agrees with the exact moments when the grid has the density"
+      (let [{:keys [stats exact]} (kde-results :samples (normal-samples 1000))
+            [mean variance]       exact]
+        (is (approx= mean (:mean stats) 1e-4))
+        (is (approx= variance (:variance stats) 0.01))))
+
+    (testing "for log samples with a density that the grid cuts"
+      (let [{:keys [data stats exact]} (kde-results :log-samples
+                                                    (normal-samples 30))
+            [mean variance] exact
+            transforms      (util/get-transforms data :kde-stats)
+            time            #(util/transform-sample-> % transforms)]
+        (testing "gives the mean on the time scale"
+          (is (approx= (time mean) (time (:mean stats)) 0.005)))
+        (testing "gives the standard deviation"
+          (is (approx= (Math/sqrt (double variance))
+                       (Math/sqrt (double (:variance stats)))
+                       0.1)))))
+
+    (testing "does not depend on the scale of the density"
+      (let [{:keys [kde stats]} (kde-results :samples (normal-samples 30))
+            scaled (update kde :density
+                           (partial mapv (fn [^double y] (* 0.25 y))))
+            result (methods/stats {:type :criterium/kde
+                                   :kdes {[:elapsed-time] scaled}}
+                                  nil
+                                  [{:path [:elapsed-time]}]
+                                  {})
+            scaled-stats (get-in result [:stats :elapsed-time])]
+        (is (= (set (keys stats)) (set (keys scaled-stats))))
+        (doseq [[k v] stats]
+          (testing (str k)
+            (is (approx= v (k scaled-stats) 1e-9))))))))
 
 ;;; Tests for kde-stats analysis function
 ;; Validates the full analysis pipeline from samples through KDE to stats.

@@ -5,7 +5,9 @@
   density-weighted mean and variance by comparing against R's integration
   on the SAME grid/density data from criterium's KDE.
 
-  This validates the integration math, not the KDE computation itself.
+  This validates the integration math, not the KDE computation itself. It cannot
+  show an error from a density that the grid cuts. See
+  kde-stats-exact-moments-test in criterium.analyse-test.
 
   Tests skip gracefully when R/Rserve is unavailable."
   (:require
@@ -44,12 +46,11 @@
                 "grid <- " (vec->r-str (vec grid)) ";"
                 "dens <- " (vec->r-str (vec density)) ";"
                 "dx <- diff(grid)[1];"
-                ;; Trapezoidal integration for mean: ∫ x·f(x) dx
-                "xf <- grid * dens;"
-                "mean_kde <- sum((xf[-1] + xf[-length(xf)]) * dx / 2);"
-                ;; Trapezoidal integration for variance: ∫ (x-μ)²·f(x) dx
-                "sq_dev <- (grid - mean_kde)^2 * dens;"
-                "var_kde <- sum((sq_dev[-1] + sq_dev[-length(sq_dev)]) * dx / 2);"
+                ;; Trapezoidal integration
+                "trap <- function(y) sum((y[-1] + y[-length(y)]) * dx / 2);"
+                "mass <- trap(dens);"
+                "mean_kde <- trap(grid * dens) / mass;"
+                "var_kde <- trap((grid - mean_kde)^2 * dens) / mass;"
                 "c(mean_kde, var_kde)")]
     (r/r-eval r-code)))
 
@@ -69,7 +70,8 @@
 
 (deftest kde-stats-mean-validation-test
   ;; Validates criterium's KDE-based mean integration against R's trapezoidal integration.
-  ;; Both compute ∫ x·f(x) dx using trapezoidal rule over the SAME grid/density.
+  ;; Both compute ∫ x·f(x) dx / ∫ f(x) dx using trapezoidal rule over the SAME
+  ;; grid/density.
   (testing "kde-stats mean"
     (if-not (r/r-available?)
       (do
@@ -103,7 +105,8 @@
 
 (deftest kde-stats-variance-validation-test
   ;; Validates criterium's KDE-based variance integration against R's trapezoidal integration.
-  ;; Both compute ∫ (x-μ)²·f(x) dx using trapezoidal rule over the SAME grid/density.
+  ;; Both compute ∫ (x-μ)²·f(x) dx / ∫ f(x) dx using trapezoidal rule over the
+  ;; SAME grid/density.
   (testing "kde-stats variance"
     (if-not (r/r-available?)
       (do

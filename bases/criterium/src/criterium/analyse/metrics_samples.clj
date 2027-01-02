@@ -180,29 +180,33 @@
           sum)))))
 
 (defn- kde-mean
-  "Compute density-weighted mean: ∫ x·f(x) dx.
-  Assumes density is normalized (integrates to 1)."
-  ^double [grid density]
+  "Compute density-weighted mean: ∫ x·f(x) dx / ∫ f(x) dx.
+  mass is the integral of the density over the grid."
+  ^double [grid density ^double mass]
   (let [xf (mapv * grid density)]
-    (trapezoidal-integrate grid xf)))
+    (/ (trapezoidal-integrate grid xf) mass)))
 
 (defn- kde-variance
-  "Compute density-weighted variance: ∫ (x-μ)²·f(x) dx.
-  Requires mean to be pre-computed."
-  ^double [grid density ^double mean]
+  "Compute density-weighted variance: ∫ (x-μ)²·f(x) dx / ∫ f(x) dx.
+  Requires mean and mass to be pre-computed."
+  ^double [grid density ^double mean ^double mass]
   (let [sq-dev (mapv (fn [^double x ^double f]
                        (let [d (- x mean)]
                          (* d d f)))
                      grid density)]
-    (trapezoidal-integrate grid sq-dev)))
+    (/ (trapezoidal-integrate grid sq-dev) mass)))
 
 (defn- kde-stats-for-metric
   "Compute standard statistics from a KDE density estimate for a single metric.
-  Returns the same structure as sample-based stats."
+  Returns the same structure as sample-based stats.
+
+  The grid can cut the tails of the density, thus its mass there can be less
+  than 1. The mean and variance are those of the density on the grid."
   [kde-data]
   (let [{:keys [grid density n]} kde-data
-        mean (kde-mean grid density)
-        variance (kde-variance grid density mean)
+        mass (trapezoidal-integrate grid density)
+        mean (kde-mean grid density mass)
+        variance (kde-variance grid density mean mass)
         min-val (double (first grid))
         max-val (double (last grid))
         three-sigma (* 3.0 (Math/sqrt variance))]

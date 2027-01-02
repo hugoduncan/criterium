@@ -32,7 +32,7 @@ The check of the model found these problems in the code. They are not corrected,
 
 ## Current work
 
-Task [011 — Statistics of the density estimate](../munera/open/011-kde-stats-mass/scope.md) is at Scope, and waits for the [choice of the correction](../munera/open/011-kde-stats-mass/requirements-questions.md). `:kde-stats` assumes that the density on the KDE grid has a mass of 1. In the `histogram` plan the KDE is on the log scale, thus the time that the view shows can be much too low. See the [examples](../munera/open/011-kde-stats-mass/task-decisions.md).
+Task [011 — Statistics of the density estimate](../munera/open/011-kde-stats-mass/scope.md) is implemented, with no implementation review. `:kde-stats` now divides the mean and variance by the mass of the density on the KDE grid, as the user [chose](../munera/open/011-kde-stats-mass/requirements-questions.md). Before, the mean of the `histogram` plan could be much too low. The changed R comparison must still run in CI. See the [evidence](../munera/open/011-kde-stats-mass/implementation.md).
 
 Task [010 — Test gaps](../munera/closed/010-test-gaps/scope.md) is closed at the user's request. The `:validation` suite runs the KDE statistics test again, with the R comparisons in CI, and the `metrics-samples` helper gives the array types of collection. CI also needed `r-base-dev` and no background maintenance of git in `run_staged_test.clj`. No separate implementation review and no knowledge extraction were run.
 
