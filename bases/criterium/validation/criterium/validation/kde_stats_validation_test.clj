@@ -11,6 +11,7 @@
   (:require
    [clojure.test :refer [deftest is testing]]
    [criterium.analyse.metrics-samples :as metrics-samples]
+   [criterium.array :as arr]
    [criterium.r-validation.r :as r :refer [vec->r-str]]
    [criterium.stats.kde :as kde]
    [criterium.test.assert :refer [approx=]]))
@@ -56,7 +57,8 @@
   "Compute KDE-based statistics using criterium's implementation.
   Returns map with :mean, :variance, :grid, :density."
   [data n-points]
-  (let [kde-result (kde/kde data {:n-points n-points})
+  (let [kde-result (kde/kde (arr/->double-array (double-array data))
+                            {:n-points n-points})
         stats (#'metrics-samples/kde-stats-for-metric kde-result)]
     {:mean (:mean stats)
      :variance (:variance stats)
