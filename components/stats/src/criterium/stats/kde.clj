@@ -1143,7 +1143,8 @@
      (when (zero? n)
        (throw (ex-info "Input data cannot be empty"
                        {:error :kde/no-data})))
-     (let [[^double x-min ^double x-max] (data-min-max data)]
+     (let [samples (ensure-double-array data)
+           [^double x-min ^double x-max] (data-min-max samples)]
        (when (= x-min x-max)
          (throw (ex-info "All values are the same - cannot compute KDE"
                          {:error :kde/constant-data
@@ -1157,9 +1158,9 @@
              _       (dotimes [i n-pts]
                        (aset grid i (+ g-min (* g-range
                                                 (/ (double i) (double (dec n-pts)))))))
-             h       (double (or bandwidth (isj-bandwidth data)))
-             density (gaussian-kde data h grid)
-             bands   (kde-confidence-bands data h grid
+             h       (double (or bandwidth (isj-bandwidth samples)))
+             density (gaussian-kde samples h grid)
+             bands   (kde-confidence-bands samples h grid
                                            {:n-bootstrap n-bootstrap
                                             :alpha       alpha
                                             :rng-factory rng-factory})]
@@ -1170,5 +1171,5 @@
           :lower-band (vec (:lower bands))
           :upper-band (vec (:upper bands))
           :n          n
-          :mean       (core/mean data)
-          :variance   (+ (core/variance data 0) (* h h))})))))
+          :mean       (core/mean samples)
+          :variance   (+ (core/variance samples 0) (* h h))})))))

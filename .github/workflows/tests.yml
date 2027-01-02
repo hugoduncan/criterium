@@ -234,14 +234,16 @@ jobs:
     - name: Install R packages (Ubuntu)
       if: matrix.os == 'ubuntu-latest'
       run: |
-        sudo Rscript -e 'install.packages("Rserve", repos="http://rforge.net")'
-        sudo Rscript -e 'install.packages(c("multimode", "e1071", "MASS", "statmod", "goftest", "evd", "ReIns"), repos="https://cloud.r-project.org")'
+        sudo Rscript scripts/install-r-packages.R http://rforge.net Rserve
+        sudo Rscript scripts/install-r-packages.R https://cloud.r-project.org \
+          multimode e1071 MASS statmod goftest evd ReIns
 
     - name: Install R packages (macOS)
       if: matrix.os == 'macOS-latest'
       run: |
-        Rscript -e 'install.packages("Rserve", repos="http://rforge.net")'
-        Rscript -e 'install.packages(c("multimode", "e1071", "MASS", "statmod", "goftest", "evd", "ReIns"), repos="https://cloud.r-project.org")'
+        Rscript scripts/install-r-packages.R http://rforge.net Rserve
+        Rscript scripts/install-r-packages.R https://cloud.r-project.org \
+          multimode e1071 MASS statmod goftest evd ReIns
 
     - name: Install Graphviz (Ubuntu)
       if: matrix.os == 'ubuntu-latest'
