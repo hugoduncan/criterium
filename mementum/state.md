@@ -22,7 +22,7 @@ The check of the model found these problems in the code. They are not corrected,
 
 ## Pull request 166
 
-[Pull request 166](https://github.com/hugoduncan/criterium/pull/166) is merged. It contains task 010, and was squash-merged into `develop` as `7a188bf5` on 2027-01-01, with all CI jobs passing on `3aabea89`. The trees of `develop` and `wip` were then equal. Local `wip` was then reset to `origin/develop` at the user's request. `origin/wip` is still at `3aabea89`, thus the next push of `wip` needs `--force-with-lease=wip:3aabea89`. Ask the user first.
+[Pull request 166](https://github.com/hugoduncan/criterium/pull/166) is merged. It contains task 010, and was squash-merged into `develop` as `7a188bf5` on 2027-01-01, with all CI jobs passing on `3aabea89`. The trees of `develop` and `wip` were then equal. Local `wip` was then reset to `origin/develop` at the user's request.
 
 ## Known defects without a task
 
@@ -33,7 +33,7 @@ The check of the model found these problems in the code. They are not corrected,
 
 ## Current work
 
-Task [011 — Statistics of the density estimate](../munera/open/011-kde-stats-mass/scope.md) is implemented, with no implementation review. The KDE result records the exact mean and variance of the full density, and `:kde-stats` reads them, as the user [chose](../munera/open/011-kde-stats-mass/requirements-questions.md). Before, it integrated over the grid, which can cut the density, and the mean of the `histogram` plan could be much too low. The [design](../munera/open/011-kde-stats-mass/design.md) tells why the integral was there. The changed R comparison must still run in CI.
+Task [011 — Statistics of the density estimate](../munera/closed/011-kde-stats-mass/scope.md) is closed at the user's request, with no separate implementation review. The KDE result records the exact mean and variance of the full density, and `:kde-stats` reads them, as the user [chose](../munera/closed/011-kde-stats-mass/requirements-questions.md). Before, it integrated over the grid, which can cut the density, and the mean of the `histogram` plan could be much too low. The [design](../munera/closed/011-kde-stats-mass/design.md) tells why the integral was there. The changed R comparison must pass in CI before the merge of its pull request. If it fails, open the task again.
 
 Task [010 — Test gaps](../munera/closed/010-test-gaps/scope.md) is closed at the user's request. The `:validation` suite runs the KDE statistics test again, with the R comparisons in CI, and the `metrics-samples` helper gives the array types of collection. CI also needed `r-base-dev` and no background maintenance of git in `run_staged_test.clj`. No separate implementation review and no knowledge extraction were run.
 

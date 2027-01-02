@@ -6,7 +6,7 @@ The plan calculates the KDE of `:log-samples`. A missing mass thus scales the lo
 
 Outcome: the mean and variance are the exact ones of the full density. This applies to raw and log samples.
 
-Rely on [CRIT-transforms](../../../systura/entities/criterium/entities/CRIT-transforms.md) to show values, and on the [provenance](../../closed/006-analysis-provenance/task-decisions.md) of the entry. The function `kde-stats-for-metric` in `criterium.analyse.metrics-samples` makes the calculation.
+Rely on [CRIT-transforms](../../../systura/entities/criterium/entities/CRIT-transforms.md) to show values, and on the [provenance](../006-analysis-provenance/task-decisions.md) of the entry. The function `kde-stats-for-metric` in `criterium.analyse.metrics-samples` makes the calculation.
 
 ## Limits
 
