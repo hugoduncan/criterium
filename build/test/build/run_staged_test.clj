@@ -39,7 +39,10 @@
                      "user.email" "test@example.com"
                      "commit.gpgsign" "false"
                      "core.autocrlf" "false"
-                     "core.hooksPath" (:hooks project)}]
+                     "core.hooksPath" (:hooks project)
+                     ;; A commit starts maintenance in the background, which
+                     ;; can change files while the test deletes them.
+                     "maintenance.auto" "false"}]
         (git! project "config" k v))
       (write-file! (:repo project) "a.txt" "first\n")
       (git! project "add" "a.txt")
