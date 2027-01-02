@@ -35,7 +35,11 @@ The check of the model found these problems in the code. They are not corrected,
 
 ## Current work
 
-Task [011 — Statistics of the density estimate](../munera/closed/011-kde-stats-mass/scope.md) is closed at the user's request, with no separate implementation review. The KDE result records the exact mean and variance of the full density, and `:kde-stats` reads them, as the user [chose](../munera/closed/011-kde-stats-mass/requirements-questions.md). Before, it integrated over the grid, which can cut the density, and the mean of the `histogram` plan could be much too low. The [design](../munera/closed/011-kde-stats-mass/design.md) tells why the integral was there. The changed R comparison must pass in CI before the merge of its pull request. If it fails, open the task again.
+Task [012 — R installation and KDE of a LongArray](../munera/open/012-r-install-and-kde-long-array/scope.md) is implemented and open. The local checks pass. Step 4 remains: the R package steps must pass in CI on Ubuntu and macOS. The commits are not pushed.
+
+To run Linux workflow steps locally, use [`bb act`](https://github.com/hugoduncan/bb-task-lib#local-github-actions) with a Podman machine. It refuses a linked worktree such as this one, thus use a temporary clone. The pinned `bb-task-lib` of this project does not contain `act`; `f216964e` does.
+
+Task [011 — Statistics of the density estimate](../munera/closed/011-kde-stats-mass/scope.md) is closed at the user's request, with no separate implementation review. The KDE result records the exact mean and variance of the full density, and `:kde-stats` reads them, as the user [chose](../munera/closed/011-kde-stats-mass/requirements-questions.md). Before, it integrated over the grid, which can cut the density, and the mean of the `histogram` plan could be much too low. The [design](../munera/closed/011-kde-stats-mass/design.md) tells why the integral was there. The changed R comparison passed in CI, and [pull request 167](https://github.com/hugoduncan/criterium/pull/167) is merged as `ce14a817`.
 
 Task [010 — Test gaps](../munera/closed/010-test-gaps/scope.md) is closed at the user's request. The `:validation` suite runs the KDE statistics test again, with the R comparisons in CI, and the `metrics-samples` helper gives the array types of collection. CI also needed `r-base-dev` and no background maintenance of git in `run_staged_test.clj`. No separate implementation review and no knowledge extraction were run.
 
