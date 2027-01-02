@@ -5,6 +5,7 @@
   (:require
    [clojure.test :refer [deftest is testing]]
    [criterium.array :as arr]
+   [criterium.random.interface :as random]
    [criterium.stats.kde :as kde]
    [criterium.test-utils :as tu :refer [approx=]]))
 
@@ -179,6 +180,19 @@
                                      (let [d (- x centre)] (* d d))))
                          variance
                          1e-9))))))
+
+    (testing "gives the same result for a LongArray and the equal DoubleArray"
+      (let [values [3 1 4 1 5 9 2 6 5 3 5 8 9 7 9]
+            result (fn [data]
+                     ;; The same seeds for each call, and a different seed for
+                     ;; each bootstrap sample.
+                     (let [seed (atom 0)]
+                       (kde/kde data
+                                {:n-bootstrap 20
+                                 :rng-factory #(random/make-well-rng-1024a
+                                                (swap! seed inc))})))]
+        (is (= (result (darr values))
+               (result (arr/->long-array (long-array values)))))))
 
     (testing "throws on empty data"
       (is (thrown-with-msg? clojure.lang.ExceptionInfo #"empty"

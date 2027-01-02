@@ -26,7 +26,10 @@ The check of the model found these problems in the code. They are not corrected,
 
 ## Known defects without a task
 
-- `criterium.stats.kde/kde` states that it accepts a `LongArray`, but throws `ClassCastException` for it. Real quantitative samples are a `DoubleArray`.
+- These functions state that they accept a `LongArray` or any typed array, but throw `ClassCastException` for a `LongArray`. Real quantitative samples are a `DoubleArray`.
+  - `criterium.stats.core`: `mean`, `sum` and `sum-of-squares`.
+  - `criterium.stats.kde`: `isj-bandwidth`, `count-modes`, `critical-bandwidth`, `locate-modes`, `silverman-bootstrap-sample`, `silverman-test` and `acr-test`. `critical-bandwidths` also throws, but does not name the array types.
+  - `criterium.stats.knuth/optimal-bins`, without `:min` and `:max`.
 - `criterium.measured-test/opaque-behaviour-test` failed one time in CI, on `d893f342` (Ubuntu, no agent, compiler blackhole step): the check needs more than 0.176 and measured 0.146. The later runs passed. The cause was not examined.
 - `bb code-lint` reports 3 errors and 19 warnings on `develop` with clj-kondo 2026.12.07, and none with the pinned 2026.04.15. Use the pinned version for local checks. An update of the pin must first correct these findings.
 
